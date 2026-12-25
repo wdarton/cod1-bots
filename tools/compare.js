@@ -4,6 +4,6 @@ const srv=(a,x={})=>{try{return execFileSync(process.execPath,[path.join(__dirna
 srv(['start','+set','g_gametype','tdm','+set','scr_awe_mortar','0','+map',map]);console.log('server',srv(['wait','InitGame','20']));
 fs.copyFileSync(path.join(root,'tests/compare/autoplay.cfg'),path.join(home,'base','codbots','autoplay.cfg'));
 const c=+srv(['client'],{CLIENT_ARGS:'+exec autoplay.cfg'});console.log('result',srv(['wait','CP;END|ERROR:','95']));
-const g=fs.readFileSync(path.join(home,'codbots','games_mp.log'),'latin1');spawnSync('powershell',['-NoProfile','-Command',`$p=Get-Process -Id ${c} -ErrorAction SilentlyContinue; if($p){[void]$p.CloseMainWindow()}`]);
+const g=fs.readFileSync(path.join(home,'codbots','games_mp.log'),'latin1');spawnSync('powershell',['-NoProfile','-Command',`$p=Get-Process -Id ${c} -ErrorAction SilentlyContinue; if($p){[void]$p.CloseMainWindow(); if(-not $p.WaitForExit(6000)){ $p.Kill(); [void]$p.WaitForExit(3000) }}`]);srv(['unmark',String(c)]);
 const R={};for(const l of g.matchAll(/CP;(bot|human);([^;\n]+);([^\n]*)/g))(R[l[2]]??={})[l[1]]=l[3].trim();for(const k in R)console.log(k.padEnd(18),'bot:  ',R[k].bot||'-','\n'.padEnd(19),'human:',R[k].human||'-');
 srv(['stop']);

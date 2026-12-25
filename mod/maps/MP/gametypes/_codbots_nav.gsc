@@ -362,7 +362,7 @@ navStep()
 		if(!isDefined(self.nav_target) || self.nav_target != self.nav_i) { self.nav_target = self.nav_i; self.nav_best = d; self.nav_still = 0; self.nav_pacing = 0; }
 		closer = (d < self.nav_best - 12); if(closer) { self.nav_best = d; self.nav_pacing = 0; self.nav_turns = 0; } else self.nav_pacing++;
 		if(closer && self.nav_still > 0) self.nav_still--;
-		if((moved < 14 || (!closer && (self.nav_still > 0 || self.nav_pacing > 5))) && now >= self.nav_wait && now >= self.nav_sideuntil) { if(!self unstick(t, edge)) return; }
+		if((moved < 14 || (!closer && (self.nav_still > 0 || self.nav_pacing > 5))) && now >= self.nav_wait && now >= self.nav_sideuntil) { self.nav_wedged = (moved < 1); if(!self unstick(t, edge)) return; }
 	}
 	if(now < self.nav_wait) { self press(0); return; }
 
@@ -437,10 +437,18 @@ navStep()
 	if(now < self.nav_shoveuntil && !aside && !hop) rel = wrap(rel + self.nav_shove);
 	if(isDefined(self.nav_behind) && now < self.nav_behind && pace > 0.6) pace = 0.6; // on someone's heels
 	self.nav_pace = pace; bits = 0;
-	if((flags & 2) || (isDefined(self.nav_duck) && now < self.nav_duck)) bits = bits + 32768;
+	if((flags & 2) || (isDefined(self.nav_duck) && now < self.nav_duck) || self lowNear(d, distance(o, p))) bits = bits + 32768;
 	if(now - self.nav_jump < 150) bits = bits + 1048576;
 	else if(hop || now < self.nav_hop) { if((now % 600) < 300) bits = bits + 1048576; } // jump has to be released between hops
 	self walk(bits, rel, pace);
+}
+// Just before or just after a low gap? Standing up with the shoulders still under it can wedge a player fast.
+lowNear(d, gone)
+{
+	i = self.nav_i; n = self.nav_path.size;
+	if(d < 22 && i + 1 < n) { f = level.nav_f[self.nav_path[i] + "_" + self.nav_path[i + 1]]; if(isDefined(f) && (f & 2)) return true; }
+	if(gone < 28 && i > 1 && i <= n) { f = level.nav_f[self.nav_path[i - 2] + "_" + self.nav_path[i - 1]]; if(isDefined(f) && (f & 2)) return true; }
+	return false;
 }
 // Walk this many degrees to the left of the view, at this share of full speed.
 walk(bits, rel, pace)
@@ -616,6 +624,7 @@ unstick(t, edge)
 		else if(!isDefined(self.nav_patience) || now - self.nav_patience > 20000) self.nav_patience = now;
 		if(!goesFirst(p, self) && now - self.nav_patience < 7000) { self.nav_still = 1; self.nav_wait = now + 300; return true; } // they will make room
 	}
+	if(!isDefined(p) && self.nav_still == 2 && self.nav_wedged && self getStance() == "stand") { self.nav_duck = now + 1200; self.nav_hop = 0; return true; } // has not moved at all: crouch out of it
 	if(self.nav_still == 2) { self.nav_side = 60; if(randomInt(2) == 0) self.nav_side = -60; self.nav_sideuntil = now + 450; self.nav_hop = now + 450; return true; }
 	if(isDefined(p) && self.nav_still == 3 && randomInt(100) < 60) // face to face: one of us has to back off
 	{

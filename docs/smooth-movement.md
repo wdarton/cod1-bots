@@ -93,8 +93,38 @@ The project owner played 1.1 and saw a slight stutter in the forward movement. F
 - That fits the missing date: a bot is drawn one step ahead, so every change of pace shows about twice as hard at its edges.
 - In normal running a bot loses speed for a moment 0.35 times a second on Carentan, 0.17 on Brecourt and 0.39 on Pavlov (`node testenv/dips.js f1`). It brushes a wall or corner in about half the cases, otherwise it takes a step or lets go of the keys. Version 1.0 had about as many.
 
-## DLL idea, not built
+## New DLL (branch `new-dll`)
 
-`testenv/dll_next/codbots_game.c` is an untested change that would let scripts walk a bot in any direction at any pace, and date each bot command. The engine leaves that date empty, so other players' games draw a bot about one step ahead of itself. The film above shows the gain is larger than first thought. It has not been built.
+Built and tried on 2026-12-24. Windows let it load on this PC; the exact build and its source are in `native/accepted/` as `game_mp_x86_dated.dll` (sha256 `b62986e5…`) and `codbots_game_dated.c`. Version 1.1 and its DLL are on the branch `main`.
 
-The compiler, Zig 0.13.0, is in `.tools/zig-windows-x86_64-0.13.0/`. `tools/build.sh` uses it and writes to `native/build/` only. Smart App Control judges every new build; if one is blocked, stop and say so rather than rebuilding to get past it.
+What the DLL does differently:
+- It stamps each bot command with the frame it belongs to. Filmed again: the dip that showed as 66 to 87 now shows as 142 to 158, and the surge after it is gone.
+- It takes a forward and a right number after the packed input, from -127 to 127, in place of the movement keys. Measured with `tests/pace`: directions are exact to 0.3 degrees, and the top speeds are the ones a person has (219 forward, 175 sideways, 153 back).
+
+What the scripts do with it:
+- `easing` slows down gradually towards the goal, `walk` goes exactly where the steering means to. No more tapping of keys.
+- A bot that catches on a corner pushes past it at an angle.
+- A bot no longer circles where a route doubles back in the open.
+- It stays low until it is clear of a low gap. Standing up too early could wedge it for many seconds.
+- With an older DLL the bots would not walk; `codbots_report 1` then says so.
+
+Same routes as above, 1.1 against the new DLL:
+
+| | Carentan | Brecourt | Pavlov |
+|---|---|---|---|
+| Looks like hesitating, per bot and minute | 18.6 / 7.4 | 9.6 / 5.1 | 22.9 / 11.7 |
+| Snags | 8 / 2 | 2 / 3 | 22 / 15 |
+| Below running speed | 5.8 % / 3.6 % | 6.9 % / 4.9 % | 18.8 % / 15.9 % |
+| Path wobble, units | 0.48 / 0.40 | 0.41 / 0.33 | 0.59 / 0.51 |
+| View jerk, degrees | 0.62 / 0.54 | 0.54 / 0.47 | 0.73 / 0.70 |
+| Time for the routes both finished | 255 / 238 s | 261 / 249 s | 178 / 177 s |
+
+"Looks like hesitating" counts moments when the speed another player sees drops below 130 and recovers (`testenv/hesitate.js`). For 1.1 the exaggeration is worked out from the server's figures; the film confirms the size. What is left is mostly sharp turns and steps.
+
+All suites pass on this code: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40, guest and host 15, soak walk 97 arrivals without a failure, six matches without script errors. A bot's shots and grenades still match a real client's; it fires the kar98k every 1.6 s against 1.4 s, as before.
+
+Server load with 16 bots is 25 to 28 % of one core, 1.0 had 24 to 27 %.
+
+Not done: a package from this branch (`tools/release.js` is ready for it) and the install test.
+
+The compiler, Zig 0.13.0, is in `.tools/`, which is not in git. `tools/build.sh` writes to `native/build/` only. Smart App Control judges every new build; if one is blocked, stop and say so rather than rebuilding to get past it.

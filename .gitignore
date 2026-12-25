@@ -12,7 +12,6 @@
 /testenv/*
 !/testenv/*.js
 !/testenv/*.sh
-!/testenv/dll_next/
 
 # Built again by tools/build.sh and tools/release.js
 /native/build/

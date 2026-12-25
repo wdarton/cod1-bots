@@ -24,7 +24,7 @@ for(const p of files.filter(p=>/\.cfg$/.test(p)))fs.readFileSync(p,'latin1').spl
 // nothing may be a copy of a file from the game; the one AWE file with our line added is expected and credited
 const sum=b=>crypto.createHash('sha256').update(b).digest('hex'),game=new Set();(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);e.isDirectory()?walk(p):game.add(sum(fs.readFileSync(p)))}})(j('reference'));game.add(sum(fs.readFileSync(path.join(own,'game_mp_x86.dll'))));
 for(const p of files)if(game.has(sum(fs.readFileSync(p))))bad.push(rel(p)+' is an unchanged game or AWE file');
-if(sum(fs.readFileSync(path.join(cb,'game_mp_x86.dll')))!==sum(fs.readFileSync(j('native/accepted/game_mp_x86_m5.dll'))))bad.push('the DLL is not the build Windows accepted');
+if(sum(fs.readFileSync(path.join(cb,'game_mp_x86.dll')))!==sum(fs.readFileSync(j('native/accepted/game_mp_x86_dated.dll'))))bad.push('the DLL is not the build Windows accepted');
 if(bad.length){console.log('NOT RELEASED:\n  '+[...new Set(bad)].join('\n  '));process.exit(1)}
 fs.writeFileSync(path.join(out,'SHA256SUMS.txt'),files.map(p=>`${sum(fs.readFileSync(p))}  ${rel(p)}`).sort((a,b)=>a.slice(66)<b.slice(66)?-1:1).join('\r\n')+'\r\n');
 const zip=j('release',name+'.zip');if(fs.existsSync(zip))fs.unlinkSync(zip);{ // written here because Windows' own tool stores the paths with backslashes

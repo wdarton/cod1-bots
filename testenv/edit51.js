@@ -1,0 +1,2 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_nav.gsc',[["u = vectorNormalize(v); s = (u[1] * 17, 0 - u[0] * 17, 0);\n","u = vectorNormalize(v);\n	x = u[0]; if(x < 0) x = 0 - x; y = u[1]; if(y < 0) y = 0 - y; w = 15 * (x + y) + 3; s = (u[1] * w, 0 - u[0] * w, 0); // a player is a box that does not turn: wider when going diagonally\n"]]);

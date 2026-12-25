@@ -93,6 +93,27 @@ The project owner played 1.1 and saw a slight stutter in the forward movement. F
 - That fits the missing date: a bot is drawn one step ahead, so every change of pace shows about twice as hard at its edges.
 - In normal running a bot loses speed for a moment 0.35 times a second on Carentan, 0.17 on Brecourt and 0.39 on Pavlov (`node testenv/dips.js f1`). It brushes a wall or corner in about half the cases, otherwise it takes a step or lets go of the keys. Version 1.0 had about as many.
 
+## Who decides what the animation looks like
+
+The game does. We only send what a player's keyboard and mouse would: direction, pace, stance, view and buttons, 20 times a second. From that the game picks a loop out of `mp/playeranim.script`, by movement type, stance, weapon and strafing, and plays it as fast as the player moves. People get exactly the same loops.
+
+The campaign's soldiers use another system: a set of scripts for every soldier (`reference/pak5/animscripts`: run, stop, corner, cover, pain and so on) that choose animations and blend them over 0.2 to 0.6 seconds. Multiplayer players have no such thing.
+
+Filmed with `MODE=lean node tools/runby.js mp_brecourt 2 lean`: a sideways share of up to 60 of 127, steady or changing every 0.1 s, does not visibly change the leg loop.
+
+So what is left to improve is the path and the turning. Measured with `testenv/human.js`, running only: the direction of travel changes about twice as suddenly for a bot (1.26 degrees per step, squared up, on Brecourt) as for a real client on the same map (0.58). That client followed scripted keys on open ground for 15 seconds, so it flatters the comparison. Most of the sudden changes come where a bot goes from one waypoint to the next in a tight place.
+
+**Tried on 2026-12-24, not finished, on the branch `look-ahead`:** run at the farthest spot on the route that can be walked to in a straight line (`sightAhead`), and turn heading and body along one curve. Against this branch:
+
+| | Carentan | Brecourt | Pavlov |
+|---|---|---|---|
+| Body turned away from the direction of travel, degrees | 8.4 / 7.6 | 6.6 / 5.9 | 10.6 / 10.4 |
+| Suddenness of direction changes, degrees | 2.05 / 2.37 | 1.26 / 1.53 | 2.46 / 2.51 |
+| Looks like hesitating, per minute | 7.2 / 7.2 | 5.8 / 4.4 | 9.8 / 6.9 |
+| Time for the same routes | 283 / 273 s | 256 / 249 s | 113 / 107 s |
+
+It cuts corners and is quicker, but catches on corners more often on Brecourt and Pavlov, turns no more gently yet, and one bot fell to its death in a route test. The combat and match suites have not been run on it.
+
 ## New DLL (branch `new-dll`)
 
 Built and tried on 2026-12-24. Windows let it load on this PC; the exact build and its source are in `native/accepted/` as `game_mp_x86_dated.dll` (sha256 `b62986e5…`) and `codbots_game_dated.c`. Version 1.1 and its DLL are on the branch `main`.

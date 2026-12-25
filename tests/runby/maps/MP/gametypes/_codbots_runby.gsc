@@ -2,7 +2,7 @@
 // tools/runby.js turns into evenly spaced pictures.
 main()
 {
-	if(getCvar("runby_mode") == "legs" || getCvar("runby_mode") == "slow") { legs(); return; }
+	if(getCvar("runby_mode") == "legs" || getCvar("runby_mode") == "slow" || getCvar("runby_mode") == "lean") { legs(); return; }
 	setCvar("codbots_patrol", "0"); while(!isDefined(level.nav_ready) || !level.nav_ready) wait 0.1; wait 5;
 	bot = maps\mp\gametypes\_codbots::addBot("Runner", "axis", "kar98k_mp"); while(bot.sessionstate != "playing") wait 0.1; for(i = 0; i < 16; i++) bot.nav_taste[i] = 1;
 	h = undefined; while(!isDefined(h)) { wait 0.5; h = maps\mp\gametypes\_codbots_watch::human(); } wait 2;
@@ -53,6 +53,7 @@ legs()
 	h setOrigin(c + (0,0,4)); wait 0.3; l = vectorToAngles((0 - r[0], 0 - r[1], 0)); h setPlayerAngles((4, l[1], 0)); wait 0.5; h setPlayerAngles((4, l[1], 0)); h takeAllWeapons(); bot.codbot_busy = true;
 	bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); wait 0.8; h setClientCvar("cb_act", "record runby"); wait 0.4; h setClientCvar("cb_act", "wait"); wait 0.8;
 	if(getCvar("runby_mode") == "slow") slow(bot, h, a, f, y);
+	else if(getCvar("runby_mode") == "lean") lean(bot, a, f, y);
 	else for(m = 0; m < 3; m++)
 	{
 		bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); bot setPlayerAngles((0, y, 0)); wait 0.8; logPrint("RB;pass " + m + ";" + getTime() + "\n");
@@ -75,6 +76,21 @@ slow(bot, h, a, f, y)
 		{
 			x = go; if(go < 0) { x = 127; if(i % 12 > 6) x = 0; } if(m == 4) { v = v + 6; }
 			setCvar(n, 1073741824 + " " + x + " 0"); bot setPlayerAngles((0, v, 0)); logPrint("LG;" + m + ";" + getTime() + ";" + x + ";" + bot.origin + "\n"); wait 0.05;
+		}
+	}
+}
+// Full speed past the camera with a steady sideways share: from which one on does the game use its strafing legs?
+// The last two change it all the time, the way steering does.
+lean(bot, a, f, y)
+{
+	p[0] = 0; p[1] = 8; p[2] = 20; p[3] = 36; p[4] = 60; p[5] = 127; p[6] = -12; p[7] = -40; n = "codbots_in" + bot getEntityNumber();
+	for(m = 0; m < 8; m++)
+	{
+		setCvar(n, 1073741824); bot setOrigin(a + (f[0] * 170, f[1] * 170, 2)); bot setPlayerAngles((0, y, 0)); wait 0.7; logPrint("RB;pass " + m + ";" + getTime() + "\n");
+		for(i = 0; i < 38; i++)
+		{
+			r = p[m]; if(m > 5) { r = 0 - p[m]; if(i % 4 < 2) r = p[m]; }
+			setCvar(n, 1073741824 + " 127 " + r); bot setPlayerAngles((0, y, 0)); logPrint("LG;" + m + ";" + getTime() + ";" + r + ";" + bot.origin + "\n"); wait 0.05;
 		}
 	}
 }

@@ -19,7 +19,7 @@ note()
 	if(self.sessionstate != "playing") return;
 	n = self getEntityNumber(); s = "-"; f = "-"; if(isDefined(self.nav_state)) s = self.nav_state; if(isDefined(self.f_mode)) f = self.f_mode; v = "0"; if(isDefined(self.f_visible) && self.f_visible) v = "1"; if(isDefined(self.nav_look)) v = v + "L";
 	w = "-"; if(isDefined(self.nav_path)) { w = self.nav_i + "/" + self.nav_path.size; r = 0; if(self.nav_i < self.nav_path.size) r = level.nav_r[self.nav_path[self.nav_i]]; if(self.nav_i > 0 && self.nav_i <= self.nav_path.size && level.nav_r[self.nav_path[self.nav_i - 1]] < r) r = level.nav_r[self.nav_path[self.nav_i - 1]]; if(r < 20) w = w + "T"; }
-	logPrint("SM;" + getTime() + ";" + n + ";" + self.origin[0] + ";" + self.origin[1] + ";" + self.origin[2] + ";" + self.angles[1] + ";" + getCvar("codbots_in" + n) + ";" + s + ";" + f + ";" + v + ";" + w + ";" + self getStance() + "\n");
+	nf = "0"; if(isDefined(self.nav_far)) nf = "" + (int)self.nav_far; w = w + "~" + nf; logPrint("SM;" + getTime() + ";" + n + ";" + self.origin[0] + ";" + self.origin[1] + ";" + self.origin[2] + ";" + self.angles[1] + ";" + getCvar("codbots_in" + n) + ";" + s + ";" + f + ";" + v + ";" + w + ";" + self getStance() + "\n");
 }
 // A real game client on the same map: runs with the forward key held and turns with the view, as people do.
 person()

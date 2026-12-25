@@ -172,7 +172,7 @@ aim(pos, rate)
 	if(!self.f_visible) { self maps\mp\gametypes\_codbots_nav::look(y, p, rate); return off; } // no hurry: turn smoothly
 	if(dy > rate) dy = rate; if(dy < 0 - rate) dy = 0 - rate; self.v_spin = dy; self.v_time = getTime(); if(dp > rate) dp = rate; if(dp < 0 - rate) dp = 0 - rate;
 	self.f_pitch = self.f_pitch + dp;
-	self setPlayerAngles((self.f_pitch, self.angles[1] + dy, 0));
+	if(dy > 4 || dy < -4) self maps\mp\gametypes\_codbots_nav::turnView(self.f_pitch, self.angles[1] + dy); else self setPlayerAngles((self.f_pitch, self.angles[1] + dy, 0)); // on target: no half turns, a shot may go off now
 	return off;
 }
 // Aim error starts wide and settles while the target stays in view; movement on either side widens it.

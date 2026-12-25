@@ -6,9 +6,19 @@ main()
 	if(getCvar("smooth_course") == "1") level thread course();
 	logPrint("SM;start\n"); level.sm_end = getTime() + getCvarInt("smooth_seconds") * 1000 + 14000;
 	// Bots write their own line right after thinking: tools/smoothtest.js adds that call to the test copy of the mod.
-	level thread writer(); wait 13; logPrint("SM;measure;" + getTime() + "\n");
+	level thread writer(); if(getCvar("smooth_frames") == "1") level thread frames(); wait 13; logPrint("SM;measure;" + getTime() + "\n");
 	while(getTime() < level.sm_end) wait 0.05; wait 0.1;
 	logPrint("SM;end\n");
+}
+// Every server frame, whatever the rate: what the other players are sent
+frames()
+{
+	step = 1.0 / getCvarInt("sv_fps");
+	while(getTime() < level.sm_end)
+	{
+		p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing" && isDefined(p[i].nav_state)) logPrint("FR;" + getTime() + ";" + p[i] getEntityNumber() + ";" + p[i].origin[0] + ";" + p[i].origin[1] + ";" + p[i].angles[1] + ";" + p[i].nav_state + "\n");
+		wait step;
+	}
 }
 writer()
 {

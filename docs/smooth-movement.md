@@ -103,16 +103,28 @@ Filmed with `MODE=lean node tools/runby.js mp_brecourt 2 lean`: a sideways share
 
 So what is left to improve is the path and the turning. Measured with `testenv/human.js`, running only: the direction of travel changes about twice as suddenly for a bot (1.26 degrees from one step to the next, on Brecourt) as for a real client on the same map (0.58). That client followed scripted keys on open ground for 15 seconds, so it flatters the comparison. Most of the sudden changes come where a bot goes from one waypoint to the next in a tight place.
 
-**Tried on 2026-12-24, not finished, on the branch `look-ahead`:** run at the farthest spot on the route that can be walked to in a straight line (`sightAhead`), and turn heading and body along one curve. Against this branch:
+**Tried and dropped on 2026-12-24:** running at the farthest spot on the route that can be reached in a straight line. Routes got 4 to 5 % quicker, but turns were no gentler, bots caught on corners more often, and one died in a route test. The project owner decided not to pursue it.
 
-| | Carentan | Brecourt | Pavlov |
+## 40 updates a second
+
+**Where the 20 comes from.** It is the game's own default, `sv_fps 20`. The engine runs every bot's command once per server frame, scripts cannot wait for less than a frame, and the server tells the players where everyone is once per frame. A client also asks for 20 updates by default (`snaps`), 30 at most. Sending bots more commands without more server frames would show nothing: nobody is told about the steps in between.
+
+**What `sv_fps 40` does.** The server runs, moves everybody and reports 40 times a second. Counted in recordings, a client on this PC got 549 messages in the time it used to get 275. Running speed, weapons and scripts stay the same, because scripts still work in steps of 50 ms. 30 does not work well: those steps then take 33 or 66 ms in turn.
+
+Bots still think 20 times a second. At 40 they make half of each turn at once and the rest in the frame between (`turnView`), so that the view does not move in every second update only.
+
+| 20 / 40 updates | Carentan | Brecourt | Pavlov |
 |---|---|---|---|
-| Body turned away from the direction of travel, degrees | 8.4 / 7.6 | 6.6 / 5.9 | 10.6 / 10.4 |
-| Suddenness of direction changes, degrees | 2.05 / 2.37 | 1.26 / 1.53 | 2.46 / 2.51 |
-| Looks like hesitating, per minute | 7.2 / 7.2 | 5.8 / 4.4 | 9.8 / 6.9 |
-| Time for the same routes | 283 / 273 s | 256 / 249 s | 113 / 107 s |
+| Path turns per update, degrees | 3.92 / 2.05 | 2.43 / 1.38 | 4.00 / 2.28 |
+| View jumps of over 10 degrees, per second | 1.14 / 0.14 | 0.95 / 0.25 | 1.92 / 0.37 |
+| Unevenness of the view, degrees | 1.04 / 0.27 | 0.77 / 0.21 | 1.19 / 0.33 |
 
-It cuts corners and is quicker, but catches on corners more often (4, 7 and 24 times against 2, 2 and 13), turns no more gently yet, and one bot fell to its death in a route test. The combat and match suites have not been run on it.
+(`ARGS="+set smooth_frames 1 +set sv_fps 40" COURSE=1 node tools/smoothtest.js`, then `node testenv/frames.js <log>`.)
+
+- All suites pass at both rates (`SV_FPS=40` in front of any test tool): milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40. The guest and host windows, 15 checks, were run at 40.
+- Server load with 16 bots: 26 to 29 % of one core, against 25 to 28 %.
+- A host sees all 40. Guests over the internet should see what they see now, because their game asks for 20. Not tested, and neither is a guest on the local network.
+- It is off by default. `validate/13` starts a match with it, `validate/6` the same match without.
 
 ## New DLL (branch `new-dll`)
 

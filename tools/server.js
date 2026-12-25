@@ -19,7 +19,7 @@ if(cmd==='start'){
   for(const f of ['games_mp.log'])fs.rmSync(path.join(home,'codbots',f),{force:true});
   for(const l of findLogs(home))fs.unlinkSync(l);
   if(process.env.CFG){fs.copyFileSync(path.resolve(root,process.env.CFG),path.join(home,'codbots','test_user.cfg'))}
-  const args=[...(process.env.HOSTED?['+set','dedicated','0',...WINDOW]:['+set','dedicated','1']),'+set','net_ip',process.env.BIND||'127.0.0.1','+set','net_port',port,'+set','fs_basepath',path.join(home,'base'),'+set','fs_homepath',home,'+set','fs_game','codbots',
+  const args=[...(process.env.SV_FPS?['+set','sv_fps',process.env.SV_FPS]:[]),...(process.env.HOSTED?['+set','dedicated','0',...WINDOW]:['+set','dedicated','1']),'+set','net_ip',process.env.BIND||'127.0.0.1','+set','net_port',port,'+set','fs_basepath',path.join(home,'base'),'+set','fs_homepath',home,'+set','fs_game','codbots',
    '+set','rconpassword',pw,'+set','logfile','2','+set','sv_punkbuster','0','+set','g_logSync','1','+set','sv_maxclients','16',...a];
   // Two servers starting at the same moment can make one quit before it opens its log, so check and retry.
   (function go(tries){const p=spawn(path.join(game,'CoDMP.exe'),args.map(String),{cwd:game,detached:true,stdio:'ignore'});fs.writeFileSync(pidf,String(p.pid));let gone=false;p.on('exit',()=>gone=true);

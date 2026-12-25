@@ -1,0 +1,2 @@
+// node testenv/demorate.js <demo> <seconds> : how many messages the client got from the server
+const b=require('fs').readFileSync(process.argv[2]);let p=0,n=0,sum=0;const first=b.readUInt32LE(0);while(p+8<=b.length){const type=0;let q=p;const seq=b.readInt32LE(q),len=b.readInt32LE(q+4);if(len===-1||seq===-1)break;if(len<0||len>65536||q+8+len>b.length){console.log('layout differs at',p,seq,len,b.subarray(p,p+24).toString('hex'));break}n++;sum+=len;p=q+8+len}console.log(n,'messages, first number',first,', average',(sum/n).toFixed(0),'bytes');

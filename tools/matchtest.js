@@ -4,7 +4,7 @@ const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[p
 // profiles go in a settings file: the game reads only about 32 commands from its command line
 let cfg='testenv/awe_user.cfg';if(process.env.PROFILES){cfg='testenv/profiles.cfg';fs.writeFileSync(path.join(root,cfg),fs.readFileSync(path.join(root,'testenv/awe_user.cfg'),'latin1')+'\n'+JSON.parse(process.env.PROFILES).map((p,i)=>`set codbots_profile${i+1} "${p}"`).join('\n')+'\n')}
 const jobs=[];for(const x of maps)for(const g of ['tdm','dm'])jobs.push([x,g]);
-Promise.all(jobs.map(async([map,gt],i)=>{await new Promise(r=>setTimeout(r,i*900));const inst=String(90+i),home=path.join(root,'testenv',inst),env={INST:inst,MOD:'mod,tests/skirmish',CFG:cfg};
+Promise.all(jobs.map(async([map,gt],i)=>{await new Promise(r=>setTimeout(r,i*900));const inst=String(+(process.env.FIRST||90)+i),home=path.join(root,'testenv',inst),env={INST:inst,MOD:'mod,tests/skirmish',CFG:cfg};
   await run(['start','+set','g_gametype',gt,'+exec','test_user.cfg','+set','codbots_navlog','1','+set','test_axis',side,'+set','test_allies',side,'+set','test_seconds','0','+set',`scr_${gt}_timelimit`,mins,'+set',`scr_${gt}_scorelimit`,gt==='dm'?'6':'25',...(process.env.EXTRA||'').split(' ').filter(Boolean),'+map',map],env);
   const r=await run(['wait','ExitLevel: executed|ERROR:',String(mins*60+35)],env);await run(['stop'],env);const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},g=rd('games_mp.log'),c=rd('console_mp.log');
   const K=[...g.matchAll(/ K;\d*;(-?\d+);(\w*);([^;]*);\d*;(-?\d+);(\w*);([^;]*);([^;]*);(\d+);(\w+);(\w+)/g)].map(k=>({v:k[3],vt:k[2],a:k[6],at:k[5],w:k[7],mod:k[9]})),n=f=>K.filter(f).length;

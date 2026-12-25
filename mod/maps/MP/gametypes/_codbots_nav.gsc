@@ -430,7 +430,7 @@ navStep()
 		}
 		self look(face, pitch, 22);
 	}
-	rel = wrap(want - self.angles[1]); vel = o - self.nav_was; moving = distance(o, self.nav_was) * 20; self.nav_was = o;
+	rel = wrap(want - self facing()); vel = o - self.nav_was; moving = distance(o, self.nav_was) * 20; self.nav_was = o;
 	if(moving > 60 && !hop && flags < 4 && (r < 30 || self.nav_i == 0 || level.nav_r[self.nav_path[self.nav_i - 1]] < 30) && self edgeAhead(vectorNormalize(vel), 4 + moving * 0.14, t, o)) self.nav_brake = now + 150;
 	if(moving < 70 * self.nav_pace) // pushing against something
 	{
@@ -448,7 +448,7 @@ navStep()
 	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { pace = 0; self.nav_turns++; if(self.nav_turns < 8) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
 	else if(now < self.nav_brake && moving > 45) // running at an edge: slow down in time, and push back if the way turns off here
 	{
-		v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); rel = wrap(l[1] - self.angles[1]); }
+		v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); rel = wrap(l[1] - self facing()); }
 		else if(pace > 0.3) pace = 0.3;
 	}
 	else if(tight && d < 34 && moving > 135 && pace > 0.5 && self.nav_i + 1 < self.nav_path.size && r < 20 && flags == 0 && self turnsAfter(t, o)) pace = 0.5; // a corner into a jump or a low gap
@@ -528,8 +528,23 @@ look(yaw, pitch, top)
 	now = getTime(); if(!isDefined(self.v_time) || now - self.v_time > 120) self.v_spin = 0; self.v_time = now;
 	w = within(wrap(yaw - self.angles[1]) * 0.27, top); most = 2.5 + top * 0.2; w = self.v_spin + within(w - self.v_spin, most); self.v_spin = w;
 	self.f_pitch = self.f_pitch + within((pitch - self.f_pitch) * 0.3, 7);
-	self setPlayerAngles((self.f_pitch, self.angles[1] + w, 0));
+	self turnView(self.f_pitch, self.angles[1] + w);
 }
+// Bots think 20 times a second. If the server runs 40 frames a second, go half of the way now and the rest in the frame
+// between, so that a turn reaches the other players as evenly as a person's does.
+turnView(pitch, yaw)
+{
+	if(getCvarInt("sv_fps") != 40) { self setPlayerAngles((pitch, yaw, 0)); return; }
+	half = wrap(yaw - self.angles[1]) * 0.5; was = pitch; if(isDefined(self.cb_pitch)) was = self.cb_pitch; self.cb_pitch = pitch;
+	self setPlayerAngles(((was + pitch) * 0.5, self.angles[1] + half, 0)); self.cb_turned = getTime(); self.cb_face = yaw - half * 0.5; self thread restOfTurn(pitch, yaw, self.angles[1]);
+}
+restOfTurn(pitch, yaw, half)
+{
+	self notify("cb_turn"); self endon("cb_turn"); self endon("disconnect"); wait 0.025;
+	d = wrap(self.angles[1] - half); if(self.sessionstate == "playing" && d < 1 && d > -1) self setPlayerAngles((pitch, yaw, 0)); // unless something else, a respawn for one, has turned us since
+}
+// Where the body faces until we think again, on average.
+facing() { if(isDefined(self.cb_turned) && self.cb_turned == getTime()) return self.cb_face; return self.angles[1]; }
 // Is someone standing right on this spot?
 takenBy(t)
 {

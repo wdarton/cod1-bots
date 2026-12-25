@@ -330,7 +330,8 @@ reload()
 setInput(bits)
 {
 	w = 0; if(isDefined(self.f_weapon)) w = self.f_weapon * 4194304; // weapon being switched to, if any
-	setCvar("codbots_in" + self getEntityNumber(), 1073741824 + bits + w);
+	n = 1073741824 + bits + w; if(isDefined(self.cb_go)) n = n + self.cb_go; // which way and how fast, in place of the movement keys
+	setCvar("codbots_in" + self getEntityNumber(), n);
 }
 
 botLog(msg) { logPrint("CODBOTS;" + msg + "\n"); }

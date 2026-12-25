@@ -3,6 +3,8 @@
 // The engine loads <fs_game>/game_mp_x86.dll. This one loads the original Main/game_mp_x86.dll and
 // passes every call through, except that for engine test clients it:
 //   - supplies the input chosen by scripts in cvar codbots_in<slot> instead of the engine's random input
+//   - dates that input with the frame it belongs to; the engine leaves the date empty, and other players' games then
+//     draw a bot one frame ahead of where it is, which shows as a twitch at every change of direction
 //   - connects them with the name in cvar codbots_nextname
 //   - frees slots that stock 1.5 never frees (kicked bots, and bots left over from the previous map)
 //   - removes the bot in slot n-1 when scripts set codbots_kick to n. Never a person: only test clients qualify
@@ -12,8 +14,11 @@
 // codbots_in<slot>: 0 = stock random input, otherwise bit-packed:
 //   0-7 buttons | 8-15 wbuttons | 16-17 forward | 18-19 right | 20-21 up (1 = +127, 2 = -127)
 //   22-29 weapon index (0 = keep current) | 30 always set for managed bots
+// Two more numbers may follow, forward and right from -127 to 127. They replace bits 16-19 for walking in any
+// direction and at any pace, so that a bot can turn its view smoothly without leaving its route.
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef int (__cdecl *syscall_t)(int, ...);
@@ -45,6 +50,7 @@ static HMODULE original;
 static syscall_t engine;
 static vmmain_t originalMain;
 static int supported, addingBot;
+static int frameTime, inFrame;     // time of the last game frame, and whether one is running now
 static char nextName[32];
 static signed char botCvar[MAX_SLOTS];
 
@@ -74,20 +80,30 @@ static int isTestClient(int slot)
 }
 
 static signed char axis(int bits) { bits &= 3; return bits == 1 ? 127 : bits == 2 ? -127 : 0; }
+static signed char pace(long v) { return (signed char)(v > 127 ? 127 : v < -127 ? -127 : v); }
 
 static void applyInput(int slot, usercmd_t *cmd)
 {
-	char name[24];
-	int v;
+	char name[24], text[48], *p;
+	int v, fps;
 	snprintf(name, sizeof name, "codbots_in%d", slot);
-	v = engine(G_CVAR_INT, name);
+	text[0] = 0;
+	engine(G_CVAR_STRING, name, text, (int)sizeof text);
+	v = (int)strtol(text, &p, 10);
 	if (!v) return;
 	cmd->buttons = (unsigned char)v;
 	cmd->wbuttons = (unsigned char)(v >> 8);
 	cmd->forward = axis(v >> 16);
 	cmd->right = axis(v >> 18);
 	cmd->up = axis(v >> 20);
+	if (*p) {
+		cmd->forward = pace(strtol(p, &p, 10));
+		cmd->right = pace(strtol(p, &p, 10));
+	}
 	if ((v >> 22) & 0xFF) cmd->weapon = (unsigned char)(v >> 22);
+	// Bots move just before the game frame that shows the result.
+	fps = engine(G_CVAR_INT, "sv_fps");
+	if (!inFrame && frameTime > 0 && fps >= 5 && fps <= 1000) cmd->serverTime = frameTime + 1000 / fps;
 }
 
 // Replace the value of \name\ in an info string, if the result fits.
@@ -169,11 +185,21 @@ __declspec(dllexport) int __cdecl vmMain(int cmd, int a, int b, int c, int d, in
 	if (!originalMain) return -1;
 	if (cmd == GAME_INIT) {
 		memset(botCvar, -1, sizeof botCvar);
-		engine(G_CVAR_SET, "codbots_native", supported ? "2" : "0");   // 2: codbots_kick and codbots_print work
+		frameTime = inFrame = 0;
+		engine(G_CVAR_SET, "codbots_native", supported ? "3" : "0");   // 2: codbots_kick and codbots_print work, 3: any pace and direction
 		engine(G_PRINT, supported ? "CodBots: bot input control is active\n"
 		                          : "CodBots: this is not CoD 1.5; bots are disabled\n");
 	}
-	if (cmd == GAME_RUN_FRAME && supported) { tendSlots(); scriptRequests(); }
+	if (cmd == GAME_RUN_FRAME && supported) {
+		int r;
+		tendSlots();
+		scriptRequests();
+		frameTime = a;
+		inFrame = 1;
+		r = originalMain(cmd, a, b, c, d, e, f, g, h, i, j, k, l);
+		inFrame = 0;
+		return r;
+	}
 	return originalMain(cmd, a, b, c, d, e, f, g, h, i, j, k, l);
 }
 

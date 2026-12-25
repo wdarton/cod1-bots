@@ -40,10 +40,10 @@ legs()
 	h = undefined; while(!isDefined(h)) { wait 0.5; h = maps\mp\gametypes\_codbots_watch::human(); } wait 2;
 	h notify("menuresponse", game["menu_team"], "axis"); wait 0.5; h notify("menuresponse", game["menu_weapon_axis"], "kar98k_mp"); wait 0.5; h closeMenu(); wait 0.5; h closeMenu();
 	for(i = 0; i < 100 && h.sessionstate != "playing"; i++) wait 0.1;
-	ok = false;
-	for(k = 0; k < 6000 && !ok; k++) // flat open ground, 760 long, with room for the camera beside it
+	ok = false; seed = getCvarInt("runby_seed");
+	for(k = 0; k < 20000 && !ok; k++) // flat open ground, 760 long, with room for the camera beside it
 	{
-		if(k % 60 == 59) wait 0.05; a = level.nav_o[randomInt(level.nav_o.size)]; y = randomInt(360); f = anglesToForward((0, y, 0)); r = (f[1], 0 - f[0], 0); ok = true;
+		if(k % 60 == 59) wait 0.05; seed = (seed * 137 + 4159) % 100003; a = level.nav_o[seed % level.nav_o.size]; seed = (seed * 137 + 4159) % 100003; y = seed % 360; f = anglesToForward((0, y, 0)); r = (f[1], 0 - f[0], 0); ok = true;
 		for(j = 0; j <= 19 && ok; j++) { p = a + (f[0] * 40 * j, f[1] * 40 * j, 0); t = bulletTrace(p + (0,0,40), p - (0,0,40), false, undefined); if(t["fraction"] == 1) ok = false; else { g = t["position"][2] - a[2]; if(g > 14 || g < -14) ok = false; } }
 		if(!ok) continue; c = a + (f[0] * 380 + r[0] * 330, f[1] * 380 + r[1] * 330, 0); t = bulletTrace(c + (0,0,60), c - (0,0,40), false, undefined); if(t["fraction"] == 1) { ok = false; continue; } c = t["position"];
 		for(e = -1; e <= 1 && ok; e++) { side = (r[0] * 18 * e, r[1] * 18 * e, 0); for(z = 20; z <= 60; z = z + 20) { t = bulletTrace(a + side + (0,0,z), a + side + (f[0] * 760, f[1] * 760, z), false, undefined); if(t["fraction"] < 1) ok = false; } }

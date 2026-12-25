@@ -387,6 +387,7 @@ population(now)
 		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. Carentan, Brecourt and Pavlov are supported");
 		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm) and Team Deathmatch (tdm) are supported");
 	}
+	if(getCvarInt("codbots_native") > 0 && getCvarInt("codbots_native") < 3) problem("bots cannot walk: the CodBots game DLL is older than these scripts");
 	if(getCvarInt("codbots_native") < 1) { if(want > c["bots"]) problem("no bots can join: the CodBots game DLL is not loaded"); return; }
 	if(c["bots"] > want && getCvarInt("codbots_native") < 2) { problem("bots cannot be removed: the CodBots game DLL is older than these scripts"); return; }
 	if(getCvarInt("scr_awe_bots") > 0) { problem("no bots are added while scr_awe_bots is on, because AWE would add its own as well"); return; }

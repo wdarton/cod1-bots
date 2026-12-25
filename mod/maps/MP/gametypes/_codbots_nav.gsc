@@ -136,7 +136,7 @@ plan()
 // Everything the walking keeps in mind from step to step, as new.
 setOff(route)
 {
-	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_pressed = false;
+	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_pace = 0; self.nav_shoveuntil = 0;
 	self.nav_mark = self.origin; self.nav_marktime = getTime(); self.nav_still = 0; self.nav_wait = 0; self.nav_side = 0; self.nav_sideuntil = 0; self.nav_hop = 0; self.nav_target = undefined;
 	self.nav_state = "moving";
 }
@@ -366,11 +366,11 @@ navStep()
 	}
 	if(now < self.nav_wait) { self press(0); return; }
 
-	// ---- steering ----  Keys and view are worked out apart, the way people do it.
+	// ---- steering ----  Feet and view are worked out apart.
 	// Feet: with room around, head for a point on the route well ahead and let the view do the steering, which rounds the
 	// corners off. In tight places stay on the checked line between waypoints, heading for a point on it just ahead.
 	aim = (t[0], t[1], 0); p = (self.nav_prev[0], self.nav_prev[1], 0); o = (self.origin[0], self.origin[1], 0); len = distance(p, aim); final = (self.nav_i >= self.nav_path.size); hop = (flags & 1);
-	tight = (r < 20 || flags > 0 || final || now < self.nav_caught || (self.nav_i > 0 && level.nav_r[self.nav_path[self.nav_i - 1]] < 20) || (isDefined(edge) && isDefined(level.nav_slim[edge]))); off = 0; slide = 0;
+	tight = (r < 20 || flags > 0 || final || now < self.nav_caught || (self.nav_i > 0 && level.nav_r[self.nav_path[self.nav_i - 1]] < 20) || (isDefined(edge) && isDefined(level.nav_slim[edge]))); off = 0; slide = 0; lat = 0;
 	if(len > 30 && self.nav_i > 0)
 	{
 		u = vectorNormalize(aim - p); n = (0 - u[1], u[0], 0); along = vectorDot(o - p, u); lat = vectorDot(o - p, n);
@@ -379,7 +379,12 @@ navStep()
 		if(!tight) ahead = r * 3; else { ahead = 52 - off * 2.5; if(ahead < 6) ahead = 6; if(now < self.nav_caught) ahead = 14; } // a chord this long stays inside the free space at the corner
 		along = along + ahead; room = level.nav_r[self.nav_path[self.nav_i - 1]]; if(along < room && distance(o, p) <= room + 4) along = room; if(along < 0) along = 0;
 		if(along < len) aim = p + maps\mp\_utility::vectorScale(u, along);
-		else if(!tight) { aim = self routeAhead(t, ahead); aim = (aim[0], aim[1], 0); }
+		else if(!tight)
+		{
+			aim = self routeAhead(t, ahead); aim = (aim[0], aim[1], 0);
+			// The route doubles back and the way ahead is right here: go on with it instead of circling round the turning point.
+			if(distance(aim, o) < 45 && self.nav_i + 1 < self.nav_path.size && dz < 28 && dz > -28 && !isDefined(level.nav_f[self.nav_path[self.nav_i] + "_" + self.nav_path[self.nav_i + 1]])) { self.nav_prev = t; self.nav_i++; self.nav_hop = 0; self.nav_turns = 0; }
+		}
 		aim = aim + maps\mp\_utility::vectorScale(n, slide);
 	}
 	self.nav_slide = slide;
@@ -401,33 +406,60 @@ navStep()
 		{
 			if(!tight) self.nav_face = a[1];
 			v = self routeAhead(t, 120); v = (v[0], v[1], 0); face = self.nav_face; if(!isDefined(face) || distance(v, o) > 40) { l = vectorToAngles(v - o); face = l[1]; }
-			lead = 8; if(hop || !tight) lead = 0; if(!aside) face = a[1] + within(wrap(face - a[1]), lead); self.nav_face = face;
+			lead = 25; if(!tight) lead = 0; if(!aside) face = a[1] + within(wrap(face - a[1]), lead); self.nav_face = face;
 		}
 		self look(face, pitch, 22);
 	}
-	most = 110; if(hop) most = 35; // line up before a jump
 	rel = wrap(want - self.angles[1]); vel = o - self.nav_was; moving = distance(o, self.nav_was) * 20; self.nav_was = o;
 	if(moving > 60 && !hop && flags < 4 && (r < 30 || self.nav_i == 0 || level.nav_r[self.nav_path[self.nav_i - 1]] < 30) && self edgeAhead(vectorNormalize(vel), 4 + moving * 0.14, t, o)) self.nav_brake = now + 150;
-	if(moving < 70 && self.nav_pressed) {
-		self.nav_snag++; if(self.nav_snag > 2) self.nav_caught = now + 600;
+	if(moving < 70 * self.nav_pace) // pushing against something
+	{
+		self.nav_snag++; if(self.nav_snag > 2) self.nav_caught = now + 600; // caught on a corner: take the line exactly
+		if(self.nav_snag % 6 == 2 && now > self.nav_shoveuntil) // and push past it at an angle, towards the line first, then to the other side
+		{
+			if(self.nav_snag > 6) self.nav_shove = 0 - self.nav_shove; else { self.nav_shove = 45; if(lat > 0) self.nav_shove = -45; }
+			self.nav_shoveuntil = now + 250;
+		}
 		if(self.nav_snag == 3 && t[2] > self.origin[2] + 8 && now > self.nav_jump + 700 && self isOnGround() && !isDefined(self playerAhead(t))) self.nav_jump = now; // a step too high to walk up: hop, as anyone would
 	}
-	 else self.nav_snag = 0; // caught on a corner: take the line exactly
-	if((final && d < moving * 0.15) || (!final && self stopsHere(t, d, moving))) bits = 0; // coast the last step
-	else if(free && !aside && !isDefined(self.nav_look) && (rel > most || rel < 0 - most)) { hop = false; bits = 0; self.nav_turns++; if(self.nav_turns < 14) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
-	else if(now < self.nav_brake && moving > 45) // running at an edge: let go in time, and against the run if the way turns off here
+	else self.nav_snag = 0;
+	// How fast: flat out, but slower where a person would be, and never from full speed to nothing.
+	pace = self easing(t, d);
+	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { if(pace > 0.35) pace = 0.35; self.nav_turns++; if(self.nav_turns < 14) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
+	else if(now < self.nav_brake && moving > 45) // running at an edge: slow down in time, and push back if the way turns off here
 	{
-		bits = 0; v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); bits = self keysFor(wrap(l[1] - self.angles[1])); }
+		v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); rel = wrap(l[1] - self.angles[1]); }
+		else if(pace > 0.3) pace = 0.3;
 	}
-	else if(tight && d < 34 && moving > 135 && self.nav_i + 1 < self.nav_path.size && r < 20 && flags == 0 && self turnsAfter(t, o)) bits = 0; // brake for a corner into a jump or a low gap
-	else if(free && !aside && !hop && (!tight || (now >= self.nav_caught && rel < 70 && rel > -70)) && (!isDefined(self.nav_look) || isDefined(self.nav_glance))) { start = 50; if(tight) start = 17; if(self.nav_slideto != 0 && off > 8) start = 12; bits = self holdKeys(rel, start); }
-	else bits = self keysFor(rel);
-	if(isDefined(self.nav_behind) && now < self.nav_behind) bits = 0; // on someone's heels
-	self.nav_pressed = (bits > 0);
+	else if(tight && d < 34 && moving > 135 && pace > 0.5 && self.nav_i + 1 < self.nav_path.size && r < 20 && flags == 0 && self turnsAfter(t, o)) pace = 0.5; // a corner into a jump or a low gap
+	// Running on normally, the feet stay within 45 degrees of the view: that far one can run at full speed, and it rounds the corners off.
+	else if(free && !aside && !hop && (!tight || (now >= self.nav_caught && rel < 70 && rel > -70)) && (!isDefined(self.nav_look) || isDefined(self.nav_glance))) rel = within(rel, 45);
+	if(now < self.nav_shoveuntil && !aside && !hop) rel = wrap(rel + self.nav_shove);
+	if(isDefined(self.nav_behind) && now < self.nav_behind && pace > 0.6) pace = 0.6; // on someone's heels
+	self.nav_pace = pace; bits = 0;
 	if((flags & 2) || (isDefined(self.nav_duck) && now < self.nav_duck)) bits = bits + 32768;
 	if(now - self.nav_jump < 150) bits = bits + 1048576;
 	else if(hop || now < self.nav_hop) { if((now % 600) < 300) bits = bits + 1048576; } // jump has to be released between hops
-	self press(bits);
+	self walk(bits, rel, pace);
+}
+// Walk this many degrees to the left of the view, at this share of full speed.
+walk(bits, rel, pace)
+{
+	v = anglesToForward((0, rel, 0)); f = v[0]; r = 0 - v[1]; a = f; if(a < 0) a = 0 - a; b = r; if(b < 0) b = 0 - b; if(b > a) a = b;
+	self.cb_go = " " + (int)(f * 127 * pace / a) + " " + (int)(r * 127 * pace / a); self press(bits); self.cb_go = undefined;
+}
+// Full speed until the end of the route is near, then slower with every step, so as to come to rest on it.
+easing(t, d)
+{
+	far = d; q = t; n = self.nav_path.size;
+	for(i = self.nav_i + 1; i <= n && far < 40; i++)
+	{
+		if(i < n) b = level.nav_o[self.nav_path[i]]; else if(isDefined(self.nav_final)) b = self.nav_final; else break;
+		far = far + distance((q[0], q[1], 0), (b[0], b[1], 0)); q = b;
+	}
+	if(far >= 40) return 1;
+	if(self.nav_i < n && n > 1) { f = level.nav_f[self.nav_path[n - 2] + "_" + self.nav_path[n - 1]]; if(isDefined(f) && f >= 4) far = far - 30; } // it lies at the bottom of a drop: arrive there slowly
+	x = far * 0.0275; if(x < 0.22) x = 0.22; return x;
 }
 // Does the floor end this far ahead in the direction we are moving, other than where the route drops down?
 edgeAhead(dir, far, t, o)
@@ -438,14 +470,6 @@ edgeAhead(dir, far, t, o)
 	if(distance((q[0], q[1], 0), (c[0], c[1], 0)) < 14) return false; // the route runs straight on, along a wall top for example
 	b = bulletTrace(self.origin + (0,0,30), c + (0,0,30), false, self); if(b["fraction"] < 1) return false;
 	b = bulletTrace(c + (0,0,30), c + (0,0,-44), false, self); return (b["fraction"] == 1);
-}
-// Time to let go so as to come to rest on the last waypoint, earlier if it lies at the bottom of a drop?
-stopsHere(t, d, moving)
-{
-	n = self.nav_path.size - 1; if(isDefined(self.nav_final) || self.nav_i < n - 1) return false;
-	if(self.nav_i == n) return (d < moving * 0.16);
-	b = level.nav_o[self.nav_path[n]]; far = d + distance((t[0], t[1], 0), (b[0], b[1], 0)); f = level.nav_f[self.nav_path[n - 1] + "_" + self.nav_path[n]]; if(isDefined(f) && f >= 4) far = far - 30;
-	return (moving > 80 && far < moving * 0.16);
 }
 turnsAfter(t, o)
 {
@@ -472,22 +496,6 @@ look(yaw, pitch, top)
 	w = within(wrap(yaw - self.angles[1]) * 0.27, top); most = 2.5 + top * 0.2; w = self.v_spin + within(w - self.v_spin, most); self.v_spin = w;
 	self.f_pitch = self.f_pitch + within((pitch - self.f_pitch) * 0.3, 7);
 	self setPlayerAngles((self.f_pitch, self.angles[1] + w, 0));
-}
-// Forward, with a sidestep once the feet have to go this far off the view, and until that is about halved.
-holdKeys(rel, start)
-{
-	if(!isDefined(self.nav_key)) self.nav_key = 0; if(self.nav_key < 0) rel = 0 - rel; // measured towards the side we step to
-	if(self.nav_key != 0) { if(rel < start * 0.55) self.nav_key = 0; }
-	else if(rel > start) self.nav_key = 45; else if(rel < 0 - start) self.nav_key = -45;
-	return walkBits(self.nav_key);
-}
-// The keys only know eight directions. For the ones in between, share the frames out between the two nearest.
-keysFor(rel)
-{
-	if(!isDefined(self.nav_owed)) self.nav_owed = 0;
-	if(rel < 5 && rel > -5) { self.nav_owed = 0; return 65536; }
-	x = rel + self.nav_owed; k = (int)((x + 360 + 22.5) / 45) * 45 - 360; self.nav_owed = within(x - k, 22);
-	return walkBits(wrap(k));
 }
 // Someone is in the way: pass them on one side, if there is floor there and no wall. Returns how far left of the line to walk.
 passBy(p, u, n, along, lat, len, now)
@@ -518,7 +526,7 @@ beside2(p, u, n, along, f, x)
 	t = bulletTrace(self.origin + (0,0,24), b + (0,0,24), false, self); if(t["fraction"] < 1) return false;
 	t = bulletTrace(m + (0,0,24), m + (0,0,-30), false, self); return (t["fraction"] < 1);
 }
-// Eight-way movement relative to the view. Positive angles are to the left.
+// The movement keys closest to a direction relative to the view. Positive angles are to the left.
 walkBits(rel)
 {
 	if(rel > 157 || rel < -157) return 131072;

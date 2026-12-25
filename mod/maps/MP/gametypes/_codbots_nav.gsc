@@ -445,7 +445,7 @@ navStep()
 	else self.nav_snag = 0;
 	// How fast: flat out, but slower where a person would be, and never from full speed to nothing.
 	pace = self easing(t, d, moving);
-	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { if(pace > 0.35) pace = 0.35; self.nav_turns++; if(self.nav_turns < 8) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
+	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { pace = 0; self.nav_turns++; if(self.nav_turns < 8) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
 	else if(now < self.nav_brake && moving > 45) // running at an edge: slow down in time, and push back if the way turns off here
 	{
 		v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); rel = wrap(l[1] - self.angles[1]); }

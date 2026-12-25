@@ -127,11 +127,11 @@ The project owner played the first version of this branch and saw a run cycle th
 
 1. **A teammate in the line of fire.** The bot chose a new side to step to 20 times a second, so its legs reversed all the time while it stayed in place. Versions 1.0 and 1.1 have this too. It now picks one side and keeps to it (`getClear`).
 2. **Hovering over a waypoint.** A bot just under or beside a point it could not count as reached ran to and fro over it for seconds. After 0.35 s a small miss now counts, and after a second it looks for another way (`NAV;hover` in the log). At a goal where someone stands, next to them will do.
-3. **Creeping up to the goal.** The gradual slowing down showed the running animation in slow motion. Bots now let go and slide to a stop, as people do.
+3. **Running in slow motion.** The game plays the running animation slower the slower a player walks. This branch let bots shuffle at a third of full speed while they turned round to set off, and creep up to their goal. They now turn first and then run, and let go and slide to a stop, as people do.
 
-In three matches with 12 bots there were 8 seconds in which a bot's legs reversed three times or more on the spot (`testenv/jitter.js`). In twelve matches after the fix there were none.
+In three matches with 12 bots there were 8 seconds in which a bot's legs reversed three times or more on the spot (`testenv/jitter.js`). In 18 matches after the fix there were none. Slow-motion running fell from about 11 seconds in three matches to about 1 (`testenv/slowmo.js`).
 
-All suites pass on this code: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40, guest and host 15, soak walk 97 arrivals without a failure (these were run again after the fix above: milestone 3 needed a second run because two test servers never started, everything else passed the first time), six matches without script errors. A bot's shots and grenades still match a real client's; it fires the kar98k every 1.6 s against 1.4 s, as before.
+All suites pass on this code: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40, guest and host 15, soak walk 87 arrivals without a failure. These figures are from the run after the fix above, six matches without script errors. A bot's shots and grenades still match a real client's; it fires the kar98k every 1.6 s against 1.4 s, as before.
 
 Server load with 16 bots is 25 to 28 % of one core, 1.0 had 24 to 27 %.
 

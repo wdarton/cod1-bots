@@ -136,7 +136,7 @@ plan()
 // Everything the walking keeps in mind from step to step, as new.
 setOff(route)
 {
-	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_pace = 0; self.nav_shoveuntil = 0;
+	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_hoveri = -1; self.nav_hoverat = 0; self.nav_pace = 0; self.nav_shoveuntil = 0;
 	self.nav_mark = self.origin; self.nav_marktime = getTime(); self.nav_still = 0; self.nav_wait = 0; self.nav_side = 0; self.nav_sideuntil = 0; self.nav_hop = 0; self.nav_target = undefined;
 	self.nav_state = "moving";
 }
@@ -314,7 +314,26 @@ navStep()
 		{
 			above = 130; if(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]] >= 4 && self isOnGround()) above = 28; // still standing at the top of it: walk on until we fall
 		}
-		if(!(d < r || passed) || dz > above || dz < under) break;
+		// Right at it, but too low or too high to count: a little off will do after a moment. More than that is the wrong floor, so find another way.
+		if(d < r + 4 && (dz > above || dz < under))
+		{
+			if(self.nav_hoveri != self.nav_i) { self.nav_hoveri = self.nav_i; self.nav_hoverat = getTime(); }
+			else if(getTime() - self.nav_hoverat > 350)
+			{
+				if(dz < 45 && dz > -34) { above = 45; under = -34; }
+				else if(getTime() - self.nav_hoverat > 1000)
+				{
+					if(self.nav_i > 0 && self.nav_i < self.nav_path.size) self.nav_block[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]] = getTime() + 30000; else if(self.nav_i == 0) self.nav_badstart[self.nav_path[0]] = getTime() + 20000;
+					if(getCvarInt("codbots_navlog") > 0) logPrint("NAV;hover;" + self getEntityNumber() + ";" + self.nav_i + ";" + self.origin + ";" + t + "\n");
+					self.nav_hoveri = -1; self.nav_from = undefined; self press(0); self thread plan(); return;
+				}
+			}
+		}
+		else if(self.nav_hoveri == self.nav_i) self.nav_hoveri = -1;
+		// Someone is standing where we are going: next to them will do.
+		beat = false; if(last && d < 38 && d >= r && self.nav_snag > 7) { q = self playerAhead(t); if(isDefined(q) && isDefined(q.cb_speed) && q.cb_speed < 40 && distance(q.origin, t) < 40) { d = 0; beat = true; } }
+		if(!(d < r || passed) || dz > above || dz < under || (last && !(self isOnGround()))) break; // the end of the route counts once we stand on it
+		if(beat) self.nav_i = self.nav_path.size;
 		if(self.nav_i < self.nav_path.size) self.nav_prev = level.nav_o[self.nav_path[self.nav_i]]; else self.nav_prev = t;
 		self.nav_i++; self.nav_hop = 0; self.nav_turns = 0;
 		if(self.nav_i >= self.nav_path.size && (!isDefined(self.nav_final) || self.nav_i > self.nav_path.size))
@@ -374,7 +393,7 @@ navStep()
 	if(len > 30 && self.nav_i > 0)
 	{
 		u = vectorNormalize(aim - p); n = (0 - u[1], u[0], 0); along = vectorDot(o - p, u); lat = vectorDot(o - p, n);
-		if(flags == 0 && !final) slide = self passBy(p, u, n, along, lat, len, now);
+		if(flags == 0 && !final && !(last && d < 60 && self takenBy(t))) slide = self passBy(p, u, n, along, lat, len, now);
 		off = lat - slide; if(off < 0) off = 0 - off;
 		if(!tight) ahead = r * 3; else { ahead = 52 - off * 2.5; if(ahead < 6) ahead = 6; if(now < self.nav_caught) ahead = 14; } // a chord this long stays inside the free space at the corner
 		along = along + ahead; room = level.nav_r[self.nav_path[self.nav_i - 1]]; if(along < room && distance(o, p) <= room + 4) along = room; if(along < 0) along = 0;
@@ -387,6 +406,7 @@ navStep()
 		}
 		aim = aim + maps\mp\_utility::vectorScale(n, slide);
 	}
+	if(flags >= 4 && dz > 28 && len > 1) aim = aim + maps\mp\_utility::vectorScale(vectorNormalize(aim - p), 30); // over the edge, not just up to it
 	self.nav_slide = slide;
 	a = vectorToAngles(aim - o); want = a[1];
 	// Eyes: on the route well ahead, so the view leads through a corner; or on whatever needs watching.
@@ -424,8 +444,8 @@ navStep()
 	}
 	else self.nav_snag = 0;
 	// How fast: flat out, but slower where a person would be, and never from full speed to nothing.
-	pace = self easing(t, d);
-	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { if(pace > 0.35) pace = 0.35; self.nav_turns++; if(self.nav_turns < 14) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
+	pace = self easing(t, d, moving);
+	if(free && !aside && !isDefined(self.nav_look) && (rel > 110 || rel < -110)) { if(pace > 0.35) pace = 0.35; self.nav_turns++; if(self.nav_turns < 8) { self.nav_marktime = now; self.nav_mark = self.origin; } } // turn round first, then run; turning again and again is being stuck
 	else if(now < self.nav_brake && moving > 45) // running at an edge: slow down in time, and push back if the way turns off here
 	{
 		v = vectorNormalize(aim - o); if(vectorDot(v, vectorNormalize(vel)) < 0.7) { l = vectorToAngles(maps\mp\_utility::vectorScale(v, 100) - maps\mp\_utility::vectorScale(vel, 20)); rel = wrap(l[1] - self.angles[1]); }
@@ -456,8 +476,9 @@ walk(bits, rel, pace)
 	v = anglesToForward((0, rel, 0)); f = v[0]; r = 0 - v[1]; a = f; if(a < 0) a = 0 - a; b = r; if(b < 0) b = 0 - b; if(b > a) a = b;
 	self.cb_go = " " + (int)(f * 127 * pace / a) + " " + (int)(r * 127 * pace / a); self press(bits); self.cb_go = undefined;
 }
-// Full speed until the end of the route is near, then slower with every step, so as to come to rest on it.
-easing(t, d)
+// Full speed until the end of the route is near, then let go and slide to rest on it, the way people stop. Creeping up to it
+// would show the running animation in slow motion.
+easing(t, d, moving)
 {
 	far = d; q = t; n = self.nav_path.size;
 	for(i = self.nav_i + 1; i <= n && far < 40; i++)
@@ -466,8 +487,12 @@ easing(t, d)
 		far = far + distance((q[0], q[1], 0), (b[0], b[1], 0)); q = b;
 	}
 	if(far >= 40) return 1;
-	if(self.nav_i < n && n > 1) { f = level.nav_f[self.nav_path[n - 2] + "_" + self.nav_path[n - 1]]; if(isDefined(f) && f >= 4) far = far - 30; } // it lies at the bottom of a drop: arrive there slowly
-	x = far * 0.0275; if(x < 0.22) x = 0.22; return x;
+	if(self.nav_i < n && n > 1) // it lies at the bottom of a drop: go over the edge slowly, but do go
+	{
+		f = level.nav_f[self.nav_path[n - 2] + "_" + self.nav_path[n - 1]];
+		if(isDefined(f) && f >= 4) { if(self.nav_i == n - 1 && self.origin[2] - t[2] > 28) return 0.35; far = far - 30; }
+	}
+	if(moving > 45 && far < moving * 0.16) return 0; return 0.6;
 }
 // Does the floor end this far ahead in the direction we are moving, other than where the route drops down?
 edgeAhead(dir, far, t, o)
@@ -504,6 +529,12 @@ look(yaw, pitch, top)
 	w = within(wrap(yaw - self.angles[1]) * 0.27, top); most = 2.5 + top * 0.2; w = self.v_spin + within(w - self.v_spin, most); self.v_spin = w;
 	self.f_pitch = self.f_pitch + within((pitch - self.f_pitch) * 0.3, 7);
 	self setPlayerAngles((self.f_pitch, self.angles[1] + w, 0));
+}
+// Is someone standing right on this spot?
+takenBy(t)
+{
+	pl = getEntArray("player", "classname"); for(i = 0; i < pl.size; i++) if(pl[i] != self && pl[i].sessionstate == "playing" && distance(pl[i].origin, t) < 26) return true;
+	return false;
 }
 // Someone is in the way: pass them on one side, if there is floor there and no wall. Returns how far left of the line to walk.
 passBy(p, u, n, along, lat, len, now)

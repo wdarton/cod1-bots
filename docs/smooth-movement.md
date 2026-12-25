@@ -102,7 +102,7 @@ What the DLL does differently:
 - It takes a forward and a right number after the packed input, from -127 to 127, in place of the movement keys. Measured with `tests/pace`: directions are exact to 0.3 degrees, and the top speeds are the ones a person has (219 forward, 175 sideways, 153 back).
 
 What the scripts do with it:
-- `easing` slows down gradually towards the goal, `walk` goes exactly where the steering means to. No more tapping of keys.
+- `walk` goes exactly where the steering means to, `easing` lets go in time to slide to rest on the goal. No more tapping of keys.
 - A bot that catches on a corner pushes past it at an angle.
 - A bot no longer circles where a route doubles back in the open.
 - It stays low until it is clear of a low gap. Standing up too early could wedge it for many seconds.
@@ -121,7 +121,17 @@ Same routes as above, 1.1 against the new DLL:
 
 "Looks like hesitating" counts moments when the speed another player sees drops below 130 and recovers (`testenv/hesitate.js`). For 1.1 the exaggeration is worked out from the server's figures; the film confirms the size. What is left is mostly sharp turns and steps.
 
-All suites pass on this code: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40, guest and host 15, soak walk 97 arrivals without a failure, six matches without script errors. A bot's shots and grenades still match a real client's; it fires the kar98k every 1.6 s against 1.4 s, as before.
+### Running on the spot
+
+The project owner played the first version of this branch and saw a run cycle that seemed to miss frames on bots standing still. The game draws the running animation evenly in 10 ms steps, so the frames are there. The legs were getting the wrong orders, in three ways:
+
+1. **A teammate in the line of fire.** The bot chose a new side to step to 20 times a second, so its legs reversed all the time while it stayed in place. Versions 1.0 and 1.1 have this too. It now picks one side and keeps to it (`getClear`).
+2. **Hovering over a waypoint.** A bot just under or beside a point it could not count as reached ran to and fro over it for seconds. After 0.35 s a small miss now counts, and after a second it looks for another way (`NAV;hover` in the log). At a goal where someone stands, next to them will do.
+3. **Creeping up to the goal.** The gradual slowing down showed the running animation in slow motion. Bots now let go and slide to a stop, as people do.
+
+In three matches with 12 bots there were 8 seconds in which a bot's legs reversed three times or more on the spot (`testenv/jitter.js`). In twelve matches after the fix there were none.
+
+All suites pass on this code: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40, guest and host 15, soak walk 97 arrivals without a failure (these were run again after the fix above: milestone 3 needed a second run because two test servers never started, everything else passed the first time), six matches without script errors. A bot's shots and grenades still match a real client's; it fires the kar98k every 1.6 s against 1.4 s, as before.
 
 Server load with 16 bots is 25 to 28 % of one core, 1.0 had 24 to 27 %.
 

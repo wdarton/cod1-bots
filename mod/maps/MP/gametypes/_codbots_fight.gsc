@@ -235,10 +235,10 @@ fightOn(now)
 
 	// a rifle on the run hits nothing beyond close range: get there first
 	if(self.f_mode == "cover" && self.nav_state == "moving" && d > 380 && (kind == "bolt" || kind == "semi")) armed = false;
-	if(now < self.f_shotuntil) { if(self friendInWay(d)) { self.f_shotuntil = 0; self.f_blocked = now; } else if(armed) bits = bits + 1; }
+	if(now < self.f_shotuntil) { if(self friendInWay(d)) { self.f_shotuntil = 0; self getClear(now); } else if(armed) bits = bits + 1; }
 	else if(armed && steady && now >= self.f_next && off < 1.5 + 500 / (d + 60) && kind != "none")
 	{
-		if(self friendInWay(d)) { self.f_blocked = now; self.f_moveuntil = 0; }
+		if(self friendInWay(d)) self getClear(now);
 		else
 		{
 			bits = bits + 1; self.f_shotuntil = now + 60; self.f_next = now + 260 + randomInt(160);
@@ -265,6 +265,12 @@ fightOn(now)
 	self press(bits + self footwork(now, d, kind));
 }
 // Sidestep between shots, hold still for the shot itself, sometimes drop to a crouch.
+// A teammate is in the line of fire. Choose a side to step to and keep to it until the line is clear.
+getClear(now)
+{
+	if(now - self.f_blocked > 600) { self.f_way = side(); self.f_moveuntil = 0; }
+	self.f_blocked = now;
+}
 footwork(now, d, kind)
 {
 	if(isDefined(self.codbot_hold)) return 0; // told to stay put
@@ -272,14 +278,14 @@ footwork(now, d, kind)
 	{
 		r = randomInt(100); self.f_move = 0; self.f_moveuntil = now + 400 + randomInt(500); w = self.k["footwork"]; g = self.s["aggression"];
 		if(kind == "bolt" && self.f_next - now > 700) { self.f_moveuntil = self.f_next - 420; if(r < w) self.f_move = side(); }
-		else if(now - self.f_blocked < 600) self.f_move = side();
+		else if(now - self.f_blocked < 600) self.f_move = self.f_way;
 		else if(kind == "smg" && d > 450 && roll(20 + g * 0.6)) self.f_move = 65536; // too far for this weapon: close in
 		else if(kind == "smg" || d < 260) { if(r < w) self.f_move = side(); else if(r < w + g * 0.2 && d > 200) self.f_move = 65536; }
 		else if(self.cb_role == "sniper") self.f_move = 32768;
 		else if(r < w * 0.5) self.f_move = side(); else if(r < w * 0.5 + 25) self.f_move = 32768;
 		if(self.f_move != 0 && self.f_move != 32768 && !(self roomTo(self.f_move)))
 		{
-			self.f_move = other(self.f_move); if(!(self roomTo(self.f_move))) self.f_move = 0;
+			self.f_move = other(self.f_move); if(!(self roomTo(self.f_move))) self.f_move = 0; else self.f_way = self.f_move;
 		}
 	}
 	// stop short of losing sight of them, or of a drop

@@ -43,8 +43,10 @@ runCase(c)
 		if(s < 1) still++; else still = 0; if(still > worst) worst = still;
 		if(i % 5 == 0) { tr = bulletTrace(b.origin + (0,0,60), b.origin + (0,0,260), false, undefined); if(tr["fraction"] < 1) roofed++; }
 	}
-	ok = (b.nav_state == "arrived" && distance(b.origin, level.nav_o[c["w"]]) < 40 && big < 60 && worst < 100);
-	t(c["name"], ok, b.nav_state + " in " + (i * 0.1) + "s, walked " + (int)walked + ", heights " + (int)lo + " to " + (int)hi + ", under a roof " + roofed + "x, longest pause " + (worst * 0.1) + "s, largest step " + big);
+	// If someone already stands there, next to them will do.
+	reach = 40; goal = level.nav_o[c["w"]]; pl = getEntArray("player", "classname"); for(i2 = 0; i2 < pl.size; i2++) if(pl[i2] != b && distance(pl[i2].origin, goal) < 40) reach = 60;
+	ok = (b.nav_state == "arrived" && distance(b.origin, goal) < reach && big < 60 && worst < 100);
+	t(c["name"], ok, b.nav_state + " in " + (i * 0.1) + "s, walked " + (int)walked + ", heights " + (int)lo + " to " + (int)hi + ", under a roof " + roofed + "x, longest pause " + (worst * 0.1) + "s, largest step " + big + ", stopped " + (int)distance(b.origin, goal) + " from the goal");
 }
 // A bot in the open hides from someone it cannot see through walls; the threat's view of it must end up blocked.
 coverCase(n)

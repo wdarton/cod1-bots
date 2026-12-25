@@ -2,7 +2,7 @@
 // tools/runby.js turns into evenly spaced pictures.
 main()
 {
-	if(getCvar("runby_mode") == "legs") { legs(); return; }
+	if(getCvar("runby_mode") == "legs" || getCvar("runby_mode") == "slow") { legs(); return; }
 	setCvar("codbots_patrol", "0"); while(!isDefined(level.nav_ready) || !level.nav_ready) wait 0.1; wait 5;
 	bot = maps\mp\gametypes\_codbots::addBot("Runner", "axis", "kar98k_mp"); while(bot.sessionstate != "playing") wait 0.1; for(i = 0; i < 16; i++) bot.nav_taste[i] = 1;
 	h = undefined; while(!isDefined(h)) { wait 0.5; h = maps\mp\gametypes\_codbots_watch::human(); } wait 2;
@@ -52,7 +52,8 @@ legs()
 	if(!ok) { logPrint("RB;none\nRB;END\n"); return; }
 	h setOrigin(c + (0,0,4)); wait 0.3; l = vectorToAngles((0 - r[0], 0 - r[1], 0)); h setPlayerAngles((4, l[1], 0)); wait 0.5; h setPlayerAngles((4, l[1], 0)); h takeAllWeapons(); bot.codbot_busy = true;
 	bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); wait 0.8; h setClientCvar("cb_act", "record runby"); wait 0.4; h setClientCvar("cb_act", "wait"); wait 0.8;
-	for(m = 0; m < 3; m++)
+	if(getCvar("runby_mode") == "slow") slow(bot, h, a, f, y);
+	else for(m = 0; m < 3; m++)
 	{
 		bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); bot setPlayerAngles((0, y, 0)); wait 0.8; logPrint("RB;pass " + m + ";" + getTime() + "\n");
 		for(i = 0; i < 64; i++)
@@ -62,4 +63,18 @@ legs()
 		}
 	}
 	bot maps\mp\gametypes\_codbots::setInput(0); wait 0.5; h setClientCvar("cb_act", "stoprecord"); wait 0.6; h setClientCvar("cb_act", "wait"); logPrint("RB;END\n");
+}
+// The same place, but slowly: steady paces from a crawl to a run, then standing and turning, then stop and go.
+slow(bot, h, a, f, y)
+{
+	p[0] = 28; p[1] = 45; p[2] = 76; p[3] = 127; p[4] = 0; p[5] = -1; n = "codbots_in" + bot getEntityNumber();
+	for(m = 0; m < 6; m++)
+	{
+		go = p[m]; back = go * 218 / 127 * 0.8; if(go < 0) back = 100; setCvar(n, 1073741824); bot setOrigin(a + (f[0] * (380 - back), f[1] * (380 - back), 2)); bot setPlayerAngles((0, y, 0)); wait 0.8; logPrint("RB;pass " + m + ";" + getTime() + "\n"); v = y;
+		for(i = 0; i < 32; i++)
+		{
+			x = go; if(go < 0) { x = 127; if(i % 12 > 6) x = 0; } if(m == 4) { v = v + 6; }
+			setCvar(n, 1073741824 + " " + x + " 0"); bot setPlayerAngles((0, v, 0)); logPrint("LG;" + m + ";" + getTime() + ";" + x + ";" + bot.origin + "\n"); wait 0.05;
+		}
+	}
 }

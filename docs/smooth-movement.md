@@ -101,7 +101,7 @@ The campaign's soldiers use another system: a set of scripts for every soldier (
 
 Filmed with `MODE=lean node tools/runby.js mp_brecourt 2 lean`: a sideways share of up to 60 of 127, steady or changing every 0.1 s, does not visibly change the leg loop.
 
-So what is left to improve is the path and the turning. Measured with `testenv/human.js`, running only: the direction of travel changes about twice as suddenly for a bot (1.26 degrees per step, squared up, on Brecourt) as for a real client on the same map (0.58). That client followed scripted keys on open ground for 15 seconds, so it flatters the comparison. Most of the sudden changes come where a bot goes from one waypoint to the next in a tight place.
+So what is left to improve is the path and the turning. Measured with `testenv/human.js`, running only: the direction of travel changes about twice as suddenly for a bot (1.26 degrees from one step to the next, on Brecourt) as for a real client on the same map (0.58). That client followed scripted keys on open ground for 15 seconds, so it flatters the comparison. Most of the sudden changes come where a bot goes from one waypoint to the next in a tight place.
 
 **Tried on 2026-12-24, not finished, on the branch `look-ahead`:** run at the farthest spot on the route that can be walked to in a straight line (`sightAhead`), and turn heading and body along one curve. Against this branch:
 
@@ -112,7 +112,7 @@ So what is left to improve is the path and the turning. Measured with `testenv/h
 | Looks like hesitating, per minute | 7.2 / 7.2 | 5.8 / 4.4 | 9.8 / 6.9 |
 | Time for the same routes | 283 / 273 s | 256 / 249 s | 113 / 107 s |
 
-It cuts corners and is quicker, but catches on corners more often on Brecourt and Pavlov, turns no more gently yet, and one bot fell to its death in a route test. The combat and match suites have not been run on it.
+It cuts corners and is quicker, but catches on corners more often (4, 7 and 24 times against 2, 2 and 13), turns no more gently yet, and one bot fell to its death in a route test. The combat and match suites have not been run on it.
 
 ## New DLL (branch `new-dll`)
 

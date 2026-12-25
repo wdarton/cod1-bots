@@ -1,0 +1,1 @@
+const {read}=require('../tools/smoothtest.js');const by=read(process.argv[2]);let z=0,m=0;for(const k in by)for(let i=1;i<by[k].length;i++){const v=Math.hypot(by[k][i].x-by[k][i-1].x,by[k][i].y-by[k][i-1].y);if(by[k][i].bits>>16&15){m++;if(v<.01)z++}}console.log('keys pressed frames',m,'without any movement',z);

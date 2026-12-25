@@ -1,0 +1,75 @@
+CodBots 1.1: commands and settings
+==================================
+
+Type these in the console during a match, or put them in codbots_settings.cfg
+with "set" in front: set codbots_fill "8"
+
+The console passes on only ONE WORD after a command. Put quotes around more:
+  codbots_add "Otto Krause"
+Without them the rest is ignored: codbots_remove 2 axis removes any two bots.
+
+HOW MANY BOTS      use one of these; the last one you type wins
+  codbots_fill 8             keep 8 players in the match, counting people
+  codbots_count 7            always 7 bots, however many people join
+  codbots_axis 4             bots per team, together with
+  codbots_allies 4
+
+BY HAND
+  codbots_add 2              two more           codbots_add 2axis
+  codbots_add Otto           a bot from your profiles, by the start of its
+                             name, or a new bot with that name
+  codbots_remove 2           two fewer          codbots_remove 2axis
+  codbots_remove Otto        by name, or the start of it
+  codbots_remove slot3       by slot
+  codbots_remove axis        every bot of a team
+  codbots_remove all         every bot
+  These change the number above, so they last. People are never removed.
+
+ROOM FOR PEOPLE
+  codbots_reserve 1          slots always kept open
+
+TEAMS
+  codbots_team auto          where new bots go: axis, allies or auto
+  codbots_balance 1          1 on, 0 off, "" as the server's scr_teambalance
+  codbots_balance_max 1      the largest difference allowed
+  codbots_move_humans 0      1 lets balancing move people as a last resort
+  codbots_lock all           bots that stay on their team: all, axis, allies,
+                             none, or names: codbots_lock "Otto Krause, Karl"
+
+HOW GOOD THEY ARE
+  codbots_difficulty regular    greenhorn, regular, hardened or veteran
+  Fine tuning for all bots, except where a bot's own profile says otherwise.
+  "" goes back to the difficulty:
+  codbots_reaction 600       milliseconds until they act on seeing someone
+  codbots_accuracy 50        0-100
+  codbots_awareness 55       0-100   how far and wide they see and hear
+  codbots_aggression 50      0-100   0 waits for you, 100 comes after you
+  codbots_tactics 45         0-100   cover, moving on after shots, flanking
+  codbots_grenades 25        0-100
+  codbots_adapt 1            team modes: tougher or easier as you do better or
+                             worse. codbots_adapt_range 30 is the most, in %,
+                             codbots_adapt_fights 5 how many fights it looks at
+
+WHO THEY ARE
+  codbots_roles "rifleman 50 assault 35 sniper 15"      shares per team, or
+                             codbots_roles_axis and codbots_roles_allies
+  codbots_profile1 "Otto Krause role=sniper difficulty=veteran team=axis"
+      up to codbots_profile16. Also weapon=, personality=, lock=yes, and any of
+      the fine tuning names. Roles: rifleman assault support sniper.
+      Personalities: steady rusher careful marksman grenadier.
+
+SEEING HOW THINGS ARE
+  codbots_report 1           everything, with an explanation of any problem
+  codbots_status             the same in one line. Also codbots_bots and
+                             codbots_problems
+  codbots_answer             what the last add, remove, report or help replied
+  codbots_help 1             a short version of this list
+
+FROM ANOTHER COMPUTER
+  The server needs an admin password (rconpassword in its settings file). In
+  the console of the other computer type
+      rconpassword yourpassword
+      rcon codbots_add 2
+      rcon codbots_answer        the reply
+  Wait a second between commands, the server ignores faster ones. Other players
+  cannot use any of these commands.

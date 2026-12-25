@@ -1,0 +1,3 @@
+// node testenv/deaths.js <log> : the way of each bot in the seconds before it dropped more than 200 units
+const {read}=require('../tools/smoothtest.js');const by=read(process.argv[2]);const back=+process.argv[3]||24;
+for(const n in by){const T=by[n];for(let i=30;i<T.length;i++){const a=T[i-14],b=T[i];if(b.t-a.t<=750&&a.z-b.z>200&&a.z>400){console.log('--- bot',n,'at',b.t);for(const q of T.slice(Math.max(1,i-14-back),i-6)){const p=T[T.indexOf(q)-1];console.log(q.t,q.x.toFixed(0),q.y.toFixed(0),q.z.toFixed(0),'v',(Math.hypot(q.x-p.x,q.y-p.y)*20).toFixed(0).padStart(4),'yaw',q.yaw.toFixed(0).padStart(5),'dir',(Math.atan2(q.y-p.y,q.x-p.x)*57.3).toFixed(0).padStart(5),'key',((q.bits>>16)&63).toString(16),q.nav,q.at)}i+=60}}}

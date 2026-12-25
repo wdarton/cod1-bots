@@ -1,0 +1,19 @@
+# The game itself, and your own server settings (CoD1/.../Main/awe_mod.cfg holds the rcon password). Never commit these.
+/CoD1/
+
+# Scripts and maps taken from the game and from AWE, for reading only. Not ours to pass on.
+/reference/*
+!/reference/strings.js
+
+# The compiler (Zig 0.13.0), 324 MB
+/.tools/
+
+# Test servers, logs and pictures. Only the helper scripts and the drafts are kept.
+/testenv/*
+!/testenv/*.js
+!/testenv/*.sh
+!/testenv/dll_next/
+
+# Built again by tools/build.sh and tools/release.js
+/native/build/
+/release/CodBots-*/

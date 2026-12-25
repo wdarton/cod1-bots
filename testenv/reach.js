@@ -1,0 +1,6 @@
+const fs=require('fs');for(const m of ['mp_carentan','mp_brecourt','mp_pavlov']){const j=JSON.parse(fs.readFileSync(`testenv/${m}.json`)),W=j.W;
+ // links as the game sees them: from the generated script
+ const g=fs.readFileSync(`mod/maps/MP/gametypes/_codbots_nav_${m}.gsc`,'utf8'),E=W.map(()=>[]);let n=0;for(const x of g.matchAll(/e\((\d+),(\d+),(\d+),(\d+)\)/g)){E[+x[1]].push(+x[2]);n++}
+ const from=s=>{const q=[s],v=new Set(q);for(let h=0;h<q.length;h++)for(const t of E[q[h]])if(!v.has(t)){v.add(t);q.push(t)}return v};const all=from(0).size;let sinks=[];for(let i=0;i<W.length;i++){const c=from(i).size;if(c<W.length)sinks.push([i,c])}
+ console.log(m,'waypoints',W.length,'links in script',n,'from 0 reach',all,'waypoints that cannot reach everything',sinks.length,sinks.slice(0,12).map(([i,c])=>`${i}@${W[i].p.map(v=>Math.round(v))} reaches ${c}`).join(' | '));
+ if(m==='mp_pavlov')for(const p of [[-7200,10342,168],[-7440,10469,304],[-7286,10360,168],[-7264,9520,6],[-7787,11273,39]]){const c=W.map((w,i)=>[Math.hypot(w.p[0]-p[0],w.p[1]-p[1],w.p[2]-p[2]),i]).sort((a,b)=>a[0]-b[0]).slice(0,3);console.log('  at',p.join(','),c.map(([d,i])=>`${i} (${Math.round(d)} away, out ${E[i].length}, reaches ${from(i).size})`).join('; '))}}

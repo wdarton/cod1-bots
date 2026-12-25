@@ -1,0 +1,5 @@
+// one row block per pass: the runner followed at even speed, every 40 ms
+const fs=require('fs'),{tga}=require('./tga.js'),{Img}=require('../tools/nav/png.js');const [dir,out,step='2',...R]=process.argv.slice(2);const T=JSON.parse(fs.readFileSync(dir+'.json')),f=fs.readdirSync(dir).sort();const cw=104,ch=170,cols=14;
+const rows=R.map(r=>r.split('-').map(Number));const N=Math.max(...rows.map(([a,b])=>Math.ceil((b-a)/+step)));const per=Math.ceil(N/cols);const im=new Img(cols*cw,rows.length*per*(ch+4));
+rows.forEach(([a,b],ri)=>{const pts=T.slice(a,b).filter(o=>o.m>3000);const n=pts.length,mx=pts.reduce((s,o)=>s+o.i,0)/n,my=pts.reduce((s,o)=>s+o.x,0)/n;const k=pts.reduce((s,o)=>s+(o.i-mx)*(o.x-my),0)/pts.reduce((s,o)=>s+(o.i-mx)**2,0);const yy=pts.reduce((s,o)=>s+o.y,0)/n;
+ for(let c=0,i=a;i<b;i+=+step,c++){const t=tga(dir+'/'+f[i]),X=Math.round(my+(i-mx)*k-cw/2),Y=Math.round(yy-ch/2);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const u=X+x,v=Y+y;if(u>=0&&u<800&&v>=0&&v<450)im.set((c%cols)*cw+x,(ri*per+(c/cols|0))*(ch+4)+y,t.at(u,v))}}});im.save(out);

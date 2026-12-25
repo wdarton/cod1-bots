@@ -1,0 +1,5 @@
+// follow the runner: crop round whatever moves, picture by picture
+const fs=require('fs'),{tga}=require('./tga.js'),{Img}=require('../tools/nav/png.js');const [dir,out,from,cnt,cols='10',Z='1']=process.argv.slice(2);const files=fs.readdirSync(dir).sort();const bg=tga(dir+'/'+files[files.length-4]);const W=bg.w,H=bg.h;const cw=120,ch=150,z=+Z,c=+cols,n=+cnt;const im=new Img(c*cw,Math.ceil(n/c)*ch);const track=[];
+for(let k=0;k<n;k++){const t=tga(dir+'/'+files[+from+k]);let sx=0,sy=0,m=0,y0=H,y1=0;for(let y=20;y<H-90;y+=2)for(let x=0;x<W;x+=2){if(x>395&&y>200&&x<640)continue;const a=t.at(x,y),b=bg.at(x,y);if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])>45){sx+=x;sy+=y;m++;}}
+ const cx=m?sx/m:W/2,cy=m?sy/m:H/2;track.push([cx|0,cy|0,m]);const w=cw/z,h=ch/z;for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const X=Math.round(cx-w/2+x/z),Y=Math.round(cy-h/2+y/z);if(X>=0&&Y>=0&&X<W&&Y<H)im.set((k%c)*cw+x,(k/c|0)*ch+y,t.at(X,Y))}}
+im.save(out);console.log(track.map(t=>t.join(',')).join(' '));

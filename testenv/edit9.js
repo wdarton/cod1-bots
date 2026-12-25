@@ -1,0 +1,10 @@
+const fs=require('fs');let f='mod/maps/MP/gametypes/_codbots_nav.gsc',s=fs.readFileSync(f,'latin1');
+const rep=(a,b)=>{if(s.split(a).length!==2)throw f+' not once: '+a.slice(0,90);s=s.replace(a,()=>b)};
+rep(`else { ahead = 42 - off * 5; if(ahead < 6) ahead = 6; }`,`else { ahead = 52 - off * 2.5; if(ahead < 6) ahead = 6; if(now < self.nav_caught) ahead = 14; }`);
+rep(`(!tight || (off < 4 && moving > 90))`,`(!tight || now >= self.nav_caught)`);
+rep(`moving = distance(o, self.nav_was) * 20; self.nav_was = o;`,`moving = distance(o, self.nav_was) * 20; self.nav_was = o;
+	if(tight && moving < 70 && self.nav_pressed) { self.nav_snag++; if(self.nav_snag > 2) self.nav_caught = now + 400; } else self.nav_snag = 0; // caught on a corner: take the line exactly`);
+rep(`	if((flags & 2) || (isDefined(self.nav_duck)`,`	self.nav_pressed = (bits > 0);
+	if((flags & 2) || (isDefined(self.nav_duck)`);
+s=s.split('self.nav_slidecheck = 0;').join('self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_pressed = false;');
+fs.writeFileSync(f,s,'latin1');

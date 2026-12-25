@@ -1,0 +1,9 @@
+const fs=require('fs');
+// chord, and chord weighted by depth inside the shape (0 at the surface, 1 in the middle)
+const both=(o,a,b,grow=1)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d),h=o.h,l=o.lean||0,x=a[0]-o.cx,y=a[1]-o.cy,z=a[2]-o.cz,p=[(x*o.c+y*o.s-l*z)/h[0],(y*o.c-x*o.s)/h[1],z/h[2]],e=[(d[0]*o.c+d[1]*o.s-l*d[2])/h[0],(d[1]*o.c-d[0]*o.s)/h[1],d[2]/h[2]];
+ let lo=0,hi=1;if(o.type===1){const A=e[0]**2+e[1]**2+e[2]**2,B=p[0]*e[0]+p[1]*e[1]+p[2]*e[2],C=p[0]**2+p[1]**2+p[2]**2-grow,D=B*B-A*C;if(D<=0)return[0,0];const q=Math.sqrt(D);lo=Math.max(0,(-B-q)/A);hi=Math.min(1,(-B+q)/A)}
+ else for(let i=0;i<3;i++){if(Math.abs(e[i])<1e-6){if(Math.abs(p[i])>1)return[0,0];continue}let u=(-1-p[i])/e[i],v=(1-p[i])/e[i];if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v)}
+ if(hi<=lo)return[0,0];let w=0;for(let i=0;i<20;i++){const k=lo+(hi-lo)*(i+.5)/20,q=p.map((v,j)=>v+e[j]*k);w+=o.type===1?Math.max(0,1-(q[0]**2+q[1]**2+q[2]**2)):1-Math.max(Math.abs(q[0]),Math.abs(q[1]))}return[(hi-lo)*L,(hi-lo)*L*w/20]};
+module.exports={both};if(require.main!==module)return;
+let m;for(const l of fs.readFileSync(process.argv[2],'utf8').split('\n')){const c=l.match(/case "(\w+)"/);if(c){m={n:c[1],F:JSON.parse(fs.readFileSync(`testenv/${c[1]}_foliage.json`)),i:0}}const g=l.match(/shot\("([^"]+)", \(([^)]*)\), \(([^)]*)\)/);if(!g)continue;const a=g[2].split(',').map(Number),b=g[3].split(',').map(Number),L=Math.hypot(a[0]-b[0],a[1]-b[1]);
+ console.log(`${m.n} ${m.i++} ${g[1]}`);for(const o of m.F){const [k,w]=both(o,[a[0],a[1],a[2]+62],[b[0],b[1],b[2]+44]);if(k<1)continue;const inT=Math.hypot(o.cx-b[0],o.cy-b[1]);console.log(`     ${o.kind.padEnd(7)} ${o.type===1?'round':'box  '} half ${o.h.map(Math.round).join('x').padEnd(12)} centre is ${Math.round(inT)} from the person, ${Math.round(Math.hypot(o.cx-a[0],o.cy-a[1]))} from the eye (view ${Math.round(L)}): ${Math.round(k)} long, by depth ${Math.round(w)}`)}}

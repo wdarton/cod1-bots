@@ -1,0 +1,5 @@
+const {read,wrap}=require('../tools/smoothtest.js');const by=read(process.argv[2]);const h=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*57.2958,v=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y)*20;const cause={};let tot=0;const W=[];
+for(const k in by){const T=by[k];for(let i=2;i<T.length;i++){const [a,b,c]=[T[i-2],T[i-1],T[i]];if(c.nav!=='moving'||b.nav!=='moving'||c.vis[0]!=='0'||v(a,b)<60||v(b,c)<60||v(b,c)>300)continue;const d=Math.abs(wrap(h(b,c)-h(a,b)));tot+=d;const key=(c.mode)+(c.vis.includes('L')?' looking aside':'')+(v(b,c)<180?' slow':'');(cause[key]??=[0,0]);cause[key][0]+=d;cause[key][1]++;}
+ for(let i=20;i<T.length;i+=20){let s=0;for(let j=i-19;j<=i;j++)if(j>1&&T[j].nav==='moving'&&v(T[j-1],T[j])>60&&v(T[j-2],T[j-1])>60)s+=Math.abs(wrap(h(T[j-1],T[j])-h(T[j-2],T[j-1])));W.push([s,k,T[i-19].t,T[i].mode,T[i].vis])}}
+console.log('total',tot|0);for(const[k,x]of Object.entries(cause).sort((a,b)=>b[1][0]-a[1][0]).slice(0,8))console.log(k.padEnd(28),(x[0]|0)+' deg',(x[1]/20).toFixed(0)+'s',(x[0]/x[1]*20).toFixed(0)+' deg/s');
+W.sort((a,b)=>b[0]-a[0]);console.log(W.slice(0,6).map(w=>w[0].toFixed(0)+' deg bot '+w[1]+' at '+w[2]+' '+w[3]+' '+w[4]).join('\n'));

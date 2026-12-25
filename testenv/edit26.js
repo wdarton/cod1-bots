@@ -1,0 +1,8 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');const crlf=s.includes('\r\n');for(let[a,b]of L){if(crlf){a=a.replace(/\n/g,'\r\n');b=b.replace(/\n/g,'\r\n')}if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_nav.gsc',[
+["isDefined(level.nav_f[self.nav_path[self.nav_i - 1] + \"_\" + self.nav_path[self.nav_i]])) above = 130;","isDefined(level.nav_f[self.nav_path[self.nav_i - 1] + \"_\" + self.nav_path[self.nav_i]]))\n		{\n			above = 130; if(level.nav_f[self.nav_path[self.nav_i - 1] + \"_\" + self.nav_path[self.nav_i]] >= 4 && self isOnGround()) above = 28; // still standing at the top of it: walk on until we fall\n		}"],
+["self.nav_target = self.nav_i; self.nav_best = d; self.nav_still = 0; }","self.nav_target = self.nav_i; self.nav_best = d; self.nav_still = 0; self.nav_pacing = 0; }"],
+["if(closer) self.nav_best = d;","if(closer) { self.nav_best = d; self.nav_pacing = 0; } else self.nav_pacing++;"],
+["(!closer && self.nav_still > 0)) && now >= self.nav_wait","(!closer && (self.nav_still > 0 || self.nav_pacing > 5))) && now >= self.nav_wait"]]);
+ed('tests/m2/maps/MP/gametypes/_codbots_cases.gsc',[['go("top_to_cellar", ','go("down_through_a_hole", (-11216,10368,110), 261, undefined);\n\t\t\tgo("top_to_cellar", ']]);
+ed('tools/nav/cases.js',[["go('top_to_cellar',j.W[top].p,cellar);","go('down_through_a_hole',[-11216,10368,110],near(j,-11024,10752,-18));go('top_to_cellar',j.W[top].p,cellar); // the hole's landing lies under the floor it starts from"]]);

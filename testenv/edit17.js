@@ -1,0 +1,3 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');const crlf=s.includes('\r\n');for(let[a,b]of L){if(crlf){a=a.replace(/\n/g,'\r\n');b=b.replace(/\n/g,'\r\n')}if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_nav.gsc',[["		under = -30; if(self.nav_i > 0","		under = -30; if(r < 20) under = -18; if(self.nav_i > 0"]]);
+ed('tests/smooth/maps/MP/gametypes/_codbots_smooth.gsc',[["	seed = 7 + k * 1000;","	seed = 7 + k * 1000 + getCvarInt(\"smooth_seed\");"]]);

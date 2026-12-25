@@ -1,0 +1,5 @@
+const fs=require('fs');const f='tests/m3/maps/MP/gametypes/_codbots_combat.gsc';let s=fs.readFileSync(f,'latin1');const nl=s.includes('\r\n')?'\r\n':'\n';
+let L=s.split(nl);let i=L.findIndex(l=>/^duel\(name/.test(l));let j=L.findIndex((l,k)=>k>i&&/for\(i = 0; i < 200 && level\.foe\.sessionstate == "playing"; i\+\+\) wait 0\.05;/.test(l));
+L[j]='\t\ttale = ""; for(i = 0; i < 200 && level.foe.sessionstate == "playing"; i++) { wait 0.05; if(i % 5 == 0) tale = tale + tell(level.bot, level.foe); }';
+let k=L.findIndex((l,x)=>x>j&&/say why/.test(l));L[k]='\t\tif(level.foe.sessionstate == "playing") // say why';
+s=L.join(nl).replace('";bot " + b.sessionstate + "\\n");','";bot " + b.sessionstate + ";" + tale + "\\n");').replace('duel(name, lo, hi)'+nl+'{','tell(b, foe)'+nl+'{'+nl+'\ta = vectorToAngles(foe.origin - b.origin); v = "-"; if(b.f_visible) v = "V"; m = "s"; if(b.nav_state == "moving") m = "m"; if(b.nav_state == "planning") m = "p";'+nl+'\treturn " " + v + b.f_mode + m + (int)maps\\mp\\gametypes\\_codbots_nav::wrap(a[1] - b.angles[1]) + "/" + b.shots;'+nl+'}'+nl+'duel(name, lo, hi)'+nl+'{');fs.writeFileSync(f,s,'latin1');

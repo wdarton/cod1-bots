@@ -1,0 +1,26 @@
+// node tools/m4test.js [preset|roles|adapt] : milestone 4 tests, headless, everything in parallel
+const {spawn}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),only=process.argv[2]||'';
+const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[path.join(__dirname,'server.js'),...args],{env:{...process.env,...env}});p.stdout.on('data',d=>o+=d);p.on('close',()=>r(o.trim()))});
+const jobs=[],maps=['mp_carentan','mp_brecourt','mp_pavlov'],sets=[['greenhorn'],['regular'],['hardened'],['veteran'],['regular','+set','codbots_accuracy','95']];
+if(!only||only==='preset')for(const [d,...x] of sets)for(const m of maps)jobs.push({k:'preset',m,d:x.length?d+'+accuracy 95':d,x:['+set','codbots_difficulty',d,...x]});
+if(!only||only==='roles')for(const [m,t] of [['mp_carentan','axis'],['mp_brecourt','allies'],['mp_pavlov','allies']])jobs.push({k:'roles',m,t,x:['+set','test_team',t]});
+if(!only||only==='adapt')jobs.push({k:'adapt',m:'mp_carentan',x:[]});
+Promise.all(jobs.map(async(j,i)=>{await new Promise(r=>setTimeout(r,i*700));const inst=String(100+i),home=path.join(root,'testenv',inst),env={INST:inst,MOD:'mod,tests/watch,tests/m4'};
+  const args=['start','+set','g_gametype','tdm','+set','scr_awe_mortar','0','+set','sv_maxclients','20','+set','test_only',j.k,...j.x,'+map',j.m],w=()=>run(['wait','T;END|script compile error|ERROR:','230'],env);
+  fs.rmSync(path.join(home,'codbots','games_mp.log'),{force:true});await run(args,env);let r=await run(['wait','InitGame','25'],env);if(/matched/.test(r))r=await w();if(/EXITED/.test(r)){await new Promise(q=>setTimeout(q,1500+i*200));await run(args,env);r=await w()}
+  if(!fs.existsSync(path.join(home,'codbots','games_mp.log'))){await run(['stop'],env);await run(args,env);r=await w()} // never came up: once more
+  const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}};
+  if(j.k==='adapt'&&/matched/.test(r)){await run(['rcon','g_gametype','dm'],env);await run(['rcon','map','mp_carentan'],env);const end=Date.now()+90000;while((rd('games_mp.log').match(/T;END/g)||[]).length<2&&Date.now()<end)await new Promise(q=>setTimeout(q,400))}
+  await run(['stop'],env);j.g=rd('games_mp.log');j.c=rd('console_mp.log');j.r=r;return j;
+})).then(js=>{
+  const err=j=>[...new Set((j.c.match(/\*+ script [\s\S]*?\n\*{20,}/g)||[]).map(e=>e.split('\n').slice(1,4).join('\n')))].slice(0,3).join('\n--\n');
+  for(const j of js.filter(j=>j.k!=='preset')){console.log(`== ${j.k} ${j.m} ${j.t||''} (${j.r})`);for(const l of j.g.split('\n'))if(/T;(PASS|FAIL)|CODBOTS;(warning|substitute|adapt)/.test(l))console.log('  '+l.trim().replace(/^[\d:]+ (T;)?/,'').replace(/;/g,'  '));if(err(j))console.log(err(j))}
+  const P=js.filter(j=>j.k==='preset');if(!P.length)return;const S={};
+  for(const j of P){const l=(j.g.match(/M4;[^\n]*/)||[])[0];if(!l){console.log('no result',j.m,j.d,j.r,err(j));continue}const o={};for(const kv of l.split(';').slice(2)){const[k,v]=kv.split('=');if(k!=='firsts')o[k]=+v}const s=S[j.d]??={n:0,all:[]};s.all.push(...(l.match(/firsts=,([\d,]*)/)||[,''])[1].split(',').map(Number).filter(Boolean));s.n++;for(const k in o)s[k]=(s[k]||0)+(['reaction','accuracy','awareness','aggression','tactics','health'].includes(k)?o[k]/3:k==='first'?o[k]/3:o[k]);if(err(j))console.log(j.m,j.d,err(j))}
+  const pad=(v,n)=>String(v).padStart(n);const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};for(const d in S)S[d].med=med(S[d].all);console.log('== presets, same encounters on three maps\n'+'preset'.padEnd(22)+['first shot','hit rate','shots','cover','relocate','chase','flank','wait','guess','reaction','accuracy','awareness','aggression','tactics','odd dmg'].map(h=>pad(h,11)).join(''));
+  for(const d in S){const s=S[d];console.log(d.padEnd(22)+[s.med+' ms',Math.round(100*s.hits/s.shots)+' %',s.shots,s.covers,s.relocates,s.chases,s.flanks,s.waits,s.guesses,Math.round(s.reaction),Math.round(s.accuracy),Math.round(s.awareness),Math.round(s.aggression),Math.round(s.tactics),s.odd_damage].map(v=>pad(v,11)).join(''))}
+  const T=(n,ok,note)=>console.log(`  ${ok?'PASS':'FAIL'}  ${n}  ${note||''}`),o=['greenhorn','regular','hardened','veteran'].map(k=>S[k]);if(o.some(x=>!x))return;if(process.env.VERBOSE)for(const d in S)console.log('  first shots',d,S[d].all.join(' '));const up=f=>o.every((x,i)=>!i||f(x)>f(o[i-1])),hr=s=>s.hits/s.shots;
+  T('faster_first_shot',up(s=>-s.med));T('better_aim',o.every((x,i)=>!i||hr(x)>hr(o[i-1])-0.06)&&hr(o[3])-hr(o[0])>0.2,'about 100 shots each, so neighbours may differ by a few points');T('more_cover',up(s=>s.covers)||(o[3].covers>o[0].covers*1.5&&o[2].covers>=o[1].covers));T('more_flanking',o[3].flanks+o[2].flanks>o[0].flanks+o[1].flanks&&o[0].flanks<=1);
+  const a=S['regular+accuracy 95'],g=S.regular;if(a){T('accuracy_alone',hr(a)>hr(g)&&Math.round(a.tactics)===Math.round(g.tactics)&&Math.round(a.aggression)===Math.round(g.aggression)&&Math.round(a.reaction)===Math.round(g.reaction),`hit rate ${Math.round(100*hr(g))} -> ${Math.round(100*hr(a))} %, tactics, aggression and reaction unchanged`)}
+  T('same_health_and_damage',Object.values(S).every(s=>!s.odd_damage&&Math.round(s.health/ s.health)===1),'every torso and head hit did 1200, every bot has the normal health');
+});

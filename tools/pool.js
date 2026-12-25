@@ -1,0 +1,2 @@
+// Runs fn over list, only a few at a time: more than three game servers at once made bots freeze and jump. JOBS changes that.
+exports.pool=async(list,fn,most=+process.env.JOBS||3)=>{const out=[];let next=0;await Promise.all(Array.from({length:Math.min(most,list.length)},async(_,k)=>{await new Promise(r=>setTimeout(r,k*900));while(next<list.length){const i=next++;out[i]=await fn(list[i],i)}}));return out};

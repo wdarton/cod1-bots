@@ -1,0 +1,3 @@
+// node testenv/brakes.js <log> <map> : where bots let go of all keys while moving fast, and what the route does there
+const {read,wrap}=require('../tools/smoothtest.js');const by=read(process.argv[2]);const c={};let n=0;for(const k in by){const T=by[k];for(let i=2;i<T.length;i++){const a=T[i-1],b=T[i];if(b.nav!=='moving'||a.nav!=='moving')continue;const v=Math.hypot(b.x-a.x,b.y-a.y)*20;const K=q=>q.bits>>16&15;if(!K(b)&&K(a)&&v>90&&v<300){n++;const key=[Math.round(b.x/48)*48,Math.round(b.y/48)*48,Math.round(b.z/32)*32].join(' ');(c[key]??=[]).push(k+'@'+b.t+' '+b.at)}}}
+console.log(n);Object.entries(c).sort((a,b)=>b[1].length-a[1].length).slice(0,14).forEach(([k,v])=>console.log(v.length,k,'|',v.slice(0,4).join(', ')));

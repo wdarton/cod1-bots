@@ -1,0 +1,28 @@
+# CodBots 1.1
+
+**To play, use [`release/CodBots-1.1.zip`](release/CodBots-1.1.zip)** and the README.txt inside it. This page is for working on the mod.
+
+| Path | Purpose |
+|---|---|
+| `mod/` | The mod: server scripts plus `game_mp_x86.dll`. Hooks in through AWE's `_user_Ravir_admin.gsc`; no original file is edited |
+| `native/` | C source of the DLL |
+| `tests/`, `tools/` | Acceptance tests, and a server harness on loopback with its own folders |
+| `release/` | The package, and its texts and start files in `release/src/` |
+| `docs/` | Baseline, results, hashes of the original game files |
+| `reference/` | Extracted game scripts for reading only. Do not redistribute |
+
+- **See it for yourself:** double-click a file in `validate/`. Needs Node.js; the game opens in a window and nothing is copied into the game install
+- The DLL in `mod/` is known to load under Smart App Control; accepted builds and their sources are kept in `native/accepted/`. `bash tools/build.sh` compiles to `native/build/` and never replaces it
+- Acceptance test: `bash tools/m1test.sh 3`
+- Route tests on all three maps: `node tools/m2test.js`, and a soak test: `node tools/walktest.js 60 10`
+- Combat scenarios: `node tools/m3test.js`. Full matches in both modes: `node tools/matchtest.js`. Bot against a real client: `node tools/compare.js`
+- Match controls: `node tools/m5test.js`, and with real game windows `node tools/m5client.js guest` or `host`
+- Bushes and the bots' view: `node tools/m3test.js bush`
+- Difficulty, roles and adaptation: `node tools/m4test.js`. Everything at once: `bash tools/regress.sh`
+- Map change and restart test: `bash tools/maptest.sh 5`
+
+- Release: `node tools/release.js` builds the package and checks it for private data; `node tools/installtest.js`, `node tools/plainguest.js` and `node tools/perftest.js` test it
+
+**Host controls:** type them in the console (`~`), or put them in a settings file and load it with `+exec`. All are explained in `mod/codbots_example.cfg`; `codbots_help 1` lists them. In short: `codbots_fill 8` keeps 8 players in the match, `codbots_add 2` and `codbots_remove Otto` change it by hand, `codbots_report 1` shows everything. Keep `scr_awe_bots 0`.
+
+Bots patrol Carentan, Brecourt and Pavlov (`codbots_patrol 0` turns that off). On other maps they hold their position. Results: [milestone 1](docs/milestone1-results.md), [milestone 2](docs/milestone2-results.md), [milestone 3](docs/milestone3-results.md), [milestone 4](docs/milestone4-results.md), [bushes](docs/bushes.md), [milestone 5](docs/milestone5-results.md), [release 1.0](docs/release-1.0.md), [smoother movement](docs/smooth-movement.md), [release 1.1](docs/release-1.1.md).

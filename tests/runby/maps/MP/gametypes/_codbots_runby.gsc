@@ -1,0 +1,65 @@
+// A bot runs a route with corners in it past a real game client standing still. The client records a demo, which
+// tools/runby.js turns into evenly spaced pictures.
+main()
+{
+	if(getCvar("runby_mode") == "legs") { legs(); return; }
+	setCvar("codbots_patrol", "0"); while(!isDefined(level.nav_ready) || !level.nav_ready) wait 0.1; wait 5;
+	bot = maps\mp\gametypes\_codbots::addBot("Runner", "axis", "kar98k_mp"); while(bot.sessionstate != "playing") wait 0.1; for(i = 0; i < 16; i++) bot.nav_taste[i] = 1;
+	h = undefined; while(!isDefined(h)) { wait 0.5; h = maps\mp\gametypes\_codbots_watch::human(); } wait 2;
+	h notify("menuresponse", game["menu_team"], "axis"); wait 0.5; h notify("menuresponse", game["menu_weapon_axis"], "kar98k_mp"); wait 0.5; h closeMenu(); wait 0.5; h closeMenu();
+	for(i = 0; i < 100 && h.sessionstate != "playing"; i++) wait 0.1;
+	seed = getCvarInt("runby_seed"); n = level.nav_o.size; found = false; tries = 0;
+	while(!found && tries < 400)
+	{
+		tries++; seed = (seed * 137 + 4159) % 100003; a = seed % n; seed = (seed * 137 + 4159) % 100003; b = seed % n; d = distance(level.nav_o[a], level.nav_o[b]); if(d < 550 || d > 900) continue;
+		bot maps\mp\gametypes\_codbots_nav::stopMoving(); bot.nav_from = undefined; bot setOrigin(level.nav_o[a] + (0,0,2)); wait 0.1; bot maps\mp\gametypes\_codbots_nav::moveToWaypoint(b); while(bot.nav_state == "planning") wait 0.05;
+		if(!isDefined(bot.nav_path)) continue; path = bot.nav_path; if(path.size < 5 || path.size > 12) continue; bend = 0;
+		for(i = 1; i + 1 < path.size; i++) { u = vectorNormalize(level.nav_o[path[i]] - level.nav_o[path[i - 1]]); v = vectorNormalize(level.nav_o[path[i + 1]] - level.nav_o[path[i]]); if(vectorDot(u, v) < 0.75) bend++; } if(bend < 2) continue;
+		mid = level.nav_o[path[(int)(path.size / 2)]];
+		for(k = 0; k < 400 && !found; k++)
+		{
+			seed = (seed * 137 + 4159) % 100003; c = level.nav_o[seed % n]; dd = distance(c, mid); if(k % 100 == 99) wait 0.05; if(dd < 200 || dd > 420) continue; found = true; hid = 0;
+			for(i = 0; i < path.size && found; i++) { if(distance(c, level.nav_o[path[i]]) < 80) found = false; else if(!maps\mp\gametypes\_codbots_sight::clear(c + (0,0,60), level.nav_o[path[i]] + (0,0,40), bot)) hid++; if(hid * 4 > path.size) found = false; }
+		}
+	}
+	if(!found) { logPrint("RB;none\nRB;END\n"); return; }
+	logPrint("RB;route " + a + " to " + b + ", " + path.size + " steps, camera " + c + "\n");
+	h setOrigin(c + (0,0,2)); wait 0.3; l = vectorToAngles(mid + (0,0,35) - (c + (0,0,60))); h setPlayerAngles((l[0], l[1], 0)); wait 0.5; h setPlayerAngles((l[0], l[1], 0));
+	bot maps\mp\gametypes\_codbots_nav::stopMoving(); bot.nav_from = undefined; bot setOrigin(level.nav_o[a] + (0,0,2)); wait 0.6;
+	h setClientCvar("cb_act", "record runby"); wait 0.4; h setClientCvar("cb_act", "wait"); wait 0.8;
+	bot maps\mp\gametypes\_codbots_nav::moveToWaypoint(b); t = getTime(); wait 0.1; while((bot.nav_state == "moving" || bot.nav_state == "planning") && getTime() - t < 9000) { bot maps\mp\gametypes\_codbots_smooth::note(); wait 0.05; } wait 0.6;
+	h setClientCvar("cb_act", "stoprecord"); wait 0.6; h setClientCvar("cb_act", "wait"); logPrint("RB;END\n");
+}
+// One bot runs straight past the camera three times: forward key only, then with short sidesteps like the steering makes,
+// then with the forward key let go now and then. Shows what the game draws for each.
+legs()
+{
+	setCvar("codbots_patrol", "0"); while(!isDefined(level.nav_ready) || !level.nav_ready) wait 0.1; wait 5;
+	w = getCvar("runby_gun"); if(w == "") w = "kar98k_mp";
+	bot = maps\mp\gametypes\_codbots::addBot("Runner", "axis", w); while(bot.sessionstate != "playing") wait 0.1;
+	h = undefined; while(!isDefined(h)) { wait 0.5; h = maps\mp\gametypes\_codbots_watch::human(); } wait 2;
+	h notify("menuresponse", game["menu_team"], "axis"); wait 0.5; h notify("menuresponse", game["menu_weapon_axis"], "kar98k_mp"); wait 0.5; h closeMenu(); wait 0.5; h closeMenu();
+	for(i = 0; i < 100 && h.sessionstate != "playing"; i++) wait 0.1;
+	ok = false;
+	for(k = 0; k < 6000 && !ok; k++) // flat open ground, 760 long, with room for the camera beside it
+	{
+		if(k % 60 == 59) wait 0.05; a = level.nav_o[randomInt(level.nav_o.size)]; y = randomInt(360); f = anglesToForward((0, y, 0)); r = (f[1], 0 - f[0], 0); ok = true;
+		for(j = 0; j <= 19 && ok; j++) { p = a + (f[0] * 40 * j, f[1] * 40 * j, 0); t = bulletTrace(p + (0,0,40), p - (0,0,40), false, undefined); if(t["fraction"] == 1) ok = false; else { g = t["position"][2] - a[2]; if(g > 14 || g < -14) ok = false; } }
+		if(!ok) continue; c = a + (f[0] * 380 + r[0] * 330, f[1] * 380 + r[1] * 330, 0); t = bulletTrace(c + (0,0,60), c - (0,0,40), false, undefined); if(t["fraction"] == 1) { ok = false; continue; } c = t["position"];
+		for(e = -1; e <= 1 && ok; e++) { side = (r[0] * 18 * e, r[1] * 18 * e, 0); for(z = 20; z <= 60; z = z + 20) { t = bulletTrace(a + side + (0,0,z), a + side + (f[0] * 760, f[1] * 760, z), false, undefined); if(t["fraction"] < 1) ok = false; } }
+		for(j = 0; j <= 4 && ok; j++) if(!maps\mp\gametypes\_codbots_sight::clear(c + (0,0,60), a + (f[0] * 190 * j, f[1] * 190 * j, 20), undefined)) ok = false;
+	}
+	if(!ok) { logPrint("RB;none\nRB;END\n"); return; }
+	h setOrigin(c + (0,0,4)); wait 0.3; l = vectorToAngles((0 - r[0], 0 - r[1], 0)); h setPlayerAngles((4, l[1], 0)); wait 0.5; h setPlayerAngles((4, l[1], 0)); h takeAllWeapons(); bot.codbot_busy = true;
+	bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); wait 0.8; h setClientCvar("cb_act", "record runby"); wait 0.4; h setClientCvar("cb_act", "wait"); wait 0.8;
+	for(m = 0; m < 3; m++)
+	{
+		bot maps\mp\gametypes\_codbots::setInput(0); bot setOrigin(a + (0,0,2)); bot setPlayerAngles((0, y, 0)); wait 0.8; logPrint("RB;pass " + m + ";" + getTime() + "\n");
+		for(i = 0; i < 64; i++)
+		{
+			b = 65536; v = y; n = i % 16; if(m == 1 && n >= 8 && n < 11) { b = b + 262144; v = y + 45; if(getCvar("runby_turn") == "0") v = y; } if(m == 2 && n >= 8 && n < 10) b = 0;
+			bot maps\mp\gametypes\_codbots::setInput(b); bot setPlayerAngles((0, y, 0)); logPrint("LG;" + m + ";" + getTime() + ";" + b + ";" + bot.origin + "\n"); wait 0.05;
+		}
+	}
+	bot maps\mp\gametypes\_codbots::setInput(0); wait 0.5; h setClientCvar("cb_act", "stoprecord"); wait 0.6; h setClientCvar("cb_act", "wait"); logPrint("RB;END\n");
+}

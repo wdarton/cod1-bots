@@ -1,0 +1,4 @@
+const fs=require('fs'),{Img}=require('../tools/nav/png.js');
+function tga(f){const b=fs.readFileSync(f),w=b.readUInt16LE(12),h=b.readUInt16LE(14),n=b[16]/8,off=18+b[0],up=!(b[17]&0x20);return{w,h,at:(x,y)=>{const i=off+((up?h-1-y:y)*w+x)*n;return[b[i+2],b[i+1],b[i]]}}}
+module.exports={tga};
+if(require.main===module){const [dir,out,from,step,cnt,cols,X0,Y0,CW,CH,S]=process.argv.slice(2);const s=+S||1,c=+cols,n=+cnt,cw=+CW,ch=+CH;const im=new Img(c*cw/s|0,Math.ceil(n/c)*ch/s|0);const files=fs.readdirSync(dir).sort();for(let k=0;k<n;k++){const f=files[+from+k*+step];if(!f)break;const t=tga(dir+'/'+f);for(let y=0;y<ch/s;y++)for(let x=0;x<cw/s;x++)im.set?im.set((k%c)*(cw/s|0)+x,(k/c|0)*(ch/s|0)+y,t.at(+X0+x*s,+Y0+y*s)):im.rect((k%c)*(cw/s|0)+x,(k/c|0)*(ch/s|0)+y,1,1,t.at(+X0+x*s,+Y0+y*s))}im.save(out)}

@@ -1,0 +1,4 @@
+const fs=require('fs');let f='README.md',s=fs.readFileSync(f,'utf8');const r=(a,b)=>{if(!s.includes(a))throw f+' missing: '+a.slice(0,100);s=s.replace(a,()=>b)};
+r('# CodBots (milestone 5)','# CodBots 1.0 (first playable release)\n\n**To play, use [`release/CodBots-1.0.zip`](release/CodBots-1.0.zip)** and the README.txt inside it. This page is for working on the mod.');
+s=s.replace(/\*\*Try it:\*\*[\s\S]*?To uninstall, delete the `codbots` folder\.\n/,'- Release: `node tools/release.js` builds the package and checks it for private data; `node tools/installtest.js`, `node tools/plainguest.js` and `node tools/perftest.js` test it\n');
+r('| `docs/` |','| `release/` | The package, and its texts and start files in `release/src/` |\n| `docs/` |');r('[milestone 5](docs/milestone5-results.md).','[milestone 5](docs/milestone5-results.md), [release 1.0](docs/release-1.0.md).');fs.writeFileSync(f,s);

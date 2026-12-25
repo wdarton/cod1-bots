@@ -1,0 +1,5 @@
+const {load}=require('../tools/nav/bsp.js');for(const m of ['mp_carentan','mp_brecourt','mp_pavlov']){const w=load(`reference/bsp/${m}.bsp`);
+ const veg=w.brushes.filter(b=>(b.contents&0x1000)&&!(b.contents&1)&&!(b.contents&0x10000)),by={};veg.forEach(b=>by[b.mat.replace('textures/common/','')]=(by[b.mat.replace('textures/common/','')]||0)+1);
+ const tris=w.tris.filter(t=>(t.contents&0x1002)&&!(t.contents&1)).length;
+ const models={};const M=w.ents.filter(e=>e.classname==='misc_model'&&/bush|hedge|shrub|tree|foliage|grass|weed|fern|ivy|branch/i.test(e.model));for(const e of M){const n=e.model.replace('xmodel/','');models[n]??={n:0,cov:0};models[n].n++;const o=e.origin.split(' ').map(Number);if(veg.some(b=>o[0]>b.min[0]-24&&o[0]<b.max[0]+24&&o[1]>b.min[1]-24&&o[1]<b.max[1]+24&&o[2]+40>b.min[2]-20&&o[2]<b.max[2]+40))models[n].cov++}
+ console.log('\n'+m,'see-through blockers',JSON.stringify(by),'terrain/patch',tris);console.log(Object.entries(models).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`${k}: ${v.n} placed, ${v.cov} inside a blocker`).join('\n'))}

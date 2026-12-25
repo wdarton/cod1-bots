@@ -1,0 +1,7 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');const crlf=s.includes('\r\n');for(let[a,b]of L){if(crlf){a=a.replace(/\n/g,'\r\n');b=b.replace(/\n/g,'\r\n')}if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_nav.gsc',[
+["		above = 28; // being over","		under = -30; if(self.nav_i > 0 && self.nav_i < self.nav_path.size) { f = level.nav_f[self.nav_path[self.nav_i - 1] + \"_\" + self.nav_path[self.nav_i]]; if(isDefined(f) && (f & 1)) under = -12; } // jumped at it, but not up yet\n		above = 28; // being over"],
+["if(!(d < r || passed) || dz > above || dz < -30) break;","if(!(d < r || passed) || dz > above || dz < under) break;"],
+["{ self.nav_snag++; if(self.nav_snag > 2) self.nav_caught = now + 600; }","{\n		self.nav_snag++; if(self.nav_snag > 2) self.nav_caught = now + 600;\n		if(self.nav_snag == 3 && t[2] > self.origin[2] + 8 && now > self.nav_jump + 700 && self isOnGround() && !isDefined(self playerAhead(t))) self.nav_jump = now; // a step too high to walk up: hop, as anyone would\n	}\n	"],
+["	if(hop || now < self.nav_hop) { if((now % 600) < 300) bits = bits + 1048576; }","	if(now - self.nav_jump < 150) bits = bits + 1048576;\n	else if(hop || now < self.nav_hop) { if((now % 600) < 300) bits = bits + 1048576; }"]]);
+let f='mod/maps/MP/gametypes/_codbots_nav.gsc',s=fs.readFileSync(f,'latin1');s=s.replaceAll('self.nav_brake = 0;','self.nav_brake = 0; self.nav_jump = 0;');fs.writeFileSync(f,s,'latin1');

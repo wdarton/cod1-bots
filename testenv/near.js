@@ -1,0 +1,2 @@
+const fs=require('fs');const [m,x,y,z,R]=process.argv.slice(2);const s=fs.readFileSync(`mod/maps/MP/gametypes/_codbots_nav_${m}.gsc`,'latin1');const w=[...s.matchAll(/w\(\((-?\d+),(-?\d+),(-?\d+)\),(\d+)\)/g)].map(a=>a.slice(1).map(Number));const e=[...s.matchAll(/\be\((\d+),(\d+),(\d+),(\d+)\)/g)].map(a=>a.slice(1).map(Number));
+w.forEach((p,i)=>{if(Math.hypot(p[0]-x,p[1]-y)<+R&&Math.abs(p[2]-z)<90)console.log(i,p.join(' '),'->',e.filter(q=>q[0]===i).map(q=>q[1]+(q[3]?'f'+q[3]:'')+'('+w[q[1]].slice(0,3)+')').join(' '))});

@@ -1,0 +1,21 @@
+// Two teams of patrolling bots. test_axis / test_allies set the numbers.
+main()
+{
+	while(!isDefined(level.codbots)) wait 0.1;
+	wait 5.5;
+	if(getCvarInt("test_nobush") > 0) level.fo_off = true;
+	ax = getCvarInt("test_axis"); al = getCvarInt("test_allies");
+	names[0] = "Otto"; names[1] = "Jack"; names[2] = "Karl"; names[3] = "Bill"; names[4] = "Fritz"; names[5] = "Sam"; names[6] = "Hans"; names[7] = "Joe"; names[8] = "Emil"; names[9] = "Tom"; names[10] = "Kurt"; names[11] = "Walt";
+	if(getCvarInt("test_profiles") > 0) { setCvar("codbots_add", ax + al); wait (ax + al) * 0.6 + 1; ax = 0; al = 0; } // let the profiles decide
+	for(i = 0; i < 6; i++)
+	{
+		if(i < ax) { maps\mp\gametypes\_codbots::addBot(names[i * 2], "axis", ""); wait 0.3; }
+		if(i < al) { maps\mp\gametypes\_codbots::addBot(names[i * 2 + 1], "allies", ""); wait 0.3; }
+	}
+	logPrint("SK;ready\n");
+	if(getCvarInt("test_seconds") < 1) return;
+	wait getCvarInt("test_seconds");
+	p = getEntArray("player", "classname");
+	for(i = 0; i < p.size; i++) logPrint("SK;" + p[i].name + ";" + p[i].pers["team"] + ";score " + p[i].score + ";deaths " + p[i].deaths + ";" + p[i].nav_state + ";" + p[i].origin + "\n");
+	logPrint("SK;end\n");
+}

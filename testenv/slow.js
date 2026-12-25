@@ -1,0 +1,6 @@
+const {read,wrap}=require('../tools/smoothtest.js');const m=process.argv[2];const nav=[];const src=require('fs').readFileSync(`mod/maps/MP/gametypes/_codbots_nav_${m}.gsc`,'latin1');for(const x of src.matchAll(/w\(\((-?\d+),(-?\d+),(-?\d+)\),(\d+)\)/g))nav.push({x:+x[1],y:+x[2],z:+x[3],r:+x[4]});
+const by=read(process.argv[3]||`testenv/smooth_before_${m}.log`);const ev=[];
+for(const k in by){const T=by[k];let s=null;for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i];const v=Math.hypot(b.x-a.x,b.y-a.y)*20;const slow=b.nav==='moving'&&v<120;if(slow){s??={k,t:b.t,x:b.x,y:b.y,z:b.z,n:0,keys:'',at:b.at};s.n++;s.keys+=(((b.bits>>16)&15).toString(16))}else if(s){if(s.n>=3)ev.push(s);s=null}}}
+for(const e of ev){let bd=1e9,w;nav.forEach((n,i)=>{const d=Math.hypot(n.x-e.x,n.y-e.y)+Math.abs(n.z-e.z);if(d<bd){bd=d;w=i}});let p=1e9;for(const k in by)if(k!==e.k){const q=by[k].find(q=>q.t===e.t);if(q)p=Math.min(p,Math.hypot(q.x-e.x,q.y-e.y))}
+ e.w=w;e.r=nav[w].r;e.p=p|0;e.d=bd|0}
+ev.sort((a,b)=>b.n-a.n);console.log(ev.length,'slow spells, frames',ev.reduce((a,e)=>a+e.n,0));for(const e of ev.slice(0,24))console.log(e.k,e.t,`${e.n} frames at ${e.x|0} ${e.y|0} ${e.z|0} near w${e.w} r${e.r} d${e.d} step ${e.at} other player ${e.p} away keys ${e.keys.slice(0,50)}`);

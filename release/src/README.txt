@@ -1,0 +1,108 @@
+CodBots 1.1 for Call of Duty (2003) multiplayer, game patch 1.5
+===============================================================
+
+Bots that walk, take cover, aim and shoot like players, for matches with a few
+friends or on your own. They use the same weapons, damage and rules as people,
+and they cannot see through walls or bushes.
+
+This version covers three maps (Carentan, Brecourt, Pavlov) in Deathmatch
+and Team Deathmatch.
+
+
+NEW IN 1.1
+----------
+- Bots run more smoothly: the view turns the way a hand on a mouse does, they
+  round corners instead of stopping at them, and step around people.
+- They brake before a drop when their way turns off, and get stuck less often.
+- Fixed: two bots meeting on a narrow stair or ledge could block each other for
+  good, and one could fall to its death trying to get past.
+
+To update from 1.0, replace the folder "codbots". Keep a copy of your
+codbots_settings.cfg if you changed it; the settings are the same as before.
+
+
+WHAT YOU NEED
+-------------
+- Call of Duty 1.5 on Windows (Game of the Year Edition, or patched to 1.5)
+- The AWE mod by Bell, version 1.4.4, in the game's Main folder. If you do not
+  have wcanka_awe_v1.4.4.pk3 there, get AWE first (originally at awemod.com)
+
+Only the host needs CodBots. People who join need nothing extra, just the same
+game and mods as before.
+
+
+INSTALL
+-------
+1. Copy the folder "codbots" into the game folder, next to CoDMP.exe and Main.
+   Nothing else is copied and no file of the game is changed.
+2. That is all.
+
+
+PLAY
+----
+Double-click "Play with bots.cmd" in the codbots folder. It asks for the mode
+and the map and starts the match.
+
+Friends on the same network find it under Multiplayer > Join Game, or type
+    connect 192.168.1.20
+in their console, with the address of your PC. Over the internet they need
+your public address, and your router has to pass on UDP port 28960 to your PC.
+Joining over the internet has not been tested with this version.
+
+During the match, open the console with the key left of 1 (~ or ^) and type
+    codbots_help 1        all commands
+    codbots_report 1      who is playing, and anything that needs attention
+COMMANDS.txt explains them all.
+
+Your own settings
+    codbots_settings.cfg, in the codbots folder, holds the number of bots,
+    their difficulty, names and teams. Open it with Notepad.
+    To use your own AWE settings as well, remove the two slashes in front of
+    "exec awe_mod.cfg" at the end of that file and put in your file's name.
+
+A dedicated server
+    Copy server_example.cfg to server.cfg, give the server a name, and
+    double-click "Dedicated server.cmd". The file explains how to set a
+    password for joining and one for managing it from another computer.
+    The server is for your own network. To list it on the internet, change
+    "dedicated 1" to "dedicated 2" in that .cmd file.
+
+
+REMOVE
+------
+Delete the folder "codbots". The game and your other mods are as they were.
+Starting the game the usual way never loads CodBots, even while it is installed.
+
+
+HOW MANY PLAYERS
+----------------
+@PLAYERS@
+
+
+GOOD TO KNOW
+------------
+- Windows may warn about game_mp_x86.dll, because it is not signed. It is a
+  small add-on that gives scripts control of the bots; its source is included
+  in the source folder. If Windows blocks it, no bots will join and
+  codbots_report 1 says so. Everything else in the game keeps working.
+- PunkBuster is switched off in matches started with these files. Bots have not
+  been tested with it.
+- On other maps bots stay where they spawn. In other modes they fight, but do
+  not plant bombs, take radios or carry documents.
+- Bots do not pick up weapons, climb ladders, lie down or use mounted guns.
+- Bots now and then get caught on rubble for a few seconds.
+- Leave AWE's own setting scr_awe_bots at 0.
+
+
+CHECKING THE FILES
+------------------
+SHA256SUMS.txt lists a fingerprint of every file, to see whether a copy is
+complete and unchanged. You do not need it to play.
+
+
+CREDITS
+-------
+AWE by Bell (awemod.com) and the contributors named in it. The file
+_user_Ravir_admin.gsc comes from AWE
+(admin tools by Ravir); one line was added to start CodBots.
+Call of Duty is a trademark of its owner. No game files are included.

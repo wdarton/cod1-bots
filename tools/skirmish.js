@@ -1,0 +1,11 @@
+// node tools/skirmish.js [seconds] [axis] [allies] [gametype] [map...] : bot matches on several maps at once, summarised
+const {spawn}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),[sec='45',ax='4',al='4',gt='tdm',...m]=process.argv.slice(2),maps=m.length?m:['mp_carentan','mp_brecourt','mp_pavlov'];
+const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[path.join(__dirname,'server.js'),...args],{env:{...process.env,...env}});p.stdout.on('data',d=>o+=d);p.on('close',()=>r(o.trim()))});
+const base=+process.env.BASE||70;
+Promise.all(maps.map(async(map,i)=>{await new Promise(r=>setTimeout(r,i*1200));const inst=String(base+i),home=path.join(root,'testenv',inst),env={INST:inst,MOD:'mod,tests/skirmish',CFG:'testenv/awe_user.cfg'};
+  await run(['start','+set','g_gametype',gt,'+exec','test_user.cfg','+set','developer',process.env.DEV||'0','+set','codbots_navlog','1','+set','test_axis',ax,'+set','test_allies',al,'+set','test_seconds',sec,...(process.env.EXTRA||'').split(' ').filter(Boolean),'+map',map],env);
+  const r=await run(['wait','SK;end|script compile error|ERROR:',String(+sec+35)],env);await run(['stop'],env);const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},g=rd('games_mp.log'),c=rd('console_mp.log');
+  const K=[...g.matchAll(/ K;\d*;(-?\d+);(\w*);([^;]*);\d*;(-?\d+);(\w*);([^;]*);([^;]*);(\d+);(\w+);(\w+)/g)],by={};for(const k of K)by[k[7]+' '+(k[9]==='MOD_SUICIDE'?'suicide':k[1]===k[4]?'self':k[2]===k[5]&&gt!=='dm'?'TEAMKILL':'')]=(by[k[7]+' '+(k[9]==='MOD_SUICIDE'?'suicide':k[1]===k[4]?'self':k[2]===k[5]&&gt!=='dm'?'TEAMKILL':'')]||0)+1;
+  const err=c.match(/script runtime error \*|script compile error \*/g)||[];
+  return `== ${gt} ${map} (${r}): kills ${K.length} ${JSON.stringify(by)}, grenades thrown ${(g.match(/FI;toss/g)||[]).length}, nav snags ${(g.match(/NAV;stuck/g)||[]).length}, hitches ${(c.match(/Hitch/g)||[]).length}, script errors ${err.length}\n`+(err.length?[...new Set((c.match(/\*+ script [\s\S]*?\n\*{20,}/g)||[]).map(e=>e.split('\n').slice(1,5).join('\n')))].slice(0,5).join('\n--\n'):'')
+})).then(r=>console.log(r.join('\n')));

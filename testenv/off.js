@@ -1,0 +1,2 @@
+// node testenv/off.js <log...> : how far from their cover spot bots come to rest
+const fs=require('fs');const d=[];for(const f of process.argv.slice(2))for(const m of fs.readFileSync(f,'latin1').matchAll(/T;\w+;cover.*goal \(([^)]*)\), at \(([^)]*)\)/g)){const a=m[1].split(',').map(Number),b=m[2].split(',').map(Number);d.push(Math.hypot(a[0]-b[0],a[1]-b[1]))}d.sort((a,b)=>a-b);console.log(d.length,'stops; median',d[d.length>>1].toFixed(1),'90%',d[Math.floor(d.length*.9)].toFixed(1),'worst',d.slice(-4).map(x=>x.toFixed(0)).join(' '));

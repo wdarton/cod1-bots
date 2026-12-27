@@ -530,13 +530,17 @@ climbs()
 	o = (self.origin[0], self.origin[1], 0); w = anglesToForward((0, l["y"], 0)); v = o - (l["o"][0], l["o"][1], 0); side = v[0] * w[1] - v[1] * w[0]; if(side < 0) side = 0 - side; to = l["o"]; pace = 1; pitch = -20;
 	if(up)
 	{
-		on = (z > s[2] + 14); if(on || distance(o, to) < 9) { to = o + maps\mp\_utility::vectorScale(w, 40); pitch = -60; } else if(distance(o, to) < 40) pace = 0.6;
+		on = (z > s[2] + 14 && side < 14 && !(self isOnGround())); if(on || distance(o, to) < 9) { to = o + maps\mp\_utility::vectorScale(w, 40); pitch = -60; } else if(distance(o, to) < 40) pace = 0.6;
 	}
 	else
 	{
-		on = (z < s[2] - 14); // first line up behind the ladder, then back over the edge
+		on = (z < s[2] - 7 && !(self isOnGround())); // first line up behind the ladder, then back over the edge
 		if(!on && !isDefined(self.nav_climb)) { b = l["o"] + maps\mp\_utility::vectorScale(w, 44); if(side > 7 || !isDefined(self.nav_lined) || self.nav_lined != self.nav_i) { to = b; pace = 0.6; if(distance(o, b) < 9 && abs2(wrap(l["y"] - self.angles[1])) < 25) self.nav_lined = self.nav_i; else self.nav_lined = undefined; } }
-		if(on || (isDefined(self.nav_lined) && self.nav_lined == self.nav_i)) { to = o - maps\mp\_utility::vectorScale(w, 40); pace = 0.8; }
+		if(on) { to = o - maps\mp\_utility::vectorScale(w, 40); pace = 0.8; }
+		else if(isDefined(self.nav_lined) && self.nav_lined == self.nav_i) // over the edge, and there straight down: the opening may be no wider than we are
+		{
+			to = l["o"]; far = distance(o, to); pace = 0.6; if(far < 28) pace = 0.25; if(vectorDot(v, w) < 2) { to = o - maps\mp\_utility::vectorScale(w, 40); pace = 0.13; }
+		}
 	}
 	self.nav_climb = undefined; if(on && !(self isOnGround())) self.nav_climb = true;
 	self look(l["y"], pitch, 22); a = vectorToAngles((to[0], to[1], 0) - o); rel = wrap(a[1] - self facing()); if(up && pitch == -60 && !on && (rel > 25 || rel < -25)) pace = 0; // face it first

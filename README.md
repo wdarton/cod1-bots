@@ -14,6 +14,7 @@
 - **See it for yourself:** double-click a file in `validate/`. Needs Node.js; the game opens in a window and nothing is copied into the game install
 - The DLL in `mod/` is known to load under Smart App Control; accepted builds and their sources are kept in `native/accepted/`. `bash tools/build.sh` compiles to `native/build/` and never replaces it
 - **Git:** `main` is version 1.1, `new-dll` tries out a new DLL and steering. The game, extracted game files, the compiler and test output are not in git, see `.gitignore`
+- Tests clean up after themselves: [closing the game after tests](docs/closing-tests.md), checked by `node tools/closetest.js`
 - Acceptance test: `bash tools/m1test.sh 3`
 - Route tests on all three maps: `node tools/m2test.js`, and a soak test: `node tools/walktest.js 60 10`
 - Combat scenarios: `node tools/m3test.js`. Full matches in both modes: `node tools/matchtest.js`. Bot against a real client: `node tools/compare.js`

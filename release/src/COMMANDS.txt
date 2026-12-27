@@ -36,6 +36,11 @@ TEAMS
   codbots_lock all           bots that stay on their team: all, axis, allies,
                              none, or names: codbots_lock "Otto Krause, Karl"
 
+HOW SMOOTH
+  codbots_updates 40         how often a second the server moves everyone and
+                             tells the players. 40 looks smoother, 20 is the
+                             game's own, 0 leaves your server's sv_fps alone
+
 HOW GOOD THEY ARE
   codbots_difficulty regular    greenhorn, regular, hardened or veteran
   Fine tuning for all bots, except where a bot's own profile says otherwise.

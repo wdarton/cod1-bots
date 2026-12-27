@@ -23,6 +23,7 @@ init()
 {
 	def("codbots_fill", ""); def("codbots_count", ""); def("codbots_axis", ""); def("codbots_allies", "");
 	def("codbots_reserve", "1"); def("codbots_balance", ""); def("codbots_balance_max", ""); def("codbots_move_humans", "0"); def("codbots_lock", "");
+	def("codbots_updates", "40"); if(getCvar("codbots_fps_before") == "") setCvar("codbots_fps_before", getCvarInt("sv_fps")); setRate();
 	def("codbots_report", "0"); def("codbots_help", "0"); def("codbots_server_balance", "0"); setCvar("codbots_kick", "0"); setCvar("codbots_print", ""); setCvar("codbots_remove", "");
 	n = split("codbots_status codbots_bots codbots_problems", " "); for(i = 0; i < n.size; i++) if(getCvar(n[i]) == "") setCvar(n[i], "");
 	setCvar("codbots_version", "1.1");
@@ -67,6 +68,14 @@ listenHost()
 }
 // Something the host asked for cannot be done as asked. Told once, listed for as long as it is true.
 problem(msg) { level.cb_problem[level.cb_problem.size] = msg; }
+// How often a second the server moves everyone and tells the players about it. The game's own rate is 20; at 40 movement looks
+// smoother. Other rates do not fit the game's scripts, which work in steps of 1/20 second. 0 or blank: the server's own sv_fps.
+setRate()
+{
+	w = getCvar("codbots_updates"); own = (w == "" || w == "0"); if(own) w = getCvar("codbots_fps_before");
+	if(!own && w != "20" && w != "40") { if(isDefined(level.cb_problem)) problem("codbots_updates '" + w + "' should be 40, 20, or 0 for the server's own sv_fps, so it stays at " + getCvarInt("sv_fps")); return; }
+	if(w != "" && getCvar("sv_fps") != w) setCvar("sv_fps", w);
+}
 // A message about a mistake in a setting. Stays in the list until the settings change.
 note(msg) { level.cb_notes[level.cb_notes.size] = msg; jot("warning;" + msg); tell(msg); }
 
@@ -154,6 +163,7 @@ readBalance()
 	else if(b == "1" || b == "0") level.cb_balance = (b == "1");
 	else problem("codbots_balance '" + b + "' should be 1, 0 or blank, so balancing is off");
 	m = readCount("codbots_balance_max", 32); if(m >= 0) level.cb_limit = m;
+	setRate();
 	mv = getCvar("codbots_move_humans"); level.cb_movepeople = (mv == "1"); if(mv != "0" && mv != "1" && mv != "") problem("codbots_move_humans '" + mv + "' should be 1 or 0, so people are not moved");
 	if(level.cb_balance && getCvar("g_gametype") == "dm") problem("Deathmatch has no teams, so balancing does nothing"); 
 	if(level.cb_balance && getCvar("g_gametype") == "bel") problem("Behind Enemy Lines uses uneven teams on purpose, so balancing is off");
@@ -546,5 +556,5 @@ help()
 {
 	tell("codbots_fill 8        keep 8 players in the match, counting people"); tell("codbots_count 7       always 7 bots"); tell("codbots_axis 4 and codbots_allies 4   bots per team");
 	tell("codbots_add 2 | 2axis | Otto        codbots_remove 2 | 2axis | Otto | slot3 | all"); tell("codbots_reserve 1     slots kept open for people"); tell("codbots_balance 1     codbots_balance_max 1     codbots_move_humans 0     codbots_lock all | axis | allies | Otto, Karl");
-	tell("codbots_difficulty greenhorn | regular | hardened | veteran"); tell("codbots_report 1      everything as it is now. Or type codbots_status, codbots_bots, codbots_problems or codbots_answer");
+	tell("codbots_difficulty greenhorn | regular | hardened | veteran"); tell("codbots_updates 40    how often a second players see everyone move: 40 is smoother, 20 is the game's own"); tell("codbots_report 1      everything as it is now. Or type codbots_status, codbots_bots, codbots_problems or codbots_answer");
 }

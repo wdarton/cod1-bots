@@ -82,7 +82,7 @@ See [release 1.1](release-1.1.md).
 
 - Six servers recording every step at once made bots freeze and jump; three were fine. `tools/m2test.js` now runs three at a time (`tools/pool.js`).
 - Headless servers started next to a game window exited.
-- A game window that is killed leaves `__CoDMP` in the game folder, and the next start waits at a safe-mode question. `node tools/server.js unmark <process id>` clears it. A run of `runby.js` takes up to 110 seconds; a 60-second limit cut it off and caused this.
+- A game window that was killed left `__CoDMP` behind, and the next start waited at a safe-mode question. Solved on 2026-12-26, see [closing the game after tests](closing-tests.md).
 
 ## Hesitation while running
 
@@ -119,12 +119,15 @@ Bots still think 20 times a second. At 40 they make half of each turn at once an
 | View jumps of over 10 degrees, per second | 1.14 / 0.14 | 0.95 / 0.25 | 1.92 / 0.37 |
 | Unevenness of the view, degrees | 1.04 / 0.27 | 0.77 / 0.21 | 1.19 / 0.33 |
 
-(`ARGS="+set smooth_frames 1 +set sv_fps 40" COURSE=1 node tools/smoothtest.js`, then `node testenv/frames.js <log>`.)
+(`UPDATES=40 ARGS="+set smooth_frames 1" COURSE=1 node tools/smoothtest.js`, then `node testenv/frames.js <log>`.)
 
-- All suites pass at both rates (`SV_FPS=40` in front of any test tool): milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40. The guest and host windows, 15 checks, were run at 40.
+- All suites pass at both rates: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40. The guest and host windows, 15 checks, were run at 40.
 - Server load with 16 bots: 26 to 29 % of one core, against 25 to 28 %.
 - A host sees all 40. Guests over the internet should see what they see now, because their game asks for 20. Not tested, and neither is a guest on the local network.
-- It is off by default. `validate/13` starts a match with it, `validate/6` the same match without.
+- **It is the default since 2026-12-26**, after the project owner compared both and liked 40 better. To go back: `codbots_updates 20`, in the console during a match or in the settings file. `0` leaves the server's own `sv_fps` alone. Other rates are refused with a message, because they do not fit the scripts. The setting is not saved by the game: without the mod the server runs at 20 again.
+- `validate/6` plays at 40, `validate/13` the same match at 20. `UPDATES=20` in front of any test tool does the same.
+- Bots now fire the kar98k every 1.4 s, like a real client. At 20 it was 1.6 s.
+- A narrow trench exit on Brecourt or a doorway on Pavlov can still jam a whole team for up to a minute. It happened in 2 of 40 matches at 40 and in none of about as many at 20. Repeating those two maps, 22 matches at each rate, showed no difference, so it may be chance.
 
 ## New DLL (branch `new-dll`)
 

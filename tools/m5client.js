@@ -1,9 +1,9 @@
 // node tools/m5client.js [guest|host] : milestone 5 with the real game (a window opens): a guest who tries the host's
 // commands, and a host who types them in the console of their own match
-const {execFileSync,spawnSync}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),what=process.argv[2]||'guest',INST='23',home=path.join(root,'testenv',INST),pw=(fs.readFileSync(path.join(__dirname,'server.js'),'latin1').match(/:'(\w+)'; \/\/ loopback/)||[])[1];
+const {execFileSync}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),what=process.argv[2]||'guest',INST='23',home=path.join(root,'testenv',INST),pw=(fs.readFileSync(path.join(__dirname,'server.js'),'latin1').match(/:'(\w+)'; \/\/ loopback/)||[])[1];
 const env={...process.env,INST,MOD:'mod,tests/watch,tests/m5'},srv=(a,x={})=>{try{return execFileSync(process.execPath,[path.join(__dirname,'server.js'),...a],{env:{...env,...x},encoding:'utf8'}).trim()}catch(e){return String(e.stdout||e.message).trim()}},sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const log=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},cv=n=>((srv(['rcon',n]).match(/is:"([^"^]*)/)||[])[1]||''),T=(n,ok,note)=>console.log(`  ${ok?'PASS':'FAIL'}  ${n}  ${note}`),show=()=>console.log(log('games_mp.log').split('\n').filter(l=>/T;(PASS|FAIL)/.test(l)).map(l=>'  '+l.trim().replace(/^[\d:]+ T;/,'').replace(/;/g,'  ')).join('\n'));
-const closeWin=p=>spawnSync('powershell',['-NoProfile','-Command',`$p=Get-Process -Id ${p} -ErrorAction SilentlyContinue; if($p){[void]$p.CloseMainWindow(); if(-not $p.WaitForExit(6000)){ $p.Kill() }}`]);
+const closeWin=p=>require('./gamewindow.js').close(p);
 (async()=>{
  if(what==='guest'){
   srv(['start','+set','g_gametype','tdm','+set','scr_awe_mortar','0','+set','sv_maxclients','10','+set','codbots_fill','6','+set','test_only','guest','+set','test_pw',pw,'+map','mp_carentan']);srv(['wait','InitGame','20']);fs.copyFileSync(path.join(root,'tests/m5/guest.cfg'),path.join(home,'base','codbots','guest.cfg'));

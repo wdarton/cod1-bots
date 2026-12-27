@@ -1,0 +1,11 @@
+const fs=require('fs');const rd=f=>fs.readFileSync(f,'utf8'),wr=(f,s)=>fs.writeFileSync(f,s);const one=(s,a,b,f)=>{if(s.split(a).length!==2)throw Error(f+' '+(s.split(a).length-1)+' '+a.slice(0,80));return s.replace(a,()=>b)};
+let f='tools/gamewindow.js',s=rd(f);
+s=one(s,"function close(pid,quit){pid=+pid;if(!pid||!alive(pid)){forget(pid);return'gone'}","const isGame=p=>{try{return /CoDMP/i.test(execFileSync('tasklist',['/FI','PID eq '+p,'/FO','CSV','/NH'],{encoding:'utf8',windowsHide:true}))}catch{return false}};\nfunction close(pid,quit){pid=+pid;if(!pid||!alive(pid)||!isGame(pid)){forget(pid);return'gone'}",f);
+s=one(s,"c.by==='test'&&!(c.owner&&alive(c.owner)))close(g.pid);","c.by==='test'&&(!c.owner||!alive(c.owner)||c.owner===owner()))close(g.pid);",f);wr(f,s);
+// every tool closes windows the same way
+const re=/spawnSync\('powershell',\['-NoProfile','-Command',`\$p=Get-Process -Id \$\{(\w+)\} -ErrorAction SilentlyContinue; if\(\$p\)\{\[void\]\$p\.CloseMainWindow\(\)[^`]*`\]\)/g;
+for(const t of ['bushview','compare','m5client','plainguest','runby','smoothtest','validate']){f=`tools/${t}.js`;s=rd(f);const n=(s.match(re)||[]).length;if(n!==1)throw Error(t+' '+n);s=s.replace(re,(_,v)=>`require('./gamewindow.js').close(${v})`);s=s.replace("srv(['unmark',String(c)]);","").replace(")&&srv(['unmark',String(c)]);",");").replace("&&srv(['unmark',String(c)])","");if(/unmark/.test(s))throw Error(t+' unmark');
+ if(!/spawnSync\(/.test(s))s=s.replace(/,spawnSync\b/,'').replace(/\bspawnSync,/,'');wr(f,s)}
+f='tools/runby.js';s=rd(f);s=one(s,"],{cwd:game,stdio:'ignore'});","],{cwd:win.runDir(23),stdio:'ignore'});win.register(p.pid,true,23,process.pid);",f);s=one(s,"if(process.env.PICTURES!=='0'){const {spawn}=require('child_process'),","if(process.env.PICTURES!=='0'){const win=require('./gamewindow.js');win.makeRoom();const {spawn}=require('child_process'),",f);wr(f,s);
+f='tools/validate.js';s=rd(f);s=one(s,"const sleep=ms=>","if(!smoke)process.env.PLAYER='1'; // somebody is playing: nothing closes their window for them\nconst sleep=ms=>",f);wr(f,s);
+for(const t of ['tools/m1test.sh','tools/maptest.sh','testenv/m2some.sh']){s=rd(t);s=one(s,'cd "$(dirname "$0")/.."','export OWNER=$(cat /proc/$$/winpid); cd "$(dirname "$0")/.."',t);wr(t,s)}

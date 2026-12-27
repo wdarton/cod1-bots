@@ -1,7 +1,8 @@
 // Runs one windowed validation scenario. Started by the .cmd files in validate/.
-const {execFileSync,spawnSync}=require('child_process'),fs=require('fs'),path=require('path');
+const {execFileSync}=require('child_process'),fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'..'),scenario=process.argv[2],INST='20',home=path.join(root,'testenv',INST);
 const smoke=process.env.VALIDATE_SMOKE==='1'; // automated check: closes the game by itself
+if(!smoke)process.env.PLAYER='1'; // somebody is playing: nothing closes their window for them
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),say=(...x)=>console.log(...x);
 const srv=(args,env={})=>execFileSync(process.execPath,[path.join(__dirname,'server.js'),...args],{env:{...process.env,INST,...env},encoding:'utf8'}).trim();
 const log=()=>{try{return fs.readFileSync(path.join(home,'codbots','games_mp.log'),'latin1')}catch{return ''}};
@@ -16,7 +17,7 @@ function report(){ // print new result lines as they arrive
   seen=Math.max(0,lines.length-1);}
 async function until(re,sec,also){const end=Date.now()+sec*1000;while(Date.now()<end){report();if(re.test(log()))return true;if(!alive(server))throw Error('the server closed');if(client&&!alive(client))throw Error('the game window was closed before the test finished');if(also)also();await sleep(250)}return false}
 const status=t=>{say('\n  '+t);const r=srv(['rcon','status']).split('\n').slice(3).filter(l=>l.trim()).map(l=>'    slot '+l.trim().split(/\s+/)[0]+'  '+l.trim().split(/\s+/).slice(4,-4).join(' ').replace(/\^7/,'')+(/ (ZMBI|CNCT) /.test(l)?'  STUCK':''));say(r.length?r.join('\n'):'    (empty)')};
-const close=pid=>spawnSync('powershell',['-NoProfile','-Command',`$p=Get-Process -Id ${pid} -ErrorAction SilentlyContinue; if($p){[void]$p.CloseMainWindow()}`]);
+const close=pid=>require('./gamewindow.js').close(pid);
 const openClient=()=>{client=+srv(['client']);say('  Game window opening and joining the test server...')};
 const start=(mods,env,args)=>{server=+srv(['start','+set','g_gametype','tdm',...args],{MOD:mods,...env})};
 const awe=()=>{ // your AWE settings without the password line

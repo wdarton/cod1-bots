@@ -251,7 +251,7 @@ watchdog()
 	self.codbot_pause = undefined; self.codbot_paused = undefined; self.codbot_yaw = undefined;
 }
 
-// Some spawn points, such as the crow's nests on Ship, have no way down that a person would survive either.
+// Some spawn points, such as the crow's nests on Ship, have no way down that the route data knows.
 // A bot that starts there keeps watch from it, and gives the place up when there has been nobody to shoot at for a while.
 findPerch()
 {

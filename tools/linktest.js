@@ -1,0 +1,7 @@
+// node tools/linktest.js [map...] : bots walk every link of the route data in the game. BOTS= per map
+const {spawn}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),dir=path.join(root,'mod/maps/MP/gametypes');
+const maps=process.argv.length>2?process.argv.slice(2):fs.readdirSync(dir).map(f=>f.match(/^_codbots_nav_(mp_\w+)\.gsc$/)).filter(Boolean).map(m=>m[1]);
+const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[path.join(__dirname,'server.js'),...args],{env:{...process.env,...env}});p.stdout.on('data',d=>o+=d);p.on('close',()=>r(o.trim()))});
+require('./pool.js').pool(maps,async(map,i)=>{const inst=String(320+i),env={INST:inst,MOD:'mod,tests/links'};await run(['start','+set','g_gametype','tdm','+set','scr_awe_mortar','0','+set','sv_maxclients','20','+set','lk_bots',process.env.BOTS||'12','+map',map],env);const r=await run(['wait','LK;END|ERROR:|script compile error','540'],env);await run(['stop'],env);
+ const g=fs.readFileSync(path.join(root,'testenv',inst,'codbots','games_mp.log'),'latin1'),L=[...g.matchAll(/LK;FAIL;(.*)/g)].map(m=>m[1].trim());fs.writeFileSync(path.join(root,'testenv',map+'_links.txt'),L.join('\n')+'\n');
+ return `== ${map} (${r}): ${L.length} of ${(g.match(/LK;links;(\d+)/)||[])[1]} links did not work\n`+L.map(l=>'   '+l).join('\n')+(fs.readFileSync(path.join(root,'testenv',inst,'codbots','console_mp.log'),'latin1').match(/\*+ script [\s\S]{0,300}/)||[''])[0]}).then(r=>console.log(r.join('\n')));

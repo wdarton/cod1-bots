@@ -522,7 +522,14 @@ climbs()
 	if(self.nav_i < 1 || self.nav_i >= self.nav_path.size) { self.nav_climb = undefined; return false; }
 	edge = self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]; f = level.nav_f[edge]; if(!isDefined(f) || f < 8) { self.nav_climb = undefined; return false; }
 	l = level.nav_lad[edge]; t = level.nav_o[self.nav_path[self.nav_i]]; s = level.nav_o[self.nav_path[self.nav_i - 1]]; now = getTime(); up = (f == 8); z = self.origin[2];
-	if((up && z > t[2] - 10 && self isOnGround()) || (!up && z < t[2] + 24 && self isOnGround())) { self.nav_climb = undefined; return false; }
+	if(up && z > t[2] - 10 && self isOnGround()) { self.nav_climb = undefined; return false; }
+	if(!up && z < t[2] + 24 && self isOnGround()) // down: step back first, or the next turn takes us up the ladder again
+	{
+		self.nav_climb = undefined; if(!isDefined(self.nav_foot)) self.nav_foot = now; w = anglesToForward((0, l["y"], 0)); o = (self.origin[0], self.origin[1], 0);
+		if(now - self.nav_foot > 500 || vectorDot(o - (l["o"][0], l["o"][1], 0), w) < -14) { self.nav_foot = undefined; return false; }
+		self look(l["y"], 0, 22); a = vectorToAngles((0,0,0) - w); self.nav_marktime = now; self.nav_mark = self.origin; self walk(0, wrap(a[1] - self facing()), 0.7); return true;
+	}
+	self.nav_foot = undefined;
 	if(self.nav_climbi != self.nav_i) { self.nav_climbi = self.nav_i; self.nav_climbat = now; self.nav_climbz = z; self.nav_climbed = now; }
 	d = z - self.nav_climbz; if(!up) d = 0 - d; if(d > 12) { self.nav_climbz = z; self.nav_climbed = now; } else if(d < -60) self.nav_climbz = z; // fell off: from there again
 	if(now - self.nav_climbed > 3000 || now - self.nav_climbat > 12000) // someone in the way, or not where we should be
@@ -534,8 +541,8 @@ climbs()
 	o = (self.origin[0], self.origin[1], 0); w = anglesToForward((0, l["y"], 0)); v = o - (l["o"][0], l["o"][1], 0); side = v[0] * w[1] - v[1] * w[0]; if(side < 0) side = 0 - side; to = l["o"]; pace = 1; pitch = -20;
 	if(up)
 	{
-		on = (z > s[2] + 14 && side < 14 && !(self isOnGround())); if(on || distance(o, to) < 9) { reach = 40; if(on) reach = 18; to = to + maps\mp\_utility::vectorScale(w, vectorDot(v, w) + reach); pitch = -60; } // keep to its middle: the way out at the top can be narrow
-		 else if(distance(o, to) < 40) pace = 0.6;
+		on = (z > s[2] + 14 && side < 14 && !(self isOnGround())); if(on || (distance(o, to) < 9 && side < 5)) { reach = 40; if(on) reach = 18; to = to + maps\mp\_utility::vectorScale(w, vectorDot(v, w) + reach); pitch = -60; } // keep to its middle: the way out at the top can be narrow
+		 else if(distance(o, to) < 9) pace = 0.25; else if(distance(o, to) < 40) pace = 0.6;
 	}
 	else
 	{

@@ -19,7 +19,7 @@ walk()
 	wait 0.5; self thread meter();
 	for(;;)
 	{
-		w = randomInt(level.nav_o.size); s = self.origin; t = getTime();
+		w = randomInt(level.nav_inside); s = self.origin; t = getTime();
 		self maps\mp\gametypes\_codbots_nav::moveToWaypoint(w); wait 0.05;
 		while(self.nav_state == "planning") wait 0.05;
 		pt = getTime() - t; len = -1; if(isDefined(self.nav_path)) len = self.nav_path.size;

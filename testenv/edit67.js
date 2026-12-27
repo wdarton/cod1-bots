@@ -1,0 +1,4 @@
+const fs=require('fs');let f='tools/nav/build.js',s=fs.readFileSync(f,'utf8');const one=(a,b)=>{if(s.split(a).length!==2)throw Error(s.split(a).length-1+' '+a);s=s.replace(a,()=>b)};
+one('calls.push(`g("${k}",${best});`)','calls.push(`g(${k.split("_").join()},${best});`)');one('`g(k, w) { level.nav_cell[k] = w; }`','`g(x, y, z, w) { level.nav_cell[x + "_" + y + "_" + z] = w; }`');fs.writeFileSync(f,s);
+// the same change in the files that exist, without building them again
+for(const n of fs.readdirSync('mod/maps/MP/gametypes').filter(n=>/^_codbots_nav_mp_/.test(n))){const p='mod/maps/MP/gametypes/'+n;let t=fs.readFileSync(p,'latin1');t=t.replace(/g\("(-?\d+)_(-?\d+)_(-?\d+)",(\d+)\)/g,'g($1,$2,$3,$4)').replace('g(k, w) { level.nav_cell[k] = w; }','g(x, y, z, w) { level.nav_cell[x + "_" + y + "_" + z] = w; }');if(/g\("/.test(t))throw n;fs.writeFileSync(p,t,'latin1')}

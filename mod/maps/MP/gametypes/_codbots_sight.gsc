@@ -5,14 +5,27 @@ init()
 	level.fo_c = []; level.fo_h = []; level.fo_d = []; level.fo_t = []; level.fo_k = []; level.fo_cell = []; level.fo_size = 384;
 	switch(getCvar("mapname"))
 	{
-		case "mp_carentan": maps\mp\gametypes\_codbots_foliage_mp_carentan::main(); break;
+		case "mp_bocage": maps\mp\gametypes\_codbots_foliage_mp_bocage::main(); break;
 		case "mp_brecourt": maps\mp\gametypes\_codbots_foliage_mp_brecourt::main(); break;
+		case "mp_carentan": maps\mp\gametypes\_codbots_foliage_mp_carentan::main(); break;
+		case "mp_chateau": maps\mp\gametypes\_codbots_foliage_mp_chateau::main(); break;
+		case "mp_dawnville": maps\mp\gametypes\_codbots_foliage_mp_dawnville::main(); break;
+		case "mp_depot": maps\mp\gametypes\_codbots_foliage_mp_depot::main(); break;
+		case "mp_harbor": maps\mp\gametypes\_codbots_foliage_mp_harbor::main(); break;
+		case "mp_hurtgen": maps\mp\gametypes\_codbots_foliage_mp_hurtgen::main(); break;
+		case "mp_neuville": maps\mp\gametypes\_codbots_foliage_mp_neuville::main(); break;
 		case "mp_pavlov": maps\mp\gametypes\_codbots_foliage_mp_pavlov::main(); break;
+		case "mp_powcamp": maps\mp\gametypes\_codbots_foliage_mp_powcamp::main(); break;
+		case "mp_railyard": maps\mp\gametypes\_codbots_foliage_mp_railyard::main(); break;
+		case "mp_rocket": maps\mp\gametypes\_codbots_foliage_mp_rocket::main(); break;
+		case "mp_ship": maps\mp\gametypes\_codbots_foliage_mp_ship::main(); break;
+		case "mp_stalingrad": maps\mp\gametypes\_codbots_foliage_mp_stalingrad::main(); break;
+		case "mp_tigertown": maps\mp\gametypes\_codbots_foliage_mp_tigertown::main(); break;
 		default: logPrint("CODBOTS;sight;no foliage data for " + getCvar("mapname") + ", bots there can see through bushes\n"); return;
 	}
 	logPrint("CODBOTS;sight;" + level.fo_c.size + " bushes and hedges block the view\n");
 }
-// centre, half size, (cos, sin, lean), shape 1 rounded / 2 box, dense 1 / loose leaves 0
+// centre, half size, (cos, sin, lean), shape 1 rounded / 2 box / 3 fir, dense 1 / loose leaves 0
 addFoliage(c, h, d, t, k)
 {
 	i = level.fo_c.size; level.fo_c[i] = c; level.fo_h[i] = h; level.fo_d[i] = d; level.fo_t[i] = t; level.fo_k[i] = k;
@@ -63,6 +76,15 @@ inside(n, a, d)
 	px = (x * r[0] + y * r[1] - r[2] * z) / h[0]; py = (y * r[0] - x * r[1]) / h[1];
 	dx = (d[0] * r[0] + d[1] * r[1] - r[2] * d[2]) / h[0]; dy = (d[1] * r[0] - d[0] * r[1]) / h[1];
 	lo = 0; hi = 1;
+	if(level.fo_t[n] == 3) // a fir: r[2] is how wide the top is, compared with the bottom
+	{
+		px = (x * r[0] + y * r[1]) / h[0]; dx = (d[0] * r[0] + d[1] * r[1]) / h[0];
+		if(dz > 0.0001 || dz < -0.0001) { u = (-1 - pz) / dz; v = (1 - pz) / dz; if(u > v) { w = u; u = v; v = w; } if(u > lo) lo = u; if(v < hi) hi = v; } else if(pz > 1 || pz < -1) return 0;
+		q = dx * dx + dy * dy; if(q > 0.000001) { m = px * dx + py * dy; w = m * m - q * (px * px + py * py - 1); if(w <= 0) return 0; w = root(w); u = (0 - m - w) / q; v = (w - m) / q; if(u > lo) lo = u; if(v < hi) hi = v; } else if(px * px + py * py > 1) return 0;
+		if(hi <= lo) return 0; w = 0;
+		for(i = 0; i < 6; i++) { k = lo + (hi - lo) * (i + 0.5) / 6; x = px + dx * k; y = py + dy * k; z = pz + dz * k; m = (1 + r[2]) * 0.5 - (1 - r[2]) * 0.5 * z; q = x * x + y * y; if(m > 0 && q < m * m) w = w + 1 - q / (m * m); }
+		return (hi - lo) * w / 6;
+	}
 	if(level.fo_t[n] == 1)
 	{
 		q = dx * dx + dy * dy + dz * dz; if(q < 0.000001) return 0;

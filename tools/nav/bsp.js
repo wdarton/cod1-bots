@@ -5,14 +5,14 @@ const MASK=0x810011; // the game's own player collision mask, without other play
 function load(file){
   const b=fs.readFileSync(file),L=i=>({len:b.readUInt32LE(8+i*8),ofs:b.readUInt32LE(12+i*8)});
   if(b.toString('latin1',0,4)!=='IBSP'||b.readInt32LE(4)!==59)throw Error('not a CoD 1 map');
-  const mats=[],m=L(0);for(let o=m.ofs;o<m.ofs+m.len;o+=72)mats.push({name:b.toString('latin1',o,o+64).replace(/\0.*$/s,''),contents:b.readUInt32LE(o+68)});
+  const mats=[],m=L(0);for(let o=m.ofs;o<m.ofs+m.len;o+=72)mats.push({name:b.toString('latin1',o,o+64).replace(/\0.*$/s,''),contents:b.readUInt32LE(o+68),surface:b.readUInt32LE(o+64)});
   const pl=L(2),plane=i=>[0,4,8,12].map(k=>b.readFloatLE(pl.ofs+i*16+k));
   const brushes=[],br=L(4),bs=L(3);let side=bs.ofs;
   for(let o=br.ofs;o<br.ofs+br.len;o+=4){const n=b.readUInt16LE(o),mat=b.readUInt16LE(o+2),P=[];
     const ax=[0,1,2,3,4,5].map(k=>b.readFloatLE(side+k*8));   // xmin xmax ymin ymax zmin zmax
     P.push([-1,0,0,-ax[0]],[1,0,0,ax[1]],[0,-1,0,-ax[2]],[0,1,0,ax[3]],[0,0,-1,-ax[4]],[0,0,1,ax[5]]);
     for(let k=6;k<n;k++)P.push(plane(b.readUInt32LE(side+k*8)));
-    side+=n*8;brushes.push({planes:P,contents:mats[mat].contents,mat:mats[mat].name,min:[ax[0],ax[2],ax[4]],max:[ax[1],ax[3],ax[5]]});}
+    side+=n*8;brushes.push({planes:P,contents:mats[mat].contents,mat:mats[mat].name,ladder:!!(mats[mat].surface&8),min:[ax[0],ax[2],ax[4]],max:[ax[1],ax[3],ax[5]]});}
   if(side!==bs.ofs+bs.len)throw Error('brush sides do not add up');
   const cv=L(25),vert=i=>[0,4,8].map(k=>b.readFloatLE(cv.ofs+i*12+k)),ci=L(26),pc=L(24),tris=[];let patches=0,terrains=0;
   for(let o=pc.ofs;o<pc.ofs+pc.len;o+=16){const mat=b.readUInt16LE(o),type=b.readUInt16LE(o+2),A=b.readUInt16LE(o+4),B=b.readUInt16LE(o+6),x=b.readUInt32LE(o+8),y=b.readUInt32LE(o+12),c=mats[mat].contents;

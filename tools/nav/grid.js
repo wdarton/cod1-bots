@@ -1,6 +1,6 @@
 // Builds the walkable grid for one map: nodes every 16 units on every floor, and the steps possible between them.
 const {load,Solids,triPlanes,MASK}=require('./bsp.js');
-const CELL=16,STEP=18,JUMP=33,DROP=120,STAND=71.5,CROUCH=52,DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1];
+const CELL=16,STEP=18,JUMP=33,DROP=120,FALL=250/* does not hurt yet */,STAND=71.5,CROUCH=52,DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1];
 function build(map){
   const w=load(`reference/bsp/${map}.bsp`),S=new Solids(),V=new Solids(),T=new Solids(); // player collision | sight | hazards
   const box=v=>[[0,1,2].map(k=>Math.min(...v.map(p=>p[k]))),[0,1,2].map(k=>Math.max(...v.map(p=>p[k])))];
@@ -28,25 +28,39 @@ function build(map){
     for(let s=0;s<=CELL*len+0.1;s+=4){const f=under(x+ux*s,y+uy*s,ux,uy,feet+rise+0.5);if(f<feet-60)return false;feet=f;if(at2(x+ux*(s+15),y+uy*(s+15),feet+rise+0.5)===null)return false}return true};
   // up, across (checked halfway and at the far cell), then down
   const step=(n,d,rise,k)=>{const a=gap(n.x*2,n.y*2,k,n.z+0.1);if(!a)return null;const u=Math.min(n.z+rise,a.top-0.05);if(u<n.z)return null;
-    const m=gap(n.x*2+DX[d],n.y*2+DY[d],k,u);if(!m)return null;const e=gap(n.x*2+2*DX[d],n.y*2+2*DY[d],k,u);if(!e)return null;if(e.fl<n.z-24)n.cliff=true;if(e.nz<0.7||e.fl<n.z-DROP)return null;
+    const m=gap(n.x*2+DX[d],n.y*2+DY[d],k,u);if(!m)return null;const e=gap(n.x*2+2*DX[d],n.y*2+2*DY[d],k,u);if(!e)return null;if(e.fl<n.z-24)n.cliff=true;if(e.nz<0.7)return null;if(e.fl<n.z-DROP){if(e.fl>=n.z-FALL&&k===KS&&rise===STEP)(n.falls??=[]).push([d,e.fl]);return null}
     if(e.fl>n.z-10){const low=(x,y,z)=>{const q=gap(x,y,KF,z+0.5);return q&&q.fl>z-40?q.fl:z},feet=Math.min(low(n.x*2,n.y*2,n.z),low(n.x*2+DX[d],n.y*2+DY[d],Math.max(m.fl,n.z-20)));
       if(e.fl-feet>12&&!climbs(n,d,rise))return null} // the quick look says it goes up a fair bit: walk it properly
     return e.fl};
   const seeds=[];for(const e of w.ents)if(/^mp_.*_spawn(_|$)/.test(e.classname)){const [x,y,z]=e.origin.split(' ').map(Number);let best=-1,bd=1e9;
     for(let cx=Math.round(x/CELL)-1;cx<=Math.round(x/CELL)+1;cx++)for(let cy=Math.round(y/CELL)-1;cy<=Math.round(y/CELL)+1;cy++){let g=null;for(let up=4;up<=28&&!g;up+=8)g=gap(cx*2,cy*2,KS,z+up);if(!g||g.nz<0.7||z-g.fl>220||g.fl>z+10)continue;const dd=(cx*CELL-x)**2+(cy*CELL-y)**2;if(dd<bd){let n=find(cx,cy,g.fl);if(n<0)n=add(cx,cy,g.fl);if(n>=0){best=n;bd=dd}}}
     seeds.push({cls:e.classname,x,y,z,n:best})}
-  for(let h=0;h<N.length;h++){const n=N[h];if(N.length>(+process.env.NAVCAP||900000)){if(process.env.NAVCAP)break;throw Error('ran away')}
+  let h=0;const spread=()=>{for(;h<N.length;h++){const n=N[h];if(N.length>(+process.env.NAVCAP||900000)){if(process.env.NAVCAP)break;throw Error('ran away')}
     for(let d=0;d<8;d++){let z=null,jump=0,duck=0;if(!n.crouch)z=step(n,d,STEP,KS);if(z===null){z=step(n,d,STEP,KC);duck=z!==null}if(z===null&&!n.crouch){z=step(n,d,JUMP,KS);jump=z!==null}if(z===null)continue;
-      let m=find(n.x+DX[d],n.y+DY[d],z);if(m<0)m=add(n.x+DX[d],n.y+DY[d],z);if(m<0)continue;n.nb[d]=m;if(jump)n.jump|=1<<d;if(duck)n.duck|=1<<d}}
+      let m=find(n.x+DX[d],n.y+DY[d],z);if(m<0)m=add(n.x+DX[d],n.y+DY[d],z);if(m<0)continue;n.nb[d]=m;if(jump)n.jump|=1<<d;if(duck)n.duck|=1<<d}}};spread();
+  // Ladders. One stands in front, climbs until the floor behind the ladder is reached, and steps over. Upper floors that
+  // only ladders lead to are found this way, so go round until nothing new turns up.
+  const ladders=[],brs=w.brushes.filter(b=>b.ladder&&b.max[2]-b.min[2]>40),low=(x,y,z0,z1)=>{let r=-1;for(const n of at.get(x+','+y)||[])if(N[n].z>=z0&&N[n].z<=z1&&!N[n].crouch&&(r<0||N[n].z>N[r].z))r=n;return r};
+  for(let round=0,had=-1;round<6&&had!==ladders.length;round++){had=ladders.length;
+    for(const b of brs)for(const side of[-1,1]){if(ladders.some(l=>l.b===b&&l.side===side))continue;const t=b.max[0]-b.min[0]<b.max[1]-b.min[1]?0:1,c=[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2],half=(b.max[t]-b.min[t])/2,off=k=>t===0?[c[0]+side*k,c[1]]:[c[0],c[1]+side*k];
+      const F=off(half+15.6),fx=Math.round(F[0]/CELL),fy=Math.round(F[1]/CELL);let foot=-1,fd=1e9;
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const n=low(fx+i,fy+j,b.min[2]-50,b.min[2]+30);if(n<0)continue;const o=[(fx+i)*CELL-F[0],(fy+j)*CELL-F[1]];if((t===0?o[0]:o[1])*side<-9)continue;const q=Math.hypot(...o);if(q<fd){fd=q;foot=n}}
+      if(foot<0)continue;const free=(p,z)=>{const c=S.column(p[0],p[1],KS);let top=1e9;for(const i of c){if(i[1]<=z+0.5)continue;if(i[0]<=z+0.5)return -1;top=Math.min(top,i[0])}return top};
+      if(free(F,N[foot].z+19)<b.max[2]-6)continue; // no room to climb on this side
+      // the floor one steps onto: straight over the ladder
+      let top=-1,land=null;for(let k=16;k<=44&&top<0;k+=4){const p=off(-(half+k)),cx=Math.round(p[0]/CELL),cy=Math.round(p[1]/CELL);if((t===0?(cx*CELL-c[0]):(cy*CELL-c[1]))*-side<half+14)continue;const g=S.column(cx*CELL,cy*CELL,KS);let fl=null;for(const i of g)if(i[1]>=b.max[2]-80&&i[1]<=b.max[2]+18&&i[2]>=0.7)fl=i[1];if(fl===null||fl<N[foot].z+40)continue;
+        if(free(F,fl+2)<fl+STAND||free([(F[0]+cx*CELL)/2,(F[1]+cy*CELL)/2],fl+19)<fl+STAND)continue;top=find(cx,cy,fl);if(top<0)top=add(cx,cy,fl);land=[cx*CELL,cy*CELL]}
+      if(top<0)continue;ladders.push({b,side,foot,top,F:F.map(Math.round),yaw:t===0?(side>0?180:0):(side>0?270:90),z0:N[foot].z,z1:N[top].z});(N[foot].lad??=[]).push(top);(N[top].lad??=[]).push(foot)}
+    spread()}
   // distance (0-4 cells) to the nearest wall or edge
   for(const n of N)for(let d=0;d<8;d++)if(n.nb[d]<0||((n.jump|n.duck)>>d&1)||n.z-N[n.nb[d]].z>24)n.wall=0;
   for(let k=1;k<4;k++)for(const n of N)if(n.wall===k-1)for(const m of n.nb)if(m>=0&&N[m].wall>k)N[m].wall=k;
   // main area: reachable from the spawns, and able to get back
-  const rev=N.map(()=>[]);N.forEach((n,i)=>n.nb.forEach(m=>m>=0&&rev[m].push(i)));
+  const rev=N.map(()=>[]);N.forEach((n,i)=>{n.nb.forEach(m=>m>=0&&rev[m].push(i));for(const m of n.lad||[])rev[m].push(i)});
   const flood=(s,f)=>{const seen=new Uint8Array(N.length),q=[s];seen[s]=1;for(let h=0;h<q.length;h++)for(const m of f(q[h]))if(m>=0&&!seen[m]){seen[m]=1;q.push(m)}return seen};
-  let best=0;for(const s of seeds)if(s.n>=0&&!N[s.n].main&&best<N.length/3){const a=flood(s.n,i=>N[i].nb),b=flood(s.n,i=>rev[i]);let c=0;N.forEach((n,i)=>c+=a[i]&&b[i]);if(c>best){best=c;N.forEach((n,i)=>n.main=!!(a[i]&&b[i]))}}
+  let best=0;for(const s of seeds)if(s.n>=0&&!N[s.n].main&&best<N.length/3){const a=flood(s.n,i=>N[i].lad?[...N[i].nb,...N[i].lad]:N[i].nb),b=flood(s.n,i=>rev[i]);let c=0;N.forEach((n,i)=>c+=a[i]&&b[i]);if(c>best){best=c;N.forEach((n,i)=>n.main=!!(a[i]&&b[i]))}}
   // cover: does something solid stand within 48 units, at crouching height and at eye height?
   const solidAt=(x,y,z)=>V.column(x,y,KP).some(i=>z>i[0]&&z<i[1]);
   for(const n of N)if(n.main&&n.wall<3)for(let d=0;d<8;d++){const l=(d&1)?0.7071:1;let lo=false,hi=false;for(let r=16;r<=48&&!(lo&&hi);r+=6){const x=n.x*CELL+DX[d]*r*l,y=n.y*CELL+DY[d]*r*l;lo=lo||solidAt(x,y,n.z+30);hi=hi||solidAt(x,y,n.z+60)}if(lo&&hi)n.full|=1<<d;else if(lo)n.low|=1<<d}
-  return{map,w,N,seeds,mainCount:best,S,V,KP,at,CELL,DX,DY};}
+  return{map,w,ladders,ladderBlocks:brs.length,N,seeds,mainCount:best,S,V,KP,at,CELL,DX,DY};}
 module.exports={build,CELL,DX,DY};

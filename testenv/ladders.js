@@ -1,0 +1,5 @@
+// node testenv/ladders.js <map...> : ladders in a map, with their height and place, and what else a map holds
+const fs=require('fs'),{load}=require('../tools/nav/bsp.js');for(const m of process.argv.slice(2)){const b=fs.readFileSync(`reference/bsp/${m}.bsp`),ofs=b.readUInt32LE(12),len=b.readUInt32LE(8),F={};for(let o=ofs,i=0;o<ofs+len;o+=72,i++)F[i]={n:b.toString('latin1',o,o+64).replace(/\0.*$/s,''),s:b.readUInt32LE(o+64)};
+ const w=load(`reference/bsp/${m}.bsp`),names=new Set(Object.values(F).filter(x=>x.s&8||/ladder/i.test(x.n)).map(x=>x.n));const L=w.brushes.filter(x=>names.has(x.mat));
+ const sp={};for(const e of w.ents)if(/^mp_.*spawn/.test(e.classname))sp[e.classname.replace('mp_','').replace('_spawn','')]=(sp[e.classname.replace('mp_','').replace('_spawn','')]||0)+1;
+ const z=w.models[0];console.log(m.padEnd(14),'size',Math.round(z.max[0]-z.min[0])+'x'+Math.round(z.max[1]-z.min[1]),'blocks',w.brushes.length,'surfaces',w.tris.length,'| ladders',L.length,L.slice(0,9).map(x=>`${x.min.map(Math.round)}..${Math.round(x.max[2])}`).join('  '),'|',Object.entries(sp).map(([k,v])=>k+' '+v).join(', '))}

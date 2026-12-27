@@ -129,7 +129,7 @@ listen(p, d, now)
 // ---- deciding ----  Returns true when combat has used this frame.
 act()
 {
-	now = getTime(); self.nav_glance = undefined;
+	now = getTime(); self.nav_glance = undefined; if(isDefined(self.nav_climb)) return false; // both hands on the ladder
 	if(!self.f_visible) self rifleOut();
 	if(self dodgeGrenade(now)) return true;
 	if(self.f_visible && isDefined(self.f_target) && isPlayer(self.f_target))

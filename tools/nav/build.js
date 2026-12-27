@@ -1,7 +1,7 @@
 // node tools/nav/build.js <map> [spacing] : grid -> waypoints, links, cover spots and patrol points
 // Writes mod/maps/MP/gametypes/_codbots_nav_<map>.gsc and docs/nav/<map>.png
 const fs=require('fs'),{build,CELL,DX,DY}=require('./grid.js'),{Img}=require('./png.js');
-const map=process.argv[2],t0=Date.now(),g=build(map),N=g.N,SPACING=+process.argv[3]||{mp_carentan:20,mp_brecourt:34,mp_pavlov:26}[map]||22; // spacing in cells of open-ground cost; these three are what the released maps use
+const map=process.argv[2],t0=Date.now(),g=build(map),N=g.N,SPACING=+process.argv[3]||{mp_carentan:20,mp_brecourt:34,mp_pavlov:26,mp_bocage:50,mp_hurtgen:50,mp_rocket:34}[map]||22; // spacing in cells of open-ground cost; what each map uses
 const MIN=+process.env.NAVMIN||90; // cells
 const WALLCOST=[1.2,0.45,0.15,0.05,0];
 const linkCost=(a,d,b)=>{let m=1+WALLCOST[N[b].wall]+(N[b].cliff?3:0);if(N[a].jump>>d&1)m+=20;if(N[a].duck>>d&1)m+=2;if(N[a].z-N[b].z>24)m+=12;if(Math.abs(N[a].z-N[b].z)>12)m+=2;return((d&1)?1.4142:1)*m};
@@ -20,14 +20,14 @@ function route(a,b,max=1e9,extra){stamp++;const h=new Heap();gS[a]=0;st[a]=stamp
 // 0. Leave out small islands that need a jump or drop to reach (crate tops, ledges, sills).
 {const comp=new Int32Array(N.length).fill(-1),size=[];const level=(a,d)=>{const m=N[a].nb[d];return m>=0&&N[m].main&&!((N[a].jump>>d)&1)&&N[a].z-N[m].z<=24&&N[m].nb.includes(a)?m:-1};
  for(let i=0;i<N.length;i++)if(N[i].main&&comp[i]<0){const q=[i];comp[i]=size.length;for(let h=0;h<q.length;h++)for(let d=0;d<8;d++){const m=level(q[h],d);if(m>=0&&comp[m]<0){comp[m]=size.length;q.push(m)}}size.push(q.length)}
- const before=g.seeds.filter(s=>s.n>=0&&N[s.n].main).length;N.forEach((n,i)=>{if(n.main&&size[comp[i]]<MIN)n.main=false});
+ const before=g.seeds.filter(s=>s.n>=0&&N[s.n].main).length;const kept=new Set();for(const l of g.ladders)for(const n of[l.foot,l.top])if(N[n].main&&comp[n]>=0&&size[comp[n]]>=12)kept.add(comp[n]);N.forEach((n,i)=>{if(n.main&&size[comp[i]]<MIN&&!kept.has(comp[i]))n.main=false});
  const big=size.indexOf(Math.max(...size)),start=comp.indexOf(big),flood=f=>{const seen=new Uint8Array(N.length),q=[start];seen[start]=1;for(let h=0;h<q.length;h++)for(const m of f(q[h]))if(m>=0&&N[m].main&&!seen[m]){seen[m]=1;q.push(m)}return seen};
- const rev=N.map(()=>[]);N.forEach((n,i)=>n.nb.forEach(m=>m>=0&&rev[m].push(i)));const a=flood(i=>N[i].nb),b=flood(i=>rev[i]);N.forEach((n,i)=>n.main=n.main&&!!(a[i]&&b[i]));
+ const rev=N.map(()=>[]);N.forEach((n,i)=>n.nb.forEach(m=>m>=0&&rev[m].push(i)));N.forEach((n,i)=>(n.lad||[]).forEach(m=>rev[m].push(i)));const a=flood(i=>N[i].lad?[...N[i].nb,...N[i].lad]:N[i].nb),b=flood(i=>rev[i]);N.forEach((n,i)=>n.main=n.main&&!!(a[i]&&b[i]));
  const on=g.seeds.filter(s=>s.n>=0&&N[s.n].main).length;console.log(map+': level areas '+size.filter(v=>v>=MIN).sort((x,y)=>y-x).slice(0,8)+', cells kept '+N.filter(n=>n.main).length+' of '+g.mainCount+', spawns on it '+on+' (was '+before+' of '+g.seeds.length+')')}
 // 1. Spread waypoints: repeatedly take the walkable cell farthest (by walking cost) from all chosen ones.
 const dist=new Float64Array(N.length).fill(1e9),own=new Int32Array(N.length).fill(-1),W=[],wpAt=new Map();
 function addWp(n){if(wpAt.has(n))return wpAt.get(n);const i=W.push({n,to:new Map()})-1;wpAt.set(n,i);return i}
-function grow(i){const h=new Heap();dist[W[i].n]=0;own[W[i].n]=i;h.push(0,W[i].n);while(h.n){const[k,n]=h.pop();if(k>dist[n])continue;for(let d=0;d<8;d++){const m=N[n].nb[d];if(m<0||!N[m].main)continue;const c=k+linkCost(n,d,m);if(c<dist[m]){dist[m]=c;own[m]=i;h.push(c,m)}}}}
+function grow(i){const h=new Heap();dist[W[i].n]=0;own[W[i].n]=i;h.push(0,W[i].n);while(h.n){const[k,n]=h.pop();if(k>dist[n])continue;for(let d=0;d<8;d++){const m=N[n].nb[d];if(m<0||!N[m].main)continue;const c=k+linkCost(n,d,m);if(c<dist[m]){dist[m]=c;own[m]=i;h.push(c,m)}}for(const m of N[n].lad||[])if(N[m].main&&k+60<dist[m]){dist[m]=k+60;own[m]=i;h.push(k+60,m)}}}
 const first=g.seeds.find(s=>s.n>=0&&N[s.n].main).n;grow(addWp(first));
 for(;;){let b=-1,bd=0;for(let i=0;i<N.length;i++)if(N[i].main&&dist[i]<1e9){const v=dist[i]*(N[i].wall>=2?1:0.8);if(v>bd){bd=v;b=i}}
   if(bd<SPACING)break;let best=b;for(let r=0,q=[b],seen=new Set(q);r<4;r++){const nx=[];for(const n of q)for(const m of N[n].nb)if(m>=0&&!seen.has(m)&&!special(n,N[n].nb.indexOf(m))){seen.add(m);nx.push(m);if(N[m].main&&N[m].wall>N[best].wall)best=m}q=nx}if(wpAt.has(best))best=b;if(wpAt.has(best))break;grow(addWp(best))}
@@ -46,6 +46,12 @@ function join(p){let i=0,a=addWp(p[0]),snaps=0;const end=p[p.length-1];while(i<p
     const b=addWp(p[j]);if(!W[a].to.has(b))link(a,b,f);a=b;i=j}}
 let failed=0;const todo=[];for(const k of pairs){const[a,b]=k.split(',').map(Number),r=route(W[a].n,W[b].n,SPACING*6);if(r)todo.push([r.cost,a,b,r.path]);else failed++}
 todo.sort((p,q)=>p[0]-q[0]);for(const[c,a,b,p]of todo){const len=p.reduce((s,n,i)=>i?s+Math.hypot(N[n].x-N[p[i-1]].x,N[n].y-N[p[i-1]].y)*CELL:0,0);const hard=p.some((n,i)=>i&&special(p[i-1],dirOf(p[i-1],n)));if(via(a,b,hard?len*2.2+400:len*1.25+32)<Infinity)continue;if(straight(W[a].n,W[b].n))link(a,b,0);else join(p)}
+// 2b. Ladders: from the foot to the floor above and back, joined to the waypoints around both ends.
+const LAD=[],UP=8,DOWN=16;{const tie=n=>{const o=own[n],c=W.map((w,j)=>[Math.hypot(N[w.n].x-N[n].x,N[w.n].y-N[n].y)+Math.abs(N[w.n].z-N[n].z)/8,j]).filter(([d,j])=>W[j].n!==n&&d<60).sort((a,b)=>a[0]-b[0]).slice(0,30);let there=0,back=0;const cand=[...(o>=0&&W[o].n!==n?[o]:[]),...c.map(x=>x[1])];addWp(n);
+  for(const j of cand){if(!there){const r=route(n,W[j].n,SPACING*8);if(r){join(r.path);there=1}}if(!back){const r=route(W[j].n,n,SPACING*8);if(r){join(r.path);back=1}}if(there&&back)break}return there&&back};
+ for(const l of g.ladders){if(!N[l.foot].main||!N[l.top].main)continue;l.ok=[tie(l.foot),tie(l.top)]}
+ for(const l of g.ladders){if(!l.ok)continue;const a=addWp(l.foot),b=addWp(l.top),h=l.z1-l.z0;if(W[a].to.has(b)||W[b].to.has(a))continue;W[a].to.set(b,{c:Math.round(h*2.3+60),f:UP});W[b].to.set(a,{c:Math.round(h*1.9+60),f:DOWN});LAD.push([a,b,l])}
+ if(g.ladderBlocks)console.log(map+': ladders '+g.ladderBlocks+', used '+LAD.length+(g.ladders.some(l=>l.ok&&!(l.ok[0]&&l.ok[1]))?', loosely joined '+g.ladders.filter(l=>l.ok&&!(l.ok[0]&&l.ok[1])).length:''))}
 // 3. Drop links that save nothing over a two-step way round.
 let cut=0;for(let a=0;a<W.length;a++)for(const[b,e]of[...W[a].to]){if(e.f)continue;for(const[m,x]of W[a].to){const y=m!==b&&W[m].to.get(b);if(y&&!x.f&&!y.f&&x.c+y.c<=e.c*1.04){W[a].to.delete(b);cut++;break}}}
 // merge pairs of near-identical in-between waypoints is not needed: they only cost a little memory.
@@ -71,17 +77,29 @@ const K=[],MAXC=240,cg=Math.min(200,Math.max(100,Math.sqrt(g.mainCount/MAXC)*CEL
 let spikes=0;{const add=[];W.forEach((w,h)=>w.to.forEach((e,b)=>{if(e.f)return;const p=pos(h),q=pos(b),L=Math.hypot(q[0]-p[0],q[1]-p[1]);for(const a of new Set([...w.to.keys(),...inc[h]])){const x=W[a].to.get(h);if(a===b||!x||x.f||W[a].to.has(b))continue;const o=pos(a),s=((o[0]-p[0])*(q[0]-p[0])+(o[1]-p[1])*(q[1]-p[1]))/L,off=Math.abs((o[0]-p[0])*(q[1]-p[1])-(o[1]-p[1])*(q[0]-p[0]))/L;
   if(s>8&&s<L-8&&off<9&&Math.abs(o[2]-p[2]-(q[2]-p[2])*s/L)<20){if(straight(w.n,W[b].n)&&straight(W[a].n,W[b].n))add.push([a,b]);if(W[b].to.has(h)&&!W[b].to.get(h).f&&!W[b].to.has(a)&&W[h].to.has(a)&&straight(W[b].n,W[a].n))add.push([b,a])}}}));
  for(const[a,b]of add)if(!W[a].to.has(b)){link(a,b,0);spikes++}console.log(map+': '+spikes+' links added against going there and back')}
+// 6c. Ways out for spawn points that nobody can walk back to, such as a loft or a tower with a ladder: one way only, with a longer fall if need be.
+let exits=0,shut=[];const inside=W.length;{const at=(x,y,z)=>{for(const n of g.at.get(x+','+y)||[])if(Math.abs(N[n].z-z)<=4)return n;return -1};
+ for(const s of g.seeds){if(s.n<0||N[s.n].main)continue;const G=new Map([[s.n,0]]),F=new Map(),H=new Heap(),dn=new Set();H.push(0,s.n);let end=-1;
+  while(H.n){const[k,n]=H.pop();if(dn.has(n))continue;dn.add(n);if(N[n].main){end=n;break}if(dn.size>40000)break;const go=(m,c,how)=>{if(m>=0&&!dn.has(m)&&k+c<(G.get(m)??1e9)){G.set(m,k+c);F.set(m,[n,how]);H.push(k+c,m)}};
+   for(let d=0;d<8;d++){const m=N[n].nb[d];if(m>=0)go(m,linkCost(n,d,m),special(n,d)?((N[n].jump>>d&1?J:0)|(N[n].duck>>d&1?C:0)|(N[n].z-N[m].z>24?D:0)):0)}for(const m of N[n].lad||[]){const l=g.ladders.find(l=>l.top===n&&l.foot===m);if(l)go(m,200,DOWN)}for(const[d,z]of N[n].falls||[])go(at(N[n].x+DX[d],N[n].y+DY[d],z),40,D)}
+  if(end<0){shut.push(s);continue}
+  const p=[],how=[];for(let n=end;n!==undefined;){p.unshift(n);const f=F.get(n);how.unshift(f?f[1]:0);n=f&&f[0]}
+  let i=0,a=addWp(p[0]);while(i<p.length-1){let j=i+1,f=how[j];if(!f)for(let k=i+2;k<p.length&&!how[k];k++)if(straight(p[i],p[k],0))j=k;const b=addWp(p[j]);if(f===DOWN&&!W[a].to.has(b)){W[a].to.set(b,{c:300,f});LAD.push([b,a,g.ladders.find(l=>l.top===p[i]&&l.foot===p[j])])}else if(!W[a].to.has(b))link(a,b,f);a=b;i=j}
+  if(W[a].n!==W[own[end]].n){const r=route(end,W[own[end]].n);if(r)join(r.path)}exits++}
+ console.log(map+': '+exits+' spawn points with a one-way path out, '+shut.length+' without any'+(shut.length?': '+shut.slice(0,6).map(s=>s.cls.replace('mp_','').replace('_spawn','')+' '+[s.x,s.y,s.z]).join(' | '):''))}
 // ---- output
-const rad=n=>[9,13,20,30,40][n.wall],R=Math.round,out=[];out.push(`// Generated by tools/nav/build.js from ${map}.bsp. Do not edit.`,'// Map data only: w = waypoint (position, arrival radius), e = one-way link (cost; 1 jump, 2 crouch, 4 drop),','// c = cover spot (solid sides standing / crouching, nearest waypoint), p = patrol point (1 busy, 2 spread), s = spawn point and its first waypoint,'
-,'// d = how far the ground dips below a link, n = link that is narrower than its ends, g = starting waypoint for a 64-unit cell.');
+const rad=n=>[9,13,20,30,40][n.wall],R=Math.round,out=[];out.push(`// Generated by tools/nav/build.js from ${map}.bsp. Do not edit.`,'// Map data only: w = waypoint (position, arrival radius), e = one-way link (cost; 1 jump, 2 crouch, 4 drop'+(LAD.length?', 8 ladder up, 16 ladder down':'')+'),','// c = cover spot (solid sides standing / crouching, nearest waypoint), p = patrol point (1 busy, 2 spread), s = spawn point and its first waypoint,'
+,'// d = how far the ground dips below a link, n = link that is narrower than its ends, g = starting waypoint for a 64-unit cell'+(exits?', b = waypoints from this number on may only lead out':'')+(LAD.length?', l = ladder (foot, top, place in front, direction to face).':'.'));
 const calls=[];W.forEach((w,i)=>{const n=N[w.n];calls.push(`w((${n.x*CELL},${n.y*CELL},${R(n.z)}),${rad(n)});`)});W.forEach((w,i)=>w.to.forEach((e,b)=>calls.push(`e(${i},${b},${e.c},${e.f});`)));// how far the ground dips below the straight line of a link
 const sag=(a,b)=>{let n=a,fx=N[a].x,fy=N[a].y,w=0;const s=Math.max(Math.abs(N[b].x-fx),Math.abs(N[b].y-fy)),sx=(N[b].x-fx)/s,sy=(N[b].y-fy)/s;for(let i=1;i<=s;i++){fx+=sx;fy+=sy;const x=Math.round(fx)-N[n].x,y=Math.round(fy)-N[n].y;let d=0;while(d<8&&(DX[d]!==x||DY[d]!==y))d++;if(d===8||N[n].nb[d]<0)return w;n=N[n].nb[d];w=Math.max(w,N[a].z+(N[b].z-N[a].z)*i/s-N[n].z)}return w};
 let dips=0;W.forEach((w,i)=>w.to.forEach((e,b)=>{const v=e.f?0:sag(w.n,W[b].n);if(v>12){dips++;calls.push(`d(${i},${b},${R(v)});`)}}));
 // links that squeeze past something although there is room at both ends: no cutting corners there
 let slim=0;W.forEach((w,i)=>w.to.forEach((e,b)=>{if(e.f||rad(N[w.n])<20||rad(N[W[b].n])<20)return;const c=cells(w.n,W[b].n);if(!c||c.some(n=>N[n].wall<2)){slim++;calls.push(`n(${i},${b});`)}}));console.log(map+': '+slim+' narrow links between open places');
+// ladders: foot, top, where to stand in front of it and which way to face
+LAD.forEach(([a,b,l])=>calls.push(`l(${a},${b},(${l.F.join()},0),${l.yaw});`));
 K.forEach(k=>{const n=N[k.n];calls.push(`c((${n.x*CELL},${n.y*CELL},${R(n.z)}),${n.full},${n.low},${k.w});`)});P.forEach(p=>calls.push(`p(${p.i},${p.k});`));
-{const done=new Set();for(const q of g.seeds)if(q.n>=0&&N[q.n].main&&!done.has(q.x+','+q.y)){done.add(q.x+','+q.y);const c=W.map((w,j)=>[Math.hypot(N[w.n].x-N[q.n].x,N[w.n].y-N[q.n].y)+Math.abs(N[w.n].z-N[q.n].z)/8,j]).sort((a,b)=>a[0]-b[0]).slice(0,25);
- let o=c.find(([,j])=>straight(q.n,W[j].n));if(!o)o=[0,own[q.n]];calls.push(`s((${q.x},${q.y},${R(N[q.n].z)}),${o[1]});`)}}
+{const done=new Set();for(const q of g.seeds)if(q.n>=0&&(N[q.n].main||wpAt.has(q.n))&&!done.has(q.x+','+q.y)){done.add(q.x+','+q.y);const c=W.map((w,j)=>[Math.hypot(N[w.n].x-N[q.n].x,N[w.n].y-N[q.n].y)+Math.abs(N[w.n].z-N[q.n].z)/8,j]).sort((a,b)=>a[0]-b[0]).slice(0,25);
+ let o=N[q.n].main?c.find(([,j])=>straight(q.n,W[j].n)):[0,wpAt.get(q.n)];if(!o)o=[0,own[q.n]];calls.push(`s((${q.x},${q.y},${R(N[q.n].z)}),${o[1]});`)}}
 // 7. Where to start from: for each 64-unit cell, a waypoint that can be walked to in a straight line from most of it.
 // Only stored where the closest waypoint is not already the right answer.
 {const cells=new Map();N.forEach((n,i)=>{if(!n.main)return;const k=Math.floor(n.x/4)+'_'+Math.floor(n.y/4)+'_'+Math.floor((n.z+8)/48);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i)});
@@ -89,10 +107,10 @@ K.forEach(k=>{const n=N[k.n];calls.push(`c((${n.x*CELL},${n.y*CELL},${R(n.z)}),$
  for(const[k,ns]of cells){const m=N[ns[ns.length>>1]],near=[];for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const j of bucket.get(((m.x>>4)+a)+','+((m.y>>4)+b))||[]){const w=N[W[j].n];near.push([Math.hypot(w.x-m.x,w.y-m.y)*CELL+(w.z-m.z)**2*0.05,j])}near.sort((a,b)=>a[0]-b[0]);
   const smp=ns.filter((_,i)=>i%3===0||ns.length<6);let best=-1,bs=0;for(const[,j]of near.slice(0,24)){let c=0;for(const i of smp)if(straight(i,W[j].n))c++;if(c>bs){bs=c;best=j;if(c===smp.length)break}}
   if(best<0){const o=own[ns[ns.length>>1]];if(o<0)continue;best=o}
-  if(near.length&&near[0][1]===best)continue;kept++;calls.push(`g("${k}",${best});`)}
+  if(near.length&&near[0][1]===best)continue;kept++;calls.push(`g(${k.split("_").join()},${best});`)}
  console.log(map+': start lookup for '+kept+' of '+cells.size+' cells')}
-const parts=Math.ceil(calls.length/250);out.push('main()','{');for(let i=0;i<parts;i++)out.push(`\tpart${i}(); wait 0.05;`);out.push('}');for(let i=0;i<parts;i++){out.push(`part${i}()`,'{');const s=calls.slice(i*250,i*250+250);for(let j=0;j<s.length;j+=5)out.push('\t'+s.slice(j,j+5).join(' '));out.push('}')}
-const NAV='maps\\mp\\gametypes\\_codbots_nav::';out.push(`w(o, r) { ${NAV}addWaypoint(o, r); }`,`e(a, b, c, f) { ${NAV}addLink(a, b, c, f); }`,`c(o, full, low, w) { ${NAV}addCover(o, full, low, w); }`,`p(w, k) { ${NAV}addPoint(w, k); }`,`d(a, b, z) { ${NAV}addDip(a, b, z); }`,`n(a, b) { ${NAV}addNarrow(a, b); }`,`g(k, w) { level.nav_cell[k] = w; }`,`s(o, w) { ${NAV}addSpawn(o, w); }`);
+if(W.length>inside&&exits)calls.push(`b(${inside});`);const parts=Math.ceil(calls.length/250);out.push('main()','{');for(let i=0;i<parts;i++)out.push(`\tpart${i}(); wait 0.05;`);out.push('}');for(let i=0;i<parts;i++){out.push(`part${i}()`,'{');const s=calls.slice(i*250,i*250+250);for(let j=0;j<s.length;j+=5)out.push('\t'+s.slice(j,j+5).join(' '));out.push('}')}
+const NAV='maps\\mp\\gametypes\\_codbots_nav::';out.push(`w(o, r) { ${NAV}addWaypoint(o, r); }`,`e(a, b, c, f) { ${NAV}addLink(a, b, c, f); }`,`c(o, full, low, w) { ${NAV}addCover(o, full, low, w); }`,`p(w, k) { ${NAV}addPoint(w, k); }`,`d(a, b, z) { ${NAV}addDip(a, b, z); }`,`n(a, b) { ${NAV}addNarrow(a, b); }`,`g(x, y, z, w) { level.nav_cell[x + "_" + y + "_" + z] = w; }`,...(exits?['b(n) { level.nav_inside = n; }']:[]),...(LAD.length?[`l(a, b, o, y) { ${NAV}addLadder(a, b, o, y); }`]:[]),`s(o, w) { ${NAV}addSpawn(o, w); }`);
 fs.writeFileSync(`mod/maps/MP/gametypes/_codbots_nav_${map}.gsc`,out.join('\n')+'\n');fs.mkdirSync('docs/nav',{recursive:true});
 fs.writeFileSync(`testenv/${map}.json`,JSON.stringify({W:W.map((w,i)=>({p:pos(i),r:rad(N[w.n]),to:[...w.to].map(([b,e])=>[b,e.c,e.f])})),P,K:K.map(k=>({p:[N[k.n].x*CELL,N[k.n].y*CELL,N[k.n].z],full:N[k.n].full,low:N[k.n].low,w:k.w})),spawns:g.seeds.map(s=>[s.cls,s.x,s.y,s.z])}));
 const M=N.filter(n=>n.main),mm=f=>M.reduce((r,v)=>[Math.min(r[0],f(v)),Math.max(r[1],f(v))],[1e9,-1e9]),[x0,x1]=mm(n=>n.x),[y0,y1]=mm(n=>n.y),[z0,z1]=mm(n=>n.z),s=Math.max(2,Math.floor(1500/Math.max(x1-x0,y1-y0))),im=new Img((x1-x0+3)*s,(y1-y0+3)*s),X=x=>(x-x0+1.5)*s,Y=y=>(y1-y+1.5)*s;

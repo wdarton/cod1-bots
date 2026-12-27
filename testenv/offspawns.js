@@ -1,0 +1,4 @@
+// node testenv/offspawns.js <map...> : spawn points that are not on the connected part of the walking grid, and what they stand on
+const {build}=require('../tools/nav/grid.js');for(const m of process.argv.slice(2)){const g=build(m),N=g.N,off=g.seeds.filter(s=>s.n<0||!N[s.n].main);const flood=s=>{const seen=new Set([s]),q=[s];for(let h=0;h<q.length&&h<60000;h++)for(const x of N[q[h]].nb)if(x>=0&&!seen.has(x)){seen.add(x);q.push(x)}return seen};
+ const by={};for(const s of off){const area=s.n<0?null:flood(s.n);const out=s.n>=0&&[...area].some(i=>N[i].main);const back=s.n>=0?'can leave '+out+', area '+(area.size>=60000?'60000+':area.size):'NO FLOOR FOUND';const k=s.cls.replace('mp_','').replace('_spawn','');(by[k]??=[]).push(`(${s.x},${s.y},${s.z}) ${back}`)}
+ console.log('== '+m,off.length,'of',g.seeds.length);for(const k in by)console.log('  ',k,by[k].length+':',by[k].slice(0,8).join(' | '))}

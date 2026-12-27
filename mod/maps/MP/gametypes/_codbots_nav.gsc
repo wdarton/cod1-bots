@@ -7,15 +7,29 @@
 init()
 {
 	level.nav_o = []; level.nav_r = []; level.nav_n = []; level.nav_to = []; level.nav_c = []; level.nav_f = [];
-	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_dip = []; level.nav_slim = []; level.nav_cell = []; level.nav_ready = false; level.nav_busy = false;
+	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_ready = false; level.nav_busy = false;
 	bit = 1; for(i = 0; i < 8; i++) { level.nav_bit[i] = bit; bit = bit * 2; }
 	switch(getCvar("mapname"))
 	{
-		case "mp_carentan": maps\mp\gametypes\_codbots_nav_mp_carentan::main(); break;
+		case "mp_bocage": maps\mp\gametypes\_codbots_nav_mp_bocage::main(); break;
 		case "mp_brecourt": maps\mp\gametypes\_codbots_nav_mp_brecourt::main(); break;
+		case "mp_carentan": maps\mp\gametypes\_codbots_nav_mp_carentan::main(); break;
+		case "mp_chateau": maps\mp\gametypes\_codbots_nav_mp_chateau::main(); break;
+		case "mp_dawnville": maps\mp\gametypes\_codbots_nav_mp_dawnville::main(); break;
+		case "mp_depot": maps\mp\gametypes\_codbots_nav_mp_depot::main(); break;
+		case "mp_harbor": maps\mp\gametypes\_codbots_nav_mp_harbor::main(); break;
+		case "mp_hurtgen": maps\mp\gametypes\_codbots_nav_mp_hurtgen::main(); break;
+		case "mp_neuville": maps\mp\gametypes\_codbots_nav_mp_neuville::main(); break;
 		case "mp_pavlov": maps\mp\gametypes\_codbots_nav_mp_pavlov::main(); break;
+		case "mp_powcamp": maps\mp\gametypes\_codbots_nav_mp_powcamp::main(); break;
+		case "mp_railyard": maps\mp\gametypes\_codbots_nav_mp_railyard::main(); break;
+		case "mp_rocket": maps\mp\gametypes\_codbots_nav_mp_rocket::main(); break;
+		case "mp_ship": maps\mp\gametypes\_codbots_nav_mp_ship::main(); break;
+		case "mp_stalingrad": maps\mp\gametypes\_codbots_nav_mp_stalingrad::main(); break;
+		case "mp_tigertown": maps\mp\gametypes\_codbots_nav_mp_tigertown::main(); break;
 		default: logPrint("CODBOTS;nav;no routes for " + getCvar("mapname") + ", bots will hold their position\n"); return;
 	}
+	if(!isDefined(level.nav_inside)) level.nav_inside = level.nav_o.size; // waypoints anyone can get to
 	level.nav_ready = true;
 	logPrint("CODBOTS;nav;" + level.nav_o.size + " waypoints;" + level.nav_cover.size + " cover spots;" + level.nav_point.size + " patrol points\n");
 }
@@ -29,6 +43,8 @@ addCover(o, full, low, w) { i = level.nav_cover.size; level.nav_cover[i]["o"] = 
 addSpawn(o, w) { i = level.nav_spawn.size; level.nav_spawn[i]["o"] = o; level.nav_spawn[i]["w"] = w; }
 addDip(a, b, z) { level.nav_dip[a + "_" + b] = z; }
 addNarrow(a, b) { level.nav_slim[a + "_" + b] = true; }
+// Ladder between waypoints a (foot) and b (top): where to stand in front of it, and which way to face.
+addLadder(a, b, o, y) { i = a + "_" + b; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; i = b + "_" + a; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; }
 addPoint(w, k) { i = level.nav_point.size; level.nav_point[i]["w"] = w; level.nav_point[i]["kind"] = k; }
 
 // ---- orders ----
@@ -53,7 +69,7 @@ whereTo()
 stopMoving()
 {
 	self notify("nav_plan");
-	self.nav_state = "idle"; self.nav_path = undefined; self.nav_crouch = false;
+	self.nav_state = "idle"; self.nav_path = undefined; self.nav_crouch = false; self.nav_climb = undefined;
 }
 // Go to the closest spot, by walking distance, that has something solid between it and the threat.
 // Returns false if there is nothing suitable around; otherwise nav_state tells how it went.
@@ -136,7 +152,7 @@ plan()
 // Everything the walking keeps in mind from step to step, as new.
 setOff(route)
 {
-	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_hoveri = -1; self.nav_hoverat = 0; self.nav_pace = 0; self.nav_shoveuntil = 0;
+	self.nav_path = route; self.nav_was = (self.origin[0], self.origin[1], 0); self.nav_face = undefined; self.nav_slide = 0; self.nav_slideto = 0; self.nav_slidecheck = 0; self.nav_snag = 0; self.nav_caught = 0; self.nav_brake = 0; self.nav_jump = 0; self.nav_turns = 0; self.nav_pacing = 0; self.nav_hoveri = -1; self.nav_hoverat = 0; self.nav_climb = undefined; self.nav_climbi = -1; self.nav_lined = undefined; self.nav_pace = 0; self.nav_shoveuntil = 0;
 	self.nav_mark = self.origin; self.nav_marktime = getTime(); self.nav_still = 0; self.nav_wait = 0; self.nav_side = 0; self.nav_sideuntil = 0; self.nav_hop = 0; self.nav_target = undefined;
 	self.nav_state = "moving";
 }
@@ -298,6 +314,7 @@ wander()
 navStep()
 {
 	if(self.nav_state != "moving") { self press(0); return; }
+	if(self climbs()) return;
 	// move on to the next waypoint once this one is reached or passed
 	for(;;)
 	{
@@ -312,7 +329,7 @@ navStep()
 		above = 28; // being over a trench is not being in it, but a drop may carry us past the point before we land
 		if(!last && self.nav_i > 0 && self.nav_i < self.nav_path.size && isDefined(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]]))
 		{
-			above = 130; if(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]] >= 4 && self isOnGround()) above = 28; // still standing at the top of it: walk on until we fall
+			above = 270; if(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]] >= 4 && self isOnGround()) above = 28; // still standing at the top of it: walk on until we fall
 		}
 		// Right at it, but too low or too high to count: a little off will do after a moment. More than that is the wrong floor, so find another way.
 		if(d < r + 4 && (dz > above || dz < under))
@@ -371,7 +388,7 @@ navStep()
 	if(self.nav_i > 0 && self.nav_i < self.nav_path.size)
 	{
 		edge = self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i];
-		if(isDefined(level.nav_f[edge])) flags = level.nav_f[edge];
+		if(isDefined(level.nav_f[edge])) flags = level.nav_f[edge]; if(flags >= 8) flags = 0; // the climbing is done, the rest is walking
 	}
 	now = getTime(); if(now - self.cb_spawned < 1200) { self.nav_marktime = now; self.nav_mark = self.origin; } // the engine holds a new bot still for a second
 	if(now - self.nav_marktime >= 500)
@@ -490,14 +507,46 @@ easing(t, d, moving)
 	if(self.nav_i < n && n > 1) // it lies at the bottom of a drop: go over the edge slowly, but do go
 	{
 		f = level.nav_f[self.nav_path[n - 2] + "_" + self.nav_path[n - 1]];
-		if(isDefined(f) && f >= 4) { if(self.nav_i == n - 1 && self.origin[2] - t[2] > 28) return 0.35; far = far - 30; }
+		if(isDefined(f) && f >= 4 && f < 8) { if(self.nav_i == n - 1 && self.origin[2] - t[2] > 28) return 0.35; far = far - 30; }
 	}
 	if(moving > 45 && far < moving * 0.16) return 0; return 0.6;
 }
+// Ladders. Up: stand in front, look up and walk into it. Down: walk backwards over the edge, facing the ladder.
+// True while this takes care of the bot. nav_climb is set while it hangs on the ladder, where nobody can shoot.
+climbs()
+{
+	if(self.nav_i < 1 || self.nav_i >= self.nav_path.size) { self.nav_climb = undefined; return false; }
+	edge = self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]; f = level.nav_f[edge]; if(!isDefined(f) || f < 8) { self.nav_climb = undefined; return false; }
+	l = level.nav_lad[edge]; t = level.nav_o[self.nav_path[self.nav_i]]; s = level.nav_o[self.nav_path[self.nav_i - 1]]; now = getTime(); up = (f == 8); z = self.origin[2];
+	if((up && z > t[2] - 10 && self isOnGround()) || (!up && z < t[2] + 24 && self isOnGround())) { self.nav_climb = undefined; return false; }
+	if(self.nav_climbi != self.nav_i) { self.nav_climbi = self.nav_i; self.nav_climbat = now; self.nav_climbz = z; self.nav_climbed = now; }
+	d = z - self.nav_climbz; if(d < 0) d = 0 - d; if(d > 12) { self.nav_climbz = z; self.nav_climbed = now; }
+	if(now - self.nav_climbed > 3000) // someone in the way, or not where we should be
+	{
+		if(getCvarInt("codbots_navlog") > 0) logPrint("NAV;ladder;" + self getEntityNumber() + ";" + edge + ";" + self.origin + "\n");
+		self.nav_block[edge] = now + 20000; self.nav_climb = undefined; self.nav_from = undefined; self press(0); self thread plan(); return true;
+	}
+	self.nav_marktime = now; self.nav_mark = self.origin; self.nav_seen = self.origin;
+	o = (self.origin[0], self.origin[1], 0); w = anglesToForward((0, l["y"], 0)); v = o - (l["o"][0], l["o"][1], 0); side = v[0] * w[1] - v[1] * w[0]; if(side < 0) side = 0 - side; to = l["o"]; pace = 1; pitch = -20;
+	if(up)
+	{
+		on = (z > s[2] + 14); if(on || distance(o, to) < 9) { to = o + maps\mp\_utility::vectorScale(w, 40); pitch = -60; } else if(distance(o, to) < 40) pace = 0.6;
+	}
+	else
+	{
+		on = (z < s[2] - 14); // first line up behind the ladder, then back over the edge
+		if(!on && !isDefined(self.nav_climb)) { b = l["o"] + maps\mp\_utility::vectorScale(w, 44); if(side > 7 || !isDefined(self.nav_lined) || self.nav_lined != self.nav_i) { to = b; pace = 0.6; if(distance(o, b) < 9 && abs2(wrap(l["y"] - self.angles[1])) < 25) self.nav_lined = self.nav_i; else self.nav_lined = undefined; } }
+		if(on || (isDefined(self.nav_lined) && self.nav_lined == self.nav_i)) { to = o - maps\mp\_utility::vectorScale(w, 40); pace = 0.8; }
+	}
+	self.nav_climb = undefined; if(on && !(self isOnGround())) self.nav_climb = true;
+	self look(l["y"], pitch, 22); a = vectorToAngles((to[0], to[1], 0) - o); rel = wrap(a[1] - self facing()); if(up && pitch == -60 && !on && (rel > 25 || rel < -25)) pace = 0; // face it first
+	self walk(0, rel, pace); return true;
+}
+abs2(v) { if(v < 0) return 0 - v; return v; }
 // Does the floor end this far ahead in the direction we are moving, other than where the route drops down?
 edgeAhead(dir, far, t, o)
 {
-	if(self.nav_i > 0 && self.nav_i + 1 < self.nav_path.size) { f = level.nav_f[self.nav_path[self.nav_i] + "_" + self.nav_path[self.nav_i + 1]]; if(isDefined(f) && f >= 4 && !(self turnsAfter(t, o))) return false; }
+	if(self.nav_i > 0 && self.nav_i + 1 < self.nav_path.size) { f = level.nav_f[self.nav_path[self.nav_i] + "_" + self.nav_path[self.nav_i + 1]]; if(isDefined(f) && f >= 4 && f < 8 && !(self turnsAfter(t, o))) return false; }
 	if(!(self isOnGround())) return false;
 	c = self.origin + maps\mp\_utility::vectorScale(dir, far); d = distance(o, (t[0], t[1], 0)); if(d > far) q = o + maps\mp\_utility::vectorScale((t[0], t[1], 0) - o, far / d); else q = self routeAhead(t, far);
 	if(distance((q[0], q[1], 0), (c[0], c[1], 0)) < 14) return false; // the route runs straight on, along a wall top for example

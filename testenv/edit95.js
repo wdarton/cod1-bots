@@ -1,0 +1,3 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'utf8');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s)}
+ed('tools/m3test.js',[["Promise.all(jobs.map(async([map,gt,part],i)=>{await new Promise(r=>setTimeout(r,i*700));const inst","require('./pool.js').pool(jobs,async([map,gt,part],i)=>{const inst"],["\n})).then(r=>console.log(r.join('\\n')));","\n}).then(r=>console.log(r.join('\\n')));"]]);
+let s=fs.readFileSync('tools/m4test.js','utf8');console.log(s.split('\n').slice(12).join('\n').slice(0,2600));

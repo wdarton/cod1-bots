@@ -2,6 +2,7 @@
 // The game's own trace only knows about bullets, so the green things come from the generated _codbots_foliage_<map>.gsc.
 init()
 {
+	level.fo_limit = 16; m = getCvar("mapname"); if(m == "mp_bocage" || m == "mp_neuville" || m == "mp_hurtgen") level.fo_limit = 8;
 	level.fo_far = fogEnds() * 0.8; // from pictures taken with a real client: a clear shape at 75% of the way to where fog hides everything, a trace at 87%
 	level.fo_c = []; level.fo_h = []; level.fo_d = []; level.fo_t = []; level.fo_k = []; level.fo_cell = []; level.fo_size = 384;
 	switch(getCvar("mapname"))
@@ -56,7 +57,8 @@ clear(a, b, who)
 // bush it is: the edge is thin, the middle is not. Hedges and the hearts of bushes count double.
 // The limit is from pictures taken with a real client (tests/bushview): people in plain view scored 14 or less, people
 // out of sight 33 or more, and in between there is a faint shape among the leaves. In doubt the bot does not see it.
-green(a, b) { return greenerThan(a, b, 16); }
+// On Bocage, Neuville and Hurtgen the leaves and twigs are drawn well beyond the shapes the map gives them, so half as much is enough there.
+green(a, b) { return greenerThan(a, b, level.fo_limit); }
 greenerThan(a, b, limit)
 {
 	if(isDefined(level.fo_off)) return false; // tests only

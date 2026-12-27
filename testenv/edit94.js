@@ -1,0 +1,4 @@
+const fs=require('fs');let f='tools/nav/build.js',s=fs.readFileSync(f,'utf8');const one=(a,b)=>{if(s.split(a).length!==2)throw Error(s.split(a).length-1+' '+a);s=s.replace(a,()=>b)};
+one("const MIN=+process.env.NAVMIN||90; // cells","const MIN=+process.env.NAVMIN||{mp_depot:340}[map]||90; // cells. Depot: without the loads on the railway wagons, from where bots keep falling");
+one("if([0,1,2,3,4,5,6,7].some(d=>","if(process.env.TIGHT==='2'&&[0,1,2,3,4,5,6,7].some(d=>");one("tight.add(w.n);let best=at0","if(process.env.TIGHT)tight.add(w.n);if(process.env.NONUDGE)return;let best=at0");fs.writeFileSync(f,s);
+f='tools/walktest.js';s=fs.readFileSync(f,'utf8');one("MOD:'mod,tests/walk'","MOD:(process.env.BASE||'mod')+',tests/walk'");one("String(40+i)","String(+(process.env.FIRST||40)+i)");fs.writeFileSync(f,s);

@@ -16,7 +16,7 @@
 - **Git:** `main` has the newest version. The 1.1 package was built from commit `4be5849`. The game, extracted game files, the compiler and test output are not in git, see `.gitignore`
 - Tests clean up after themselves: [closing the game after tests](docs/closing-tests.md), checked by `node tools/closetest.js`
 - Acceptance test: `bash tools/m1test.sh 3`
-- Route tests on all three maps: `node tools/m2test.js`, and a soak test: `node tools/walktest.js 60 10`
+- Route tests: `node tools/m2test.js [map...]` (Carentan, Brecourt and Pavlov if none is named), a soak test: `node tools/walktest.js 60 10 [map...]`, and every ladder up and down: `node tools/laddertest.js`
 - Combat scenarios: `node tools/m3test.js`. Full matches in both modes: `node tools/matchtest.js`. Bot against a real client: `node tools/compare.js`
 - Match controls: `node tools/m5test.js`, and with real game windows `node tools/m5client.js guest` or `host`
 - Bushes and the bots' view: `node tools/m3test.js bush`
@@ -27,4 +27,4 @@
 
 **Host controls:** type them in the console (`~`), or put them in a settings file and load it with `+exec`. All are explained in `mod/codbots_example.cfg`; `codbots_help 1` lists them. In short: `codbots_fill 8` keeps 8 players in the match, `codbots_add 2` and `codbots_remove Otto` change it by hand, `codbots_report 1` shows everything. Keep `scr_awe_bots 0`.
 
-Bots patrol Carentan, Brecourt and Pavlov (`codbots_patrol 0` turns that off). On other maps they hold their position. Results: [milestone 1](docs/milestone1-results.md), [milestone 2](docs/milestone2-results.md), [milestone 3](docs/milestone3-results.md), [milestone 4](docs/milestone4-results.md), [bushes](docs/bushes.md), [milestone 5](docs/milestone5-results.md), [release 1.0](docs/release-1.0.md), [smoother movement](docs/smooth-movement.md), [release 1.1](docs/release-1.1.md).
+Bots patrol on all 16 maps that came with the game (`codbots_patrol 0` turns that off). On custom maps they hold their position. Results: [milestone 1](docs/milestone1-results.md), [milestone 2](docs/milestone2-results.md), [milestone 3](docs/milestone3-results.md), [milestone 4](docs/milestone4-results.md), [bushes](docs/bushes.md), [milestone 5](docs/milestone5-results.md), [the other 13 maps](docs/milestone6-maps.md), [release 1.0](docs/release-1.0.md), [smoother movement](docs/smooth-movement.md), [release 1.1](docs/release-1.1.md).

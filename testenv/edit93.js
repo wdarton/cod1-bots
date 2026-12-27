@@ -1,0 +1,3 @@
+const fs=require('fs');const f='tools/nav/build.js';let s=fs.readFileSync(f,'utf8');const one=(a,b)=>{if(s.split(a).length!==2)throw Error(s.split(a).length-1+' '+a);s=s.replace(a,()=>b)};
+one("W.forEach((w,i)=>{if(keep.has(i))return;const n=N[w.n],x=n.x*CELL,y=n.y*CELL,rate","const thin=(x,y,z)=>{let f=-1e9;for(const i of S.column(x,y,'1_40'))if(i[1]<=z+8)f=Math.max(f,i[1]);return f};\n W.forEach((w,i)=>{if(keep.has(i))return;const n=N[w.n],x=n.x*CELL,y=n.y*CELL;if([0,1,2,3,4,5,6,7].some(d=>{const u=(d&1?.7071:1)*14;return thin(x+DX[d]*u,y+DY[d]*u,n.z)<n.z-24}))tight.add(w.n);const rate");
+fs.writeFileSync(f,s);

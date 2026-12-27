@@ -43,4 +43,4 @@ Two things found while testing:
 ## Known limits
 - Shapes are approximations. At the thin edge of a bush a bot can be a little better or worse than a person.
 - Tall grass on Carentan does not hide anyone.
-- Maps without generated data log `CODBOTS;sight;no foliage data`, and bots there still see through bushes. Milestone 6 has to run `node tools/nav/foliage.js <map>` for each new map and add it to the `switch` in `_codbots_sight.gsc`.
+- All 16 maps of the game have generated data now, see [the other 13 maps](milestone6-maps.md). Custom maps without it log `CODBOTS;sight;no foliage data`, and bots there still see through bushes.

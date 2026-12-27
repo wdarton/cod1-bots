@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# testenv/onecase.sh <inst> <map> <case> : one route case with a trace of every step
+cd "$(dirname "$0")/.."; export INST=$1 MOD=mod,tests/watch,tests/m2 LOGFILE=1; node tools/server.js start +set g_gametype tdm +set scr_awe_mortar 0 +set sv_maxclients 24 +set test_trace 1 +set test_case $3 +map $2 >/dev/null; r=$(node tools/server.js wait 'T;END|ERROR:' 95); node tools/server.js stop >/dev/null; echo "== $1 $2 $3 $r $(grep "T;PASS\|T;FAIL" testenv/$1/codbots/games_mp.log | cut -c8-60) | slips $(grep "NAV;slip" testenv/$1/codbots/games_mp.log | cut -d';' -f5,6 | tr '\n' ' ')"

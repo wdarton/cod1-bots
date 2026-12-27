@@ -1,6 +1,7 @@
 main()
 {
 	maps\mp\gametypes\_codbots_bushview2::setup();
+	if(getCvarInt("bv_auto") > 0) { maps\mp\gametypes\_codbots_bushedges::main(); logPrint("BV;END\n"); return; } // places found by tests/bushpick
 	switch(getCvar("mapname"))
 	{
 		case "mp_carentan":

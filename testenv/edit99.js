@@ -1,0 +1,1 @@
+const fs=require('fs');const f='tests/bushview/maps/MP/gametypes/_codbots_bushview2.gsc';let s=fs.readFileSync(f,'latin1');const a='";head " + d + ";" + s + "\\n"';if(s.split(a).length!==2)throw 1;s=s.replace(a,()=>'";head " + d + ";" + s + ";" + h getStance() + " at " + h.origin + " asked " + a + " view " + h.angles + "\\n"');fs.writeFileSync(f,s,'latin1');

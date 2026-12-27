@@ -1,0 +1,3 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_sight.gsc',[["green(a, b) { return greenerThan(a, b, 16); }","// On Bocage and Neuville the leaves are drawn well beyond the shapes the map gives them, so half as much is enough there.\ngreen(a, b) { return greenerThan(a, b, level.fo_limit); }"],
+["	level.fo_far = fogEnds() * 0.8;","	level.fo_limit = 16; if(getCvar(\"mapname\") == \"mp_bocage\" || getCvar(\"mapname\") == \"mp_neuville\") level.fo_limit = 8;\n	level.fo_far = fogEnds() * 0.8;"]]);

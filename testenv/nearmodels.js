@@ -1,0 +1,5 @@
+// node testenv/nearmodels.js <map> ax ay az bx by bz : what stands between two points: models, and brushes with what they stop
+const {load}=require('../tools/nav/bsp.js');const [m,...v]=process.argv.slice(2);const [ax,ay,az,bx,by,bz]=v.map(Number);const w=load('reference/bsp/'+m+'.bsp');const L=Math.hypot(bx-ax,by-ay);
+const dl=(x,y)=>{const t=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/L/L));return Math.hypot(ax+(bx-ax)*t-x,ay+(by-ay)*t-y)};
+for(const e of w.ents)if(e.model&&e.origin){const o=e.origin.split(' ').map(Number);if(dl(o[0],o[1])<60&&Math.abs(o[2]-az)<120)console.log('model',e.classname,e.model,o.join(),e.targetname||'')}
+for(const b of w.brushes){const c=[0,1].map(k=>(b.min[k]+b.max[k])/2);let hit=false;for(let i=0;i<=40;i++){const p=[ax+(bx-ax)*i/40,ay+(by-ay)*i/40,az+60+(bz-az-18)*i/40];if([0,1,2].every(k=>p[k]>b.min[k]-1&&p[k]<b.max[k]+1)&&b.planes.every(q=>q[0]*p[0]+q[1]*p[1]+q[2]*p[2]<=q[3]+1))hit=true}if(hit)console.log('brush',b.mat,b.contents.toString(16),b.min.map(Math.round).join(),b.max.map(Math.round).join())}

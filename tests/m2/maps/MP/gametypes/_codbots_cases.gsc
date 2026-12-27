@@ -69,15 +69,15 @@ main()
 			go("blocked_way_2", (-2648,-18352,56), 13, (-2240,-17312,40));
 			break;
 		case "mp_depot":
-			go("across_1", (352,-224,0), 531, undefined);
+			go("across_1", (352,-224,0), 517, undefined);
 			go("across_2", (-2752,2024,0), 0, undefined);
-			go("across_3", (-2752,2024,0), 513, undefined);
-			go("across_4", (-744,-800,-8), 531, undefined);
-			go("to_the_top", (-1224,960,64), 330, undefined);
-			go("from_the_top", (-1568,2144,276), 37, undefined);
-			go("to_the_bottom", (-2644,858,16), 637, undefined);
-			go("from_the_bottom", (-2832,-1808,-32), 559, undefined);
-			go("blocked_way_1", (352,-224,0), 531, (-736,16,-24));
+			go("across_3", (-2752,2024,0), 499, undefined);
+			go("across_4", (-744,-800,-8), 517, undefined);
+			go("to_the_top", (-1440,792,-8), 43, undefined);
+			go("from_the_top", (-1056,2176,215), 29, undefined);
+			go("to_the_bottom", (-2644,858,16), 619, undefined);
+			go("from_the_bottom", (-2832,-1808,-32), 543, undefined);
+			go("blocked_way_1", (352,-224,0), 517, (-736,16,-24));
 			go("blocked_way_2", (-2752,2024,0), 0, (-724,-124,-24));
 			break;
 		case "mp_harbor":

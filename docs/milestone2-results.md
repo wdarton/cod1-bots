@@ -44,7 +44,7 @@ Other runs:
 ## Known limits
 - Updated in 1.1: movement is smoother and snags are fewer, see [smoother movement](smooth-movement.md).
 - Bots still snag now and then and free themselves, usually within a few seconds. Pavlov's rubble is the worst.
-- No ladders, no prone. Crouch and jump links are used where a route needs them.
+- No prone. Ladders came with [the other maps](milestone6-maps.md). Crouch and jump links are used where a route needs them.
 - Bots stop to shoot. Moving while fighting, chasing and using cover under fire are milestone 3. Cover search exists but nothing triggers it in a match yet.
 - Updated in milestone 5: bots step aside for each other on stairs and in doorways, see [milestone 5](milestone5-results.md).
 - Updated in milestone 4: every spawn point is now connected, and bots no longer freeze after a failed route.
@@ -55,4 +55,6 @@ Other runs:
 2. Run `node tools/nav/build.js <map> [spacing]` and look at the picture in `docs/nav/`.
 3. Run `node tools/nav/foliage.js <map>` so bushes block the bots' view.
 4. Add the map to the `switch` in `_codbots_nav.gsc` and in `_codbots_sight.gsc`.
-5. Run `node tools/walktest.js 60 10 <map>`.
+5. Run `node tools/walktest.js 60 10 <map>`, and `node tools/laddertest.js <map>` if `build.js` says ladders are used.
+6. Run `node tools/nav/cases2.js <map>`, which picks route tests, then `node tools/m2test.js <map>` and `node tools/matchtest.js 1.2 5 <map>`.
+7. If the map has thick fog, add where it ends to `fogEnds()` in `_codbots_sight.gsc`, and the share of roles to `_codbots_roster.gsc` if the default does not suit it.

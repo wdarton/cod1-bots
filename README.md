@@ -16,7 +16,7 @@
 - **Git:** `main` has the newest version. The 1.1 package was built from commit `4be5849`. The game, extracted game files, the compiler and test output are not in git, see `.gitignore`
 - Tests clean up after themselves: [closing the game after tests](docs/closing-tests.md), checked by `node tools/closetest.js`
 - Acceptance test: `bash tools/m1test.sh 3`
-- Route tests: `node tools/m2test.js [map...]` (Carentan, Brecourt and Pavlov if none is named), a soak test: `node tools/walktest.js 60 10 [map...]`, and every ladder up and down: `node tools/laddertest.js`
+- Route tests: `node tools/m2test.js [map...]` (Carentan, Brecourt and Pavlov if none is named), a soak test: `node tools/walktest.js 60 10 [map...]`, every ladder up and down: `node tools/laddertest.js`, and every single link of the route data: `node tools/linktest.js` (about nine minutes)
 - Combat scenarios: `node tools/m3test.js`. Full matches in both modes: `node tools/matchtest.js`. Bot against a real client: `node tools/compare.js`
 - Match controls: `node tools/m5test.js`, and with real game windows `node tools/m5client.js guest` or `host`
 - Bushes and the bots' view: `node tools/m3test.js bush`

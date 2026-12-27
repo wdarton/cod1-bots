@@ -56,5 +56,7 @@ Other runs:
 3. Run `node tools/nav/foliage.js <map>` so bushes block the bots' view.
 4. Add the map to the `switch` in `_codbots_nav.gsc` and in `_codbots_sight.gsc`.
 5. Run `node tools/walktest.js 60 10 <map>`, and `node tools/laddertest.js <map>` if `build.js` says ladders are used.
-6. Run `node tools/nav/cases2.js <map>`, which picks route tests, then `node tools/m2test.js <map>` and `node tools/matchtest.js 1.2 5 <map>`.
-7. If the map has thick fog, add where it ends to `fogEnds()` in `_codbots_sight.gsc`, and the share of roles to `_codbots_roster.gsc` if the default does not suit it.
+6. Run `node tools/linktest.js <map>`, then `node tools/badlinks.js <map>` and `build.js` again: links that do not work in the game are left out.
+7. If the map has bushes, run `node tools/bushedges.js <map>` and `AUTO=1 node tools/bushview.js <map>` and compare the pictures in `testenv/views_<map>/` with the verdicts. Where bots see someone a person does not, halve `level.fo_limit` for that map in `_codbots_sight.gsc`.
+8. Run `node tools/nav/cases2.js <map>`, which picks route tests, then `node tools/m2test.js <map>` and `node tools/matchtest.js 1.2 5 <map>`.
+9. If the map has thick fog, add where it ends to `fogEnds()` in `_codbots_sight.gsc`, and the share of roles to `_codbots_roster.gsc` if the default does not suit it.

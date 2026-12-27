@@ -7,7 +7,7 @@
 init()
 {
 	level.nav_o = []; level.nav_r = []; level.nav_n = []; level.nav_to = []; level.nav_c = []; level.nav_f = [];
-	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_perch = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_ready = false; level.nav_busy = false;
+	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_perch = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_tile = []; level.nav_ready = false; level.nav_busy = false;
 	bit = 1; for(i = 0; i < 8; i++) { level.nav_bit[i] = bit; bit = bit * 2; }
 	switch(getCvar("mapname"))
 	{
@@ -56,7 +56,7 @@ flankTo(pos) { self.nav_wantflank = true; self orders(pos, undefined); } // set 
 orders(pos, w)
 {
 	self.nav_flank = undefined; if(isDefined(self.nav_wantflank)) self.nav_flank = true; self.nav_wantflank = undefined;
-	self.nav_goal = pos; self.nav_goalwp = w; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_yield = undefined; self.nav_rank = undefined; self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_crouch = false; self.nav_zone = []; self.nav_goals = undefined;
+	self.nav_goal = pos; self.nav_goalwp = w; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined; self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_crouch = false; self.nav_zone = []; self.nav_goals = undefined;
 	self thread plan();
 }
 // for the log
@@ -107,7 +107,7 @@ takeCover(threat, reach)
 	}
 	if(n == 0) return false;
 	self stopMoving();
-	self.nav_goal = undefined; self.nav_goalwp = undefined; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_yield = undefined; self.nav_rank = undefined;
+	self.nav_goal = undefined; self.nav_goalwp = undefined; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined;
 	self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_zone = [];
 	self.nav_flank = undefined; self.nav_goals = spots; self.nav_lowspot = lows;
 	self thread plan();
@@ -176,10 +176,11 @@ whereAmI()
 	for(i = 0; i < level.nav_spawn.size; i++)
 		if(distance((self.origin[0], self.origin[1], 0), (level.nav_spawn[i]["o"][0], level.nav_spawn[i]["o"][1], 0)) < 24 && level.nav_spawn[i]["o"][2] - self.origin[2] < 30 && self.origin[2] - level.nav_spawn[i]["o"][2] < 100)
 			if(!(isDefined(self.nav_badstart[level.nav_spawn[i]["w"]]) && self.nav_badstart[level.nav_spawn[i]["w"]] > now)) return level.nav_spawn[i]["w"];
-	x = floorTo(self.origin[0] + 8, 64); y = floorTo(self.origin[1] + 8, 64); z = floorTo(self.origin[2] + 14, 48);
+	x = floorTo(self.origin[0] + 8, 64); y = floorTo(self.origin[1] + 8, 64); z = floorTo(self.origin[2] + 14, 48); u = floorTo(self.origin[0] + 8, 32); v = floorTo(self.origin[1] + 8, 32);
 	for(i = 0; i < 3; i++)
 	{
 		h = z; if(i == 1) h = z - 1; if(i == 2) h = z + 1;
+		w = level.nav_tile[u + "_" + v + "_" + h]; if(isDefined(w) && !(isDefined(self.nav_badstart[w]) && self.nav_badstart[w] > now)) return w;
 		w = level.nav_cell[x + "_" + y + "_" + h];
 		if(isDefined(w) && !(isDefined(self.nav_badstart[w]) && self.nav_badstart[w] > now)) return w;
 	}
@@ -370,6 +371,7 @@ navStep()
 	ground = t[2]; run = distance((self.nav_prev[0], self.nav_prev[1], 0), (t[0], t[1], 0));
 	if(run > 1) { k = d / run; if(k > 1) k = 1; ground = t[2] + (self.nav_prev[2] - t[2]) * k; } // stairs: where we should be along the link
 	if(self.nav_i > 0 && self.nav_i < self.nav_path.size) { dip = level.nav_dip[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]]; if(isDefined(dip)) ground = ground - dip; }
+	if(self.nav_i >= self.nav_path.size && ground > self.nav_prev[2]) ground = self.nav_prev[2]; // the last bit, to a cover spot, can lead through a hollow the route data does not mention
 	if(t[2] < self.nav_prev[2] && ground > t[2] + 16) ground = t[2] + 16; // on the way down: got there early, no harm done
 	lost = 28; if(self.nav_i < self.nav_path.size && self.nav_i > 0 && isDefined(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]])) lost = 36;
 	if(self.origin[2] < ground - lost && self isOnGround() && getTime() > self.nav_replan)
@@ -379,8 +381,9 @@ navStep()
 			e = self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]; if(!isDefined(self.nav_slips[e])) self.nav_slips[e] = 0; self.nav_slips[e]++;
 			if(self.nav_slips[e] >= 2) { self.nav_block[e] = getTime() + 60000; self.nav_slips[e] = 0; }
 		}
-		self.nav_replan = getTime() + 1500; self.nav_from = undefined; self press(0);
+		self.nav_replan = getTime() + 1500; self.nav_from = undefined; self press(0); self.nav_falls++;
 		if(getCvarInt("codbots_navlog") > 0) logPrint("NAV;slip;" + self getEntityNumber() + ";" + self.nav_i + ";" + self.origin + ";" + t + "\n");
+		if(self.nav_falls >= 4) { self.nav_state = "failed"; return; } // not a place for us: go somewhere else
 		self thread plan(); return;
 	}
 	// remember where on the map data we are, for the next plan
@@ -521,8 +524,8 @@ climbs()
 	l = level.nav_lad[edge]; t = level.nav_o[self.nav_path[self.nav_i]]; s = level.nav_o[self.nav_path[self.nav_i - 1]]; now = getTime(); up = (f == 8); z = self.origin[2];
 	if((up && z > t[2] - 10 && self isOnGround()) || (!up && z < t[2] + 24 && self isOnGround())) { self.nav_climb = undefined; return false; }
 	if(self.nav_climbi != self.nav_i) { self.nav_climbi = self.nav_i; self.nav_climbat = now; self.nav_climbz = z; self.nav_climbed = now; }
-	d = z - self.nav_climbz; if(d < 0) d = 0 - d; if(d > 12) { self.nav_climbz = z; self.nav_climbed = now; }
-	if(now - self.nav_climbed > 3000) // someone in the way, or not where we should be
+	d = z - self.nav_climbz; if(!up) d = 0 - d; if(d > 12) { self.nav_climbz = z; self.nav_climbed = now; } else if(d < -60) self.nav_climbz = z; // fell off: from there again
+	if(now - self.nav_climbed > 3000 || now - self.nav_climbat > 12000) // someone in the way, or not where we should be
 	{
 		if(getCvarInt("codbots_navlog") > 0) logPrint("NAV;ladder;" + self getEntityNumber() + ";" + edge + ";" + self.origin + "\n");
 		self.nav_block[edge] = now + 20000; self.nav_climb = undefined; self.nav_from = undefined; self press(0); self thread plan(); return true;
@@ -531,7 +534,8 @@ climbs()
 	o = (self.origin[0], self.origin[1], 0); w = anglesToForward((0, l["y"], 0)); v = o - (l["o"][0], l["o"][1], 0); side = v[0] * w[1] - v[1] * w[0]; if(side < 0) side = 0 - side; to = l["o"]; pace = 1; pitch = -20;
 	if(up)
 	{
-		on = (z > s[2] + 14 && side < 14 && !(self isOnGround())); if(on || distance(o, to) < 9) { to = o + maps\mp\_utility::vectorScale(w, 40); pitch = -60; } else if(distance(o, to) < 40) pace = 0.6;
+		on = (z > s[2] + 14 && side < 14 && !(self isOnGround())); if(on || distance(o, to) < 9) { reach = 40; if(on) reach = 18; to = to + maps\mp\_utility::vectorScale(w, vectorDot(v, w) + reach); pitch = -60; } // keep to its middle: the way out at the top can be narrow
+		 else if(distance(o, to) < 40) pace = 0.6;
 	}
 	else
 	{

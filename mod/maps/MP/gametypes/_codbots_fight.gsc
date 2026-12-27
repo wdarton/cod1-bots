@@ -90,7 +90,7 @@ perceive()
 	for(i = 0; i < players.size; i++)
 	{
 		p = players[i]; if(p == self || p.sessionstate != "playing" || !(self isFoe(p))) continue;
-		d = distance(self.origin, p.origin); if(d > self.k["sight"]) continue;
+		d = distance(self.origin, p.origin); if(d > self.k["sight"] || d > level.fo_far) continue; // fog
 		a = vectorToAngles(p.origin - self.origin); off = abs(wrap(a[1] - view));
 		same = (isDefined(self.f_target) && self.f_target == p && now - self.f_lasttime < 1500);
 		h = undefined;

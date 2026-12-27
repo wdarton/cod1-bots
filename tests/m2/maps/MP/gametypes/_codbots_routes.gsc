@@ -41,6 +41,7 @@ runCase(c)
 		wait 0.1; s = distance(b.origin, last); last = b.origin; walked = walked + s; if(s > big) big = s;
 		if(b.origin[2] < lo) lo = b.origin[2]; if(b.origin[2] > hi) hi = b.origin[2];
 		if(s < 1) still++; else still = 0; if(still > worst) worst = still;
+		if(getCvarInt("test_trace") > 0) logPrint("TR;" + i + ";" + b.origin + ";" + (int)b.angles[1] + ";" + getCvar("codbots_in" + b getEntityNumber()) + b maps\mp\gametypes\_codbots_nav::whereTo() + "\n");
 		if(i % 5 == 0) { tr = bulletTrace(b.origin + (0,0,60), b.origin + (0,0,260), false, undefined); if(tr["fraction"] < 1) roofed++; }
 	}
 	// If someone already stands there, next to them will do.

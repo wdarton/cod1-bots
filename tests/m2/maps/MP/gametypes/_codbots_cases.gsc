@@ -33,24 +33,26 @@ main()
 			go("blocked_by_idle", (-9808,10256,568), 548, (-9950,10079,568));
 			break;
 		case "mp_bocage":
-			go("across_1", (-3759,4366,136), 238, undefined);
-			go("across_2", (-1454,2174,53), 439, undefined);
-			go("across_3", (714,2529,52), 26, undefined);
-			go("across_4", (2971,4556,53), 460, undefined);
-			go("to_the_top", (-1459,2256,55), 11, undefined);
+			go("across_1", (-2122,4752,83), 460, undefined);
+			go("across_2", (714,2529,52), 526, undefined);
+			go("across_3", (905,3249,40), 526, undefined);
+			go("across_4", (-3759,4366,136), 238, undefined);
+			go("to_the_top", (-1527,2265,57), 11, undefined);
 			go("from_the_top", (48,3488,281), 238, undefined);
 			go("to_the_bottom", (2971,4556,53), 68, undefined);
 			go("from_the_bottom", (2576,3424,-80), 26, undefined);
+			go("blocked_way_1", (-2122,4752,83), 460, (-480,4096,36));
+			go("blocked_way_2", (714,2529,52), 526, (-480,4096,36));
 			break;
 		case "mp_chateau":
 			go("across_1", (1717,-389,163), 74, undefined);
 			go("across_2", (-1229,2001,155), 261, undefined);
 			go("across_3", (-536,2548,157), 261, undefined);
 			go("across_4", (-1229,2001,155), 2, undefined);
-			go("to_the_top", (765,547,165), 1, undefined);
-			go("from_the_top", (32,-224,294), 27, undefined);
+			go("to_the_top", (990,82,308), 1, undefined);
+			go("from_the_top", (32,-224,294), 576, undefined);
 			go("to_the_bottom", (952,1657,307), 468, undefined);
-			go("from_the_bottom", (-144,1232,110), 47, undefined);
+			go("from_the_bottom", (-144,1232,110), 573, undefined);
 			go("blocked_way_1", (1717,-389,163), 74, (608,112,168));
 			go("blocked_way_2", (-1229,2001,155), 261, (-208,1216,113));
 			break;
@@ -63,7 +65,7 @@ main()
 			go("from_the_top", (-1616,-17200,184), 383, undefined);
 			go("to_the_bottom", (2824,-15592,-32), 424, undefined);
 			go("from_the_bottom", (1472,-14976,-86), 2, undefined);
-			go("blocked_way_1", (152,-15304,32), 55, (-1504,-17088,40));
+			go("blocked_way_1", (152,-15304,32), 55, (-1496,-17088,40));
 			go("blocked_way_2", (-2648,-18352,56), 13, (-2240,-17312,40));
 			break;
 		case "mp_depot":
@@ -76,27 +78,27 @@ main()
 			go("to_the_bottom", (-2644,858,16), 637, undefined);
 			go("from_the_bottom", (-2832,-1808,-32), 559, undefined);
 			go("blocked_way_1", (352,-224,0), 531, (-736,16,-24));
-			go("blocked_way_2", (-2752,2024,0), 0, (-720,-128,-24));
+			go("blocked_way_2", (-2752,2024,0), 0, (-724,-124,-24));
 			break;
 		case "mp_harbor":
 			go("across_1", (-8816,-8510,220), 113, undefined);
 			go("across_2", (-10108,-8106,12), 82, undefined);
 			go("to_the_top", (-10108,-8106,12), 2, undefined);
 			go("from_the_top", (-9664,-7984,224), 113, undefined);
-			go("to_the_bottom", (-10108,-8106,12), 260, undefined);
-			go("from_the_bottom", (-9040,-6368,0), 113, undefined);
+			go("to_the_bottom", (-9884,-8214,204), 269, undefined);
+			go("from_the_bottom", (-8800,-8336,0), 14, undefined);
 			break;
 		case "mp_hurtgen":
-			go("across_1", (4576,-2032,72), 890, undefined);
-			go("across_2", (1600,-4040,-200), 431, undefined);
-			go("across_3", (3288,1016,-176), 1024, undefined);
-			go("across_4", (2000,-2216,-240), 1036, undefined);
-			go("to_the_top", (2000,-2216,-240), 585, undefined);
-			go("from_the_top", (4304,-2736,324), 1024, undefined);
-			go("to_the_bottom", (2000,-2216,-240), 989, undefined);
-			go("from_the_bottom", (1024,-2528,-393), 1024, undefined);
-			go("blocked_way_1", (4576,-2032,72), 890, (3584,-2352,127));
-			go("blocked_way_2", (1600,-4040,-200), 431, (1696,-3024,-133));
+			go("across_1", (112,2848,-32), 994, undefined);
+			go("across_2", (3480,768,-176), 1068, undefined);
+			go("across_3", (1600,-4040,-200), 1094, undefined);
+			go("across_4", (-2296,-3440,32), 890, undefined);
+			go("to_the_top", (2208,-2080,-248), 1150, undefined);
+			go("from_the_top", (4864,-3392,350), 1072, undefined);
+			go("to_the_bottom", (2000,-2216,-240), 1319, undefined);
+			go("from_the_bottom", (528,-3984,-407), 1024, undefined);
+			go("blocked_way_1", (112,2848,-32), 994, (528,2368,-143));
+			go("blocked_way_2", (3480,768,-176), 1068, (2800,1472,-151));
 			break;
 		case "mp_neuville":
 			go("across_1", (-15248,1560,-24), 210, undefined);
@@ -117,8 +119,8 @@ main()
 			go("across_4", (-730,-1488,31), 62, undefined);
 			go("to_the_top", (-1517,-128,32), 482, undefined);
 			go("from_the_top", (-528,736,279), 12, undefined);
-			go("to_the_bottom", (553,1572,32), 475, undefined);
-			go("from_the_bottom", (1536,3520,0), 25, undefined);
+			go("to_the_bottom", (-949,2270,32), 521, undefined);
+			go("from_the_bottom", (-240,1520,-16), 142, undefined);
 			go("blocked_way_1", (-704,2432,32), 68, (-960,176,0));
 			go("blocked_way_2", (-730,-1488,31), 62, (-960,176,0));
 			break;
@@ -127,24 +129,24 @@ main()
 			go("across_2", (-1550,-1325,40), 100, undefined);
 			go("across_3", (-2640,2456,-48), 123, undefined);
 			go("across_4", (-1550,-1325,40), 50, undefined);
-			go("to_the_top", (-1550,-1325,40), 2, undefined);
-			go("from_the_top", (-2656,144,403), 123, undefined);
-			go("to_the_bottom", (-904,3328,-48), 145, undefined);
-			go("from_the_bottom", (-1776,2640,-69), 0, undefined);
+			go("to_the_top", (-2640,2456,-48), 2, undefined);
+			go("from_the_top", (-2656,144,403), 50, undefined);
+			go("to_the_bottom", (-704,1976,24), 145, undefined);
+			go("from_the_bottom", (-1776,2640,-69), 22, undefined);
 			go("blocked_way_1", (216,2464,24), 123, (208,1712,7));
 			go("blocked_way_2", (-1550,-1325,40), 100, (96,-16,0));
 			break;
 		case "mp_rocket":
-			go("across_1", (8656,1144,312), 675, undefined);
-			go("across_2", (11112,4224,248), 20, undefined);
-			go("across_3", (7912,4672,536), 147, undefined);
-			go("across_4", (11022,6893,337), 12, undefined);
+			go("across_1", (8408,2808,368), 796, undefined);
+			go("across_2", (10730,6016,176), 688, undefined);
+			go("across_3", (8656,1144,312), 675, undefined);
+			go("across_4", (11112,4224,248), 20, undefined);
 			go("to_the_top", (7912,4672,536), 15, undefined);
 			go("from_the_top", (7696,2352,765), 12, undefined);
 			go("to_the_bottom", (9224,5944,344), 299, undefined);
 			go("from_the_bottom", (10672,5872,82), 128, undefined);
-			go("blocked_way_1", (8656,1144,312), 675, (11056,4592,354));
-			go("blocked_way_2", (11112,4224,248), 20, (11056,4592,354));
+			go("blocked_way_1", (8408,2808,368), 796, (9792,6048,160));
+			go("blocked_way_2", (10730,6016,176), 688, (9792,6048,160));
 			break;
 		case "mp_ship":
 			go("across_1", (5408,424,72), 78, undefined);
@@ -153,8 +155,8 @@ main()
 			go("across_4", (3248,384,-48), 349, undefined);
 			go("to_the_top", (3304,-152,496), 1, undefined);
 			go("from_the_top", (3520,192,480), 476, undefined);
-			go("to_the_bottom", (2512,-24,64), 561, undefined);
-			go("from_the_bottom", (3232,-608,-64), 78, undefined);
+			go("to_the_bottom", (3528,56,72), 638, undefined);
+			go("from_the_bottom", (5840,-608,-64), 373, undefined);
 			go("blocked_way_1", (5408,424,72), 78, (2688,576,-64));
 			go("blocked_way_2", (5384,-304,72), 517, (2688,-448,-64));
 			break;
@@ -163,10 +165,10 @@ main()
 			go("across_2", (1808,-1792,-288), 431, undefined);
 			go("across_3", (4720,-704,80), 402, undefined);
 			go("across_4", (1808,-1792,-288), 17, undefined);
-			go("to_the_top", (1808,-1792,-288), 3, undefined);
-			go("from_the_top", (2784,-1200,224), 402, undefined);
-			go("to_the_bottom", (3464,-1328,248), 403, undefined);
-			go("from_the_bottom", (1856,-1728,-288), 284, undefined);
+			go("to_the_top", (2120,-1792,-288), 3, undefined);
+			go("from_the_top", (2784,-1200,224), 302, undefined);
+			go("to_the_bottom", (2784,-584,-168), 403, undefined);
+			go("from_the_bottom", (1856,-1728,-288), 446, undefined);
 			go("blocked_way_1", (4584,348,80), 402, (2400,-928,-240));
 			go("blocked_way_2", (4720,-704,80), 402, (2400,-928,-240));
 			break;
@@ -177,8 +179,8 @@ main()
 			go("across_4", (-3260,-2007,204), 219, undefined);
 			go("to_the_top", (-2332,203,244), 7, undefined);
 			go("from_the_top", (-1632,-944,376), 209, undefined);
-			go("to_the_bottom", (-1708,-1973,196), 178, undefined);
-			go("from_the_bottom", (-96,-624,-9), 130, undefined);
+			go("to_the_bottom", (-1268,-2061,228), 178, undefined);
+			go("from_the_bottom", (-96,-624,-9), 731, undefined);
 			go("blocked_way_1", (1036,-69,60), 61, (-384,-1056,26));
 			go("blocked_way_2", (-2532,-2213,204), 115, (-384,-1056,26));
 			break;

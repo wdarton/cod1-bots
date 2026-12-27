@@ -1,0 +1,5 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('tools/nav/grid.js',[["  // up, across (checked halfway",`  // A ledge with a wall on one side and a fall on the other, and only a hand's breadth between them: bots fall off it every other time.
+  const ledges=new Map(),ledge=(cx,cy,z)=>{const id=cx+','+cy+','+Math.round(z);let r=ledges.get(id);if(r!==undefined)return r;r=false;for(const[a,b]of[[5,0],[-5,0],[0,5],[0,-5]]){const x=cx*CELL,y=cy*CELL;let f=-1e9;for(const i of S.column(x+a,y+b,KI))if(i[1]<=z+STEP)f=Math.max(f,i[1]);
+    if(f<z-24&&S.column(x-a,y-b,KS).some(i=>i[0]<z+60&&i[1]>z+STEP+0.1)){r=true;break}}ledges.set(id,r);return r};
+  // up, across (checked halfway`],["||!firm(n.x+DX[d],n.y+DY[d],e.fl))return null;","||!firm(n.x+DX[d],n.y+DY[d],e.fl)||ledge(n.x+DX[d],n.y+DY[d],e.fl))return null;"]]);

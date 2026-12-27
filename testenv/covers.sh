@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# testenv/covers.sh <first instance> <map>... : 18 bots take cover on each map, all maps at once (7 at most)
+cd "$(dirname "$0")/.."; i=$1; shift; k=0; for m in "$@"; do (export INST=$((i+k)) MOD=mod,tests/watch,tests/m2; sleep $k; node tools/server.js start +set g_gametype tdm +set scr_awe_mortar 0 +set sv_maxclients 24 +set test_case covers +map $m >/dev/null; r=$(node tools/server.js wait 'T;END|ERROR:' 85); node tools/server.js stop >/dev/null; f=testenv/$INST/codbots; echo "$m $r pass $(grep -c 'T;PASS' $f/games_mp.log) fail $(grep -c 'T;FAIL' $f/games_mp.log) $(grep 'T;FAIL\|T;INFO' $f/games_mp.log | cut -c8-230)") & k=$((k+1)); done; wait

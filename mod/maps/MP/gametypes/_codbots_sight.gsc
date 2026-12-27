@@ -2,6 +2,7 @@
 // The game's own trace only knows about bullets, so the green things come from the generated _codbots_foliage_<map>.gsc.
 init()
 {
+	level.fo_far = fogEnds() * 0.8; // from pictures taken with a real client: a clear shape at 75% of the way to where fog hides everything, a trace at 87%
 	level.fo_c = []; level.fo_h = []; level.fo_d = []; level.fo_t = []; level.fo_k = []; level.fo_cell = []; level.fo_size = 384;
 	switch(getCvar("mapname"))
 	{
@@ -24,6 +25,14 @@ init()
 		default: logPrint("CODBOTS;sight;no foliage data for " + getCvar("mapname") + ", bots there can see through bushes\n"); return;
 	}
 	logPrint("CODBOTS;sight;" + level.fo_c.size + " bushes and hedges block the view\n");
+}
+// Where fog hides everything, from the maps' own scripts, or from AWE's settings if those put in their own.
+fogEnds()
+{
+	if(getCvarInt("scr_awe_cfog") > 0) { d = getCvarInt("scr_awe_cfog_distance"); e = getCvarInt("scr_awe_cfog_distance2"); if(e > 0 && e < d) d = e; if(d > 0) return d; }
+	if(getCvarInt("scr_awe_efog") > 0) { d = getCvarFloat("scr_awe_efog_density"); e = getCvarFloat("scr_awe_efog_density2"); if(e > d) d = e; if(d > 0) return 2 / d; } // 80% gone at 1.6 / density
+	m = getCvar("mapname"); if(m == "mp_rocket") return 4500; if(m == "mp_hurtgen") return 5000; if(m == "mp_pavlov") return 6000; if(m == "mp_harbor") return 6500; if(m == "mp_depot" || m == "mp_ship") return 7500;
+	return 8000; // or more: farther than any bot looks
 }
 // centre, half size, (cos, sin, lean), shape 1 rounded / 2 box / 3 fir, dense 1 / loose leaves 0
 addFoliage(c, h, d, t, k)
@@ -83,6 +92,7 @@ inside(n, a, d)
 		q = dx * dx + dy * dy; if(q > 0.000001) { m = px * dx + py * dy; w = m * m - q * (px * px + py * py - 1); if(w <= 0) return 0; w = root(w); u = (0 - m - w) / q; v = (w - m) / q; if(u > lo) lo = u; if(v < hi) hi = v; } else if(px * px + py * py > 1) return 0;
 		if(hi <= lo) return 0; w = 0;
 		for(i = 0; i < 6; i++) { k = lo + (hi - lo) * (i + 0.5) / 6; x = px + dx * k; y = py + dy * k; z = pz + dz * k; m = (1 + r[2]) * 0.5 - (1 - r[2]) * 0.5 * z; q = x * x + y * y; if(m > 0 && q < m * m) w = w + 1 - q / (m * m); }
+		if(lo <= 0) w = w * 2; // looking out from between the branches: they fill the view
 		return (hi - lo) * w / 6;
 	}
 	if(level.fo_t[n] == 1)

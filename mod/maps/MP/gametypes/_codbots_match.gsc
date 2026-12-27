@@ -394,7 +394,7 @@ population(now)
 	level.cb_want = want;
 	if(want > 0 && now - level.cb_start > 9000) // what this version does not cover, said plainly
 	{
-		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. Carentan, Brecourt and Pavlov are supported");
+		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. The 16 maps that came with the game are supported");
 		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm) and Team Deathmatch (tdm) are supported");
 	}
 	if(getCvarInt("codbots_native") > 0 && getCvarInt("codbots_native") < 3) problem("bots cannot walk: the CodBots game DLL is older than these scripts");

@@ -1,0 +1,4 @@
+// How far one sees from the places bots walk: median and 80th percentile of 16 directions, walls only
+const {build}=require('../tools/nav/grid.js');const m=process.argv[2];const log=console.log;console.log=()=>{};const g=build(m);console.log=log;const j=JSON.parse(require('fs').readFileSync('testenv/'+m+'.json')),V=g.V,K=g.KP,D=[];const st=Math.max(1,Math.floor(j.W.length/160));
+for(let i=0;i<j.W.length;i+=st){const p=j.W[i].p;for(let a=0;a<16;a++){const c=Math.cos(a*Math.PI/8),s=Math.sin(a*Math.PI/8);let r=0;for(;r<4000;r+=24){const x=p[0]+c*r,y=p[1]+s*r;if(V.column(x,y,K).some(q=>p[2]+56>q[0]&&p[2]+56<q[1]))break}D.push(r)}}
+D.sort((a,b)=>a-b);log(m.padEnd(14),'median',D[D.length>>1],' 80th',D[Math.floor(D.length*.8)],' over 1500:',Math.round(100*D.filter(x=>x>1500).length/D.length)+'%');

@@ -7,7 +7,7 @@
 init()
 {
 	level.nav_o = []; level.nav_r = []; level.nav_n = []; level.nav_to = []; level.nav_c = []; level.nav_f = [];
-	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_ready = false; level.nav_busy = false;
+	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_perch = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_ready = false; level.nav_busy = false;
 	bit = 1; for(i = 0; i < 8; i++) { level.nav_bit[i] = bit; bit = bit * 2; }
 	switch(getCvar("mapname"))
 	{
@@ -41,6 +41,7 @@ addLink(a, b, c, f)
 }
 addCover(o, full, low, w) { i = level.nav_cover.size; level.nav_cover[i]["o"] = o; level.nav_cover[i]["full"] = full; level.nav_cover[i]["low"] = low; level.nav_cover[i]["w"] = w; }
 addSpawn(o, w) { i = level.nav_spawn.size; level.nav_spawn[i]["o"] = o; level.nav_spawn[i]["w"] = w; }
+addPerch(o) { level.nav_perch[level.nav_perch.size] = o; }
 addDip(a, b, z) { level.nav_dip[a + "_" + b] = z; }
 addNarrow(a, b) { level.nav_slim[a + "_" + b] = true; }
 // Ladder between waypoints a (foot) and b (top): where to stand in front of it, and which way to face.

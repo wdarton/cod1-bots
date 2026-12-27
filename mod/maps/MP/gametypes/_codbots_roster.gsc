@@ -22,6 +22,11 @@ init()
 	level.cb_auto["mp_carentan"] = "rifleman 45 assault 40 support 5 sniper 10";
 	level.cb_auto["mp_brecourt"] = "rifleman 50 assault 20 support 10 sniper 20";
 	level.cb_auto["mp_pavlov"] = "rifleman 40 assault 45 support 5 sniper 10";
+	// the others by how far one can see on them: halls and ruins, towns, open country (Neuville, POW Camp and Railyard use the default)
+	level.cb_auto["mp_harbor"] = level.cb_auto["mp_pavlov"]; level.cb_auto["mp_stalingrad"] = level.cb_auto["mp_pavlov"];
+	level.cb_auto["mp_chateau"] = level.cb_auto["mp_carentan"]; level.cb_auto["mp_dawnville"] = level.cb_auto["mp_carentan"]; level.cb_auto["mp_depot"] = level.cb_auto["mp_carentan"]; level.cb_auto["mp_tigertown"] = level.cb_auto["mp_carentan"];
+	level.cb_auto["mp_rocket"] = "rifleman 50 assault 25 support 10 sniper 15"; level.cb_auto["mp_ship"] = level.cb_auto["mp_rocket"];
+	level.cb_auto["mp_bocage"] = level.cb_auto["mp_brecourt"]; level.cb_auto["mp_hurtgen"] = level.cb_auto["mp_brecourt"];
 	level.cb_auto["dm"] = "rifleman 45 assault 45 support 5 sniper 5"; // everyone for themselves: fewer who sit and wait
 	level.cb_names["german"] = maps\mp\gametypes\_codbots_skill::split("Otto Karl Fritz Hans Emil Kurt Heinz Werner Ernst Rolf Dieter Klaus Anton Bruno Gerd Willi", " ");
 	level.cb_names["american"] = maps\mp\gametypes\_codbots_skill::split("Jack Bill Sam Joe Tom Walt Frank Eddie Ray Hank Earl Gus Leo Mike Pete Roy", " ");

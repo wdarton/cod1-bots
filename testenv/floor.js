@@ -1,0 +1,3 @@
+// node testenv/floor.js <map> x0 x1 y0 y1 z [dz] : heights of the grid near z
+const {build}=require('../tools/nav/grid.js');const [m,x0,x1,y0,y1,z,dz=30]=process.argv.slice(2).map((v,i)=>i?+v:v);const log=console.log;const g=build(m);const C=g.CELL;
+log('cell',C);for(let y=Math.round(y1/C);y>=Math.round(y0/C);y--){let r=String(y*C).padStart(6)+' ';for(let x=Math.round(x0/C);x<=Math.round(x1/C);x++){const n=(g.at.get(x+','+y)||[]).filter(n=>Math.abs(g.N[n].z-z)<=dz).sort((a,b)=>g.N[b].z-g.N[a].z)[0];r+=(n===undefined?'.':Math.round(g.N[n].z)+(g.N[n].main?'':'-')).padStart(5)}log(r)}log('       '+Array.from({length:Math.round(x1/C)-Math.round(x0/C)+1},(_,i)=>String((Math.round(x0/C)+i)*C).padStart(5)).join(''));

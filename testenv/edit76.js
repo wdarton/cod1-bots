@@ -1,0 +1,2 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+console.log(fs.readFileSync('release/src/Play with bots.cmd','latin1').includes('\r\n'),fs.readFileSync('release/src/server_example.cfg','latin1').includes('\r\n'),fs.readFileSync('release/src/README.txt','latin1').includes('\r\n'),fs.readFileSync('tools/validate.js','latin1').includes('\r\n'));

@@ -1,0 +1,1 @@
+const fs=require('fs');let f='tools/nav/grid.js',s=fs.readFileSync(f,'latin1');const a="if(!n.crouch)z=step(n,d,STEP,KS);if(z===null){",b="if(!n.crouch)z=step(n,d,STEP,KS)??step(n,d,0.2,KS)/* going down under a low ceiling: no room to lift the feet, and no need */;if(z===null){";if(s.split(a).length!==2)throw 1;fs.writeFileSync(f,s.replace(a,()=>b),'latin1');

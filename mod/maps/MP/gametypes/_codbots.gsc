@@ -204,7 +204,7 @@ think()
 			self.codbot_life = self.deaths; self.cb_spawned = getTime();
 			self.cb_ver = 0;
 			if(self.nav_state != "idle") self maps\mp\gametypes\_codbots_nav::stopMoving();
-			self maps\mp\gametypes\_codbots_fight::reset();
+			self maps\mp\gametypes\_codbots_fight::reset(); self findPerch();
 		}
 
 		if(self.cb_ver != level.cb_version && isDefined(self.cb_role)) // new life, new role, or the host changed something
@@ -251,10 +251,29 @@ watchdog()
 	self.codbot_pause = undefined; self.codbot_paused = undefined; self.codbot_yaw = undefined;
 }
 
+// Some spawn points, such as the crow's nests on Ship, have no way down that a person would survive either.
+// A bot that starts there keeps watch from it, and gives the place up when there has been nobody to shoot at for a while.
+findPerch()
+{
+	if(isDefined(self.cb_perch)) { self.cb_perch = undefined; self.codbot_hold = undefined; }
+	if(!level.nav_ready || isDefined(self.codbot_hold) || getCvarInt("codbots_patrol") < 1) return;
+	for(i = 0; i < level.nav_perch.size; i++) if(distance(self.origin, level.nav_perch[i]) < 40) { self.cb_perch = level.nav_perch[i]; self.cb_perchtime = getTime(); self.codbot_hold = true; return; }
+}
+perch()
+{
+	now = getTime();
+	if(self.f_visible) self.cb_perchtime = now;
+	if(distance(self.origin, self.cb_perch) > 120) { self.cb_perch = undefined; self.codbot_hold = undefined; return; } // no longer up there
+	if(now - self.cb_perchtime > 45000) { botLog("perch;" + self.name + ";" + self.origin); self suicide(); return; }
+	if(!isDefined(self.codbot_yaw) || now % 3000 < 50) self.codbot_yaw = self bestView();
+	self maps\mp\gametypes\_codbots_nav::look(self.codbot_yaw, 15, 6);
+}
+
 // Patrol: pause and look about, then head for another point of interest, busy crossings more often than quiet corners.
 // Snipers stay longer, low down, and pick places with a long view.
 choosePlace()
 {
+	if(isDefined(self.cb_perch)) { self perch(); return; }
 	if(!level.nav_ready || getCvarInt("codbots_patrol") < 1 || isDefined(self.codbot_hold))
 		return;
 	sniper = (self.cb_role == "sniper"); now = getTime();

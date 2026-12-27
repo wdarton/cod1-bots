@@ -1,0 +1,2 @@
+const fs=require('fs');function ed(f,L){let s=fs.readFileSync(f,'latin1');for(let[a,b]of L){if(s.split(a).length!==2)throw Error(f+' found '+(s.split(a).length-1)+': '+a.slice(0,80));s=s.replace(a,()=>b)}fs.writeFileSync(f,s,'latin1')}
+ed('tools/matchtest.js',[["Promise.all(jobs.map(async([map,gt],i)=>{await new Promise(r=>setTimeout(r,i*900));const inst","require('./pool.js').pool(jobs,async([map,gt],i)=>{const inst"],["\n})).then(r=>console.log(r.join('\\n')));","\n},+process.env.JOBS||6).then(r=>console.log(r.join('\\n')));"]]);

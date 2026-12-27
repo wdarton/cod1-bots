@@ -1,0 +1,2 @@
+// node testenv/nbs.js <map> x y z : steps possible from the grid nodes at that place
+const {build}=require('../tools/nav/grid.js');const [m,x,y,z]=process.argv.slice(2).map((v,i)=>i?+v:v);const g=build(m),C=g.CELL;for(const[X,Y]of [[x,y],[x-C,y],[x+C,y],[x,y-C],[x,y+C],[x-C,y-C],[x+C,y+C],[x+C,y-C],[x-C,y+C]])for(const n of g.at.get(X/C+','+Y/C)||[]){const N=g.N[n];if(Math.abs(N.z-z)<40)console.log(X,Y,N.z.toFixed(1),N.main,N.nb.map((k,d)=>k<0?'-':[g.DX[d],g.DY[d],g.N[k].z.toFixed(0)].join('/')).join(' '),N.crouch?'crouch':'')}

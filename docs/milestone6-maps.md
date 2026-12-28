@@ -1,6 +1,7 @@
 # The other 13 maps
 
 First step of milestone 6: Deathmatch and Team Deathmatch on all 16 maps that came with the game. Tested 2026-12-27 on dedicated servers (loopback).
+Updated 2026-12-28 for [Headquarters](headquarters.md): new route data for Ship and Rocket, and more ways out on Depot. The figures below the table "Test results" are from before that, except where a date is given.
 New: Bocage, Chateau, Dawnville, Depot, Harbor, Hurtgen, Neuville, POW Camp, Railyard, Rocket, Ship, Stalingrad, Tigertown.
 
 ## What was added
@@ -42,14 +43,14 @@ Checked with a real client at places where the bots' rule only just says "visibl
 ## Worth knowing
 - **Round feet.** The generator took the player for a box. In the game a player slips off an edge once the middle is about 10 units beyond it, and slides down ground steeper than about 45 degrees even when one corner would still find a hold. Since the generator knows this, bots no longer fall into the stairwell on Stalingrad or run against boulders on Hurtgen.
 - **Starting points.** A bot begins its route at the closest waypoint, which could be behind a fence. The map data now says where that is so, and nooks have waypoints of their own.
-- **Places without a way out.** Eight spawn points on Ship (crow's nests and railed-in platforms), four on Depot and one on Neuville have no route down. A bot that starts there keeps watch, and gives the place up after 45 seconds without seeing anyone. That costs it a point, like any suicide.
+- **Places without a way out.** Seven spawn points on Ship (crow's nests and railed-in platforms), one on Depot and one on Neuville have no route down (2026-12-28; before that eight, four and one). A bot that starts there keeps watch, and gives the place up after 45 seconds without seeing anyone. That costs it a point, like any suicide.
 - **Falls.** A bot that slips off the same route four times goes somewhere else instead of trying for good.
 - **The engine's table of script strings** is limited. Hurtgen, the largest map, first exceeded it. With 16 bots there is now room for about 6,000 more there, 8,500 on Bocage and 12,700 on Carentan. `tests/strings` measures it.
 - **More test servers at once.** The game writes a log line for every command of every bot and waited for each to reach the disk. With six or more servers they fell behind and bots got stuck, which looked like a fault in the bots. Test runs now let the game collect lines first (`logfile 1`), and 13 servers keep time.
 
 ## Known limits
-- 29 of the 73 ladders are used. The others end in crawl spaces, sideways exits or closed hatches.
+- 38 of the 73 ladders are used (2026-12-28, before that 29). The generator used to refuse ladders that end under a ceiling. With the corrected rule Bocage and Harbor would gain one each and Depot three, but their route data has not been made again. The other unused ones end in crawl spaces, sideways exits or closed hatches.
 - Two bots that meet on a ladder block each other for a few seconds, then one looks for another way.
 - Bots stay off the loads on Depot's railway wagons, because they kept falling from them.
 - AWE prints a script error of its own in Deathmatch when it marks a camper (`_awe.gsc`, line 2304). It does no harm.
-- Headquarters, Search and Destroy, Retrieval and Behind Enemy Lines come next. Not packaged yet.
+- Headquarters followed on 2026-12-28, see [its own page](headquarters.md). Search and Destroy, Retrieval and Behind Enemy Lines come next. Not packaged yet.

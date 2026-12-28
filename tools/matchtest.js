@@ -12,7 +12,7 @@ function rounds(g){const L=g.split('\n').map(l=>/^\s*(\d+):(\d+) (.*)/.exec(l)).
 const jobs=[];for(const x of maps)for(const g of (process.env.MODES||'tdm,dm').split(','))jobs.push([x,g]);
 require('./pool.js').pool(jobs,async([map,gt],i)=>{const inst=String(+(process.env.FIRST||90)+i),home=path.join(root,'testenv',inst),env={INST:inst,MOD:'mod,tests/skirmish',CFG:cfg};
   await run(['start','+set','g_gametype',gt,'+exec','test_user.cfg','+set','codbots_navlog','1','+set','test_axis',side,'+set','test_allies',side,'+set','test_seconds','0','+set',`scr_${gt}_timelimit`,mins,'+set',`scr_${gt}_scorelimit`,{dm:'6',hq:process.env.LIMIT||'200',sd:process.env.LIMIT||'0'}[gt]||'25',...(process.env.EXTRA||'').split(' ').filter(Boolean),'+map',map],env);
-  const r=await run(['wait','ExitLevel: executed|ERROR:',String(mins*60+35)],env);await run(['stop'],env);const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},g=rd('games_mp.log'),c=rd('console_mp.log');
+  const r=await run(['wait','ExitLevel: executed|ERROR:',String(mins*60+(gt==='sd'?260:35))],env);await run(['stop'],env);const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},g=rd('games_mp.log'),c=rd('console_mp.log');
   const K=[...g.matchAll(/ K;\d*;(-?\d+);(\w*);([^;]*);\d*;(-?\d+);(\w*);([^;]*);([^;]*);(\d+);(\w+);(\w+)/g)].map(k=>({v:k[3],vt:k[2],a:k[6],at:k[5],w:k[7],mod:k[9]})),n=f=>K.filter(f).length;
   const roles={};for(const l of g.matchAll(/CODBOTS;bot;slot=(\d+);[^;]*;(\w+);(\w+) /g))roles[l[1]]=l[2]+' '+l[3];const mix={};for(const k in roles)mix[roles[k]]=(mix[roles[k]]||0)+1;
   const frozen=g.split('\n').filter(l=>/CODBOTS;stuck/.test(l)).map(l=>'\n   FROZEN '+l.trim().slice(0,460)).join('');

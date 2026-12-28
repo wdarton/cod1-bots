@@ -74,7 +74,7 @@ whereTo()
 // Whichever of these waypoints is closest on foot, without coming near shun on the way. list: a true for the number of each.
 moveToAny(list, shun)
 {
-	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_shun = shun; self.nav_reach = 8000; self thread plan();
+	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_shun = shun; self.nav_reach = 1000000; self thread plan();
 }
 stopMoving()
 {

@@ -67,6 +67,7 @@ profile(n)
 			v = maps\mp\gametypes\_codbots_skill::value(k, v, where); if(!isDefined(v)) continue;
 		}
 		if(!good) { warn(where + ": '" + v + "' is not a valid " + k + ", ignored"); continue; }
+		if(k == "team" && maps\mp\gametypes\_codbots_match::swapped()) v = maps\mp\gametypes\_codbots_match::otherSide(v);
 		p[k] = v;
 	}
 	return p;
@@ -144,10 +145,12 @@ targets(team)
 {
 	text = getCvar("codbots_roles_" + team); if(level.cb_ffa) text = ""; from = "codbots_roles_" + team;
 	if(text == "") { text = getCvar("codbots_roles"); from = "codbots_roles"; }
-	if(text != "") { t = readTargets(text, from); if(isDefined(t)) return t; }
+	if(text != "") { t = recent(text, from); if(isDefined(t)) return t; }
 	key = getCvar("mapname"); if(level.cb_ffa) key = "dm"; if(!isDefined(level.cb_auto[key])) key = "default";
-	return readTargets(level.cb_auto[key], "automatic");
+	return recent(level.cb_auto[key], "automatic");
 }
+// Reading the text takes a while, and at the start of a round all bots ask at once.
+recent(text, from) { if(isDefined(level.cb_read) && isDefined(level.cb_read[text])) return level.cb_read[text]; t = readTargets(text, from); if(isDefined(t)) level.cb_read[text] = t; return t; }
 readTargets(text, from)
 {
 	for(i = 0; i < level.cb_roles.size; i++) t[level.cb_roles[i]] = 0;
@@ -217,7 +220,22 @@ equip(team)
 	w = self pickWeapon(team, self.cb_role, wish);
 	if(!isDefined(w)) { warn("no weapon is allowed for " + team + ", " + self.name + " cannot spawn"); self.cb_weapon = undefined; return; }
 	if(isDefined(self.cb_note)) say("substitute;" + self.name + ";" + self.cb_role + ";" + self.cb_note + ";using " + w);
-	self.cb_weapon = w;
+	self.cb_weapon = w; if(level.cb_rounds && !isDefined(self.cb_note)) { self.pers["cb_role_" + team] = self.cb_role; self.pers["cb_weapon_" + team] = w; self otherHalf(maps\mp\gametypes\_codbots_match::otherSide(team)); }
+}
+// If AWE swaps the teams after a round, have a weapon ready for the other side. Otherwise nobody would have one when the next round
+// begins, and the game would stop that round as soon as the first ones have chosen.
+otherHalf(team)
+{
+	if(isDefined(self.pers["cb_role_" + team]) || !isDefined(level.awe_teamswap) || !level.awe_teamswap) return;
+	w = self pickWeapon(team, self.cb_role, undefined); if(!isDefined(w) || isDefined(self.cb_note)) { self.cb_note = undefined; return; }
+	self.pers["cb_role_" + team] = self.cb_role; self.pers["cb_weapon_" + team] = w; if(team == "axis") self.pers["awe_axisweapon"] = w; else self.pers["awe_alliedweapon"] = w;
+}
+// In modes with rounds: the same role and weapon as in the round before, also after going to the other side and back.
+recall(team)
+{
+	r = self.pers["cb_role_" + team]; w = self.pers["cb_weapon_" + team]; if(!isDefined(r) || !isDefined(w) || !isAllowed(w)) return false;
+	if(isDefined(self.cb_rolefixed) && self.cb_rolefixed != r) return false; if(isDefined(self.cb_profile) && isDefined(self.cb_profile["weapon"]) && self.cb_profile["weapon"] != w && ownWeapon(self.cb_profile["weapon"], nationOf(team))) return false;
+	self.cb_team = team; self.cb_role = r; self.cb_weapon = w; self.cb_note = undefined; return true;
 }
 // Keeps role and weapon right for the whole match: first join, team changes of any kind, new server limits, new targets.
 armory()
@@ -227,7 +245,7 @@ armory()
 	{
 		wait 0.2; team = self.pers["team"];
 		if(!isDefined(team) || (team != "axis" && team != "allies")) continue;
-		if(!isDefined(self.cb_team) || self.cb_team != team || !isDefined(self.cb_weapon)) { self equip(team); self.cb_ver = 0; }
+		if(!isDefined(self.cb_team) || self.cb_team != team || !isDefined(self.cb_weapon)) { if(!level.cb_rounds || !(self recall(team))) self equip(team); self.cb_ver = 0; }
 		else if(!isAllowed(self.cb_weapon) || self betterNow(team)) { self equip(team); self.cb_ver = 0; } // limits tightened, or lifted again
 		else if(lives != self.deaths && !isDefined(self.cb_rolefixed) && !(isDefined(self.cb_profile) && isDefined(self.cb_profile["weapon"])))
 		{

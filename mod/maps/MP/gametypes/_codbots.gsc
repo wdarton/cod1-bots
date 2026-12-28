@@ -1,6 +1,7 @@
 // CodBots: bot population and the think loop. Bots play through the engine's normal player input.
 //   _codbots_nav.gsc     gets them from place to place       _codbots_fight.gsc   handles enemies
-//   _codbots_sight.gsc   bushes and hedges block the view   _codbots_hq.gsc      what to do in Headquarters
+//   _codbots_sight.gsc   bushes and hedges block the view   _codbots_goal.gsc    the mode's objective, asked for here:
+//   _codbots_hq.gsc      what to do in Headquarters         _codbots_sd.gsc      what to do in Search and Destroy
 //   _codbots_match.gsc   how many bots, on which team, and the host's commands
 //   _codbots_skill.gsc   difficulty and adaptation           _codbots_roster.gsc  profiles, roles, weapons
 // Loaded from AWE's _user_Ravir_admin hook, so AWE's own files stay unmodified.
@@ -29,8 +30,9 @@ main()
 	maps\mp\gametypes\_codbots_roster::init();
 	level thread maps\mp\gametypes\_codbots_nav::init();
 	level thread maps\mp\gametypes\_codbots_sight::init();
-	maps\mp\gametypes\_codbots_hq::init();
+	maps\mp\gametypes\_codbots_goal::init();
 	wait 0.5;
+	maps\mp\gametypes\_codbots_match::followSwap();
 	readoptBots();
 	wait 4.5; // the engine rejects test clients in the first seconds of a map
 	maps\mp\gametypes\_codbots_match::run();
@@ -52,7 +54,8 @@ readoptBots()
 		if(!isDefined(bot)) { setCvar("codbots_keep" + slot, ""); continue; }
 		k = maps\mp\gametypes\_codbots_skill::split(keep, " "); // team, profile number, weapon or "-"
 		describe(bot, (int)maps\mp\gametypes\_codbots_skill::number(k[1]), k[2]);
-		manage(bot, k[0]);
+		team = k[0]; if(isDefined(bot.pers["team"]) && (bot.pers["team"] == "axis" || bot.pers["team"] == "allies")) team = bot.pers["team"]; // still known after a round; the teams may have been swapped
+		manage(bot, team);
 	}
 }
 
@@ -108,7 +111,8 @@ describe(bot, no, weapon)
 	bot.cb_profile = undefined; bot.cb_profileno = no; bot.cb_rolefixed = undefined; bot.cb_role = undefined; bot.cb_team = undefined; bot.cb_weapon = undefined; bot.cb_keepweapon = weapon;
 	if(no > 0) bot.cb_profile = maps\mp\gametypes\_codbots_roster::profile(no);
 	if(weapon != "-") bot.cb_profile["weapon"] = weapon;
-	bot.cb_mood = maps\mp\gametypes\_codbots_roster::randomMood();
+	if(!isDefined(bot.pers["cb_mood"])) bot.pers["cb_mood"] = maps\mp\gametypes\_codbots_roster::randomMood(); // the same in every round
+	bot.cb_mood = bot.pers["cb_mood"];
 	if(!isDefined(bot.cb_profile)) return;
 	if(isDefined(bot.cb_profile["role"])) bot.cb_rolefixed = bot.cb_profile["role"];
 	if(isDefined(bot.cb_profile["personality"])) bot.cb_mood = bot.cb_profile["personality"]; else bot.cb_mood = "steady";
@@ -154,7 +158,7 @@ join(team)
 {
 	self endon("disconnect");
 	wait 0.4;
-	self notify("menuresponse", game["menu_team"], team);
+	if(!isDefined(self.pers["team"]) || self.pers["team"] != team || !isDefined(self.pers["weapon"])) self notify("menuresponse", game["menu_team"], team); // not after a round: still on it, with a weapon
 	wait 0.1;
 	self thread maps\mp\gametypes\_codbots_roster::armory(); // picks a role and a weapon, now and after any team change
 	self thread answerAweMenu();
@@ -191,6 +195,8 @@ think()
 		killcam = (self.sessionstate == "spectator" && self.pers["team"] != "spectator" && isDefined(self.pers["weapon"]));
 		if(self.sessionstate == "dead" || killcam)
 		{
+			// Out until the next round: only the killcam can be skipped.
+			if(level.cb_rounds && !isDefined(self.killcam)) { self setInput(0); wait 0.4; continue; }
 			// Skip the killcam and respawn the way a player does: press use.
 			self setInput(64); wait 0.1; self setInput(0); wait 0.4;
 			continue;
@@ -205,7 +211,7 @@ think()
 			self.codbot_life = self.deaths; self.cb_spawned = getTime();
 			self.cb_ver = 0; self.wd_pos = undefined; // the wait for a respawn is not standing still
 			if(self.nav_state != "idle") self maps\mp\gametypes\_codbots_nav::stopMoving();
-			self maps\mp\gametypes\_codbots_fight::reset(); self findPerch(); self maps\mp\gametypes\_codbots_hq::newLife();
+			self maps\mp\gametypes\_codbots_fight::reset(); self findPerch(); self maps\mp\gametypes\_codbots_goal::newLife();
 		}
 
 		if(self.cb_ver != level.cb_version && isDefined(self.cb_role)) // new life, new role, or the host changed something
@@ -221,7 +227,7 @@ think()
 			self maps\mp\gametypes\_codbots_fight::perceive();
 		if(self maps\mp\gametypes\_codbots_fight::act())
 			continue;
-		if(level.hq_on) self maps\mp\gametypes\_codbots_hq::check();
+		self maps\mp\gametypes\_codbots_goal::check();
 		if(self.nav_state == "moving")
 		{
 			self maps\mp\gametypes\_codbots_nav::navStep();
@@ -241,7 +247,7 @@ think()
 // A bot that has not moved for 20 seconds without a reason has lost its way. Say what it was doing and start it afresh.
 watchdog()
 {
-	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || self.cb_role == "sniper" || isDefined(self.hq_rest));
+	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || self.cb_role == "sniper" || self maps\mp\gametypes\_codbots_goal::waits());
 	if(held || !isDefined(self.wd_pos) || distance(self.origin, self.wd_pos) > 40) { self.wd_pos = self.origin; self.wd_time = now; self.wd_snags = self.nav_stuckcount; return; }
 	if(now - self.wd_time < 20000) return;
 	if(isDefined(self.wd_last) && distance(self.origin, self.wd_last) < 60 && self.nav_stuckcount - self.wd_snags > 12) { botLog("wedged;" + self.name + ";" + self.origin); self.wd_last = undefined; self suicide(); return; } // walking into something for 40 seconds
@@ -266,8 +272,7 @@ perch()
 	now = getTime();
 	if(self.f_visible) self.cb_perchtime = now;
 	if(distance(self.origin, self.cb_perch) > 120) { self.cb_perch = undefined; self.codbot_hold = undefined; return; } // no longer up there
-	limit = 45000; if(level.hq_on) limit = 12000; // in Headquarters the radio is elsewhere
-	if(now - self.cb_perchtime > limit) { botLog("perch;" + self.name + ";" + self.origin); self suicide(); return; }
+	if(now - self.cb_perchtime > self maps\mp\gametypes\_codbots_goal::perchLimit()) { botLog("perch;" + self.name + ";" + self.origin); self suicide(); return; }
 	if(!isDefined(self.codbot_yaw) || now % 3000 < 50) self.codbot_yaw = self bestView();
 	self maps\mp\gametypes\_codbots_nav::look(self.codbot_yaw, 15, 6);
 }
@@ -281,7 +286,7 @@ choosePlace()
 		return;
 	sniper = (self.cb_role == "sniper"); now = getTime();
 	if(self.nav_state == "failed" && self.nav_lost >= 3) { self maps\mp\gametypes\_codbots_nav::wander(); return; }
-	if(level.hq_on && self maps\mp\gametypes\_codbots_hq::place()) return;
+	if(maps\mp\gametypes\_codbots_goal::active() && self maps\mp\gametypes\_codbots_goal::place()) return;
 	if(!isDefined(self.codbot_pause))
 		self.codbot_pause = now + 500;
 	else if(self.nav_state == "failed") // wait a moment, once, then pick somewhere else

@@ -21,6 +21,7 @@
 // Order of priority: slots and server rules > locks and protected people > balancing > counts per team > profiles.
 init()
 {
+	g = getCvar("g_gametype"); level.cb_ffa = (g == "dm"); level.cb_rounds = (g == "sd" || g == "re"); // asked for by the threads started below
 	def("codbots_fill", ""); def("codbots_count", ""); def("codbots_axis", ""); def("codbots_allies", "");
 	def("codbots_reserve", "1"); def("codbots_balance", ""); def("codbots_balance_max", ""); def("codbots_move_humans", "0"); def("codbots_lock", "");
 	def("codbots_updates", "40"); if(getCvar("codbots_fps_before") == "") setCvar("codbots_fps_before", getCvarInt("sv_fps")); setRate();
@@ -77,7 +78,7 @@ setRate()
 	if(w != "" && getCvar("sv_fps") != w) setCvar("sv_fps", w);
 }
 // A message about a mistake in a setting. Stays in the list until the settings change.
-note(msg) { level.cb_notes[level.cb_notes.size] = msg; jot("warning;" + msg); tell(msg); }
+note(msg) { level.cb_notes[level.cb_notes.size] = msg; if(toldBefore(msg)) return; jot("warning;" + msg); tell(msg); }
 
 // ---- who is here ----
 isPerson(p) { return maps\mp\gametypes\_codbots_skill::isHuman(p); }
@@ -152,8 +153,8 @@ hasTeams() { return !level.cb_ffa; }
 // Teams of different sizes are part of Behind Enemy Lines, and round-based modes may only change between rounds.
 mayBalance()
 {
-	g = getCvar("g_gametype"); if(!hasTeams() || g == "bel") return false;
-	if((g == "sd" || g == "re") && getTime() - level.cb_start > 9000) return false;
+	if(!hasTeams() || getCvar("g_gametype") == "bel") return false;
+	if(level.cb_rounds) return ((isDefined(level.roundended) && level.roundended && !level.mapended) || !game["matchstarted"]); // the seconds between two rounds, when nobody loses a life by it
 	return true;
 }
 readBalance()
@@ -395,7 +396,7 @@ population(now)
 	if(want > 0 && now - level.cb_start > 9000) // what this version does not cover, said plainly
 	{
 		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. The 16 maps that came with the game are supported");
-		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm), Team Deathmatch (tdm) and Headquarters (hq) are supported");
+		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq" && g != "sd") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm), Team Deathmatch (tdm), Headquarters (hq) and Search and Destroy (sd) are supported");
 	}
 	if(getCvarInt("codbots_native") > 0 && getCvarInt("codbots_native") < 3) problem("bots cannot walk: the CodBots game DLL is older than these scripts");
 	if(getCvarInt("codbots_native") < 1) { if(want > c["bots"]) problem("no bots can join: the CodBots game DLL is not loaded"); return; }
@@ -407,7 +408,7 @@ population(now)
 		level.cb_nextadd = now + 400; if(!isDefined(bringIn(c))) { level.cb_nextadd = now + 2000; problem("the server did not accept another bot, trying again"); }
 		return;
 	}
-	if(perTeam() && c["bots"] == want && now >= level.cb_nextmove) // right number, wrong side
+	if(perTeam() && c["bots"] == want && now >= level.cb_nextmove && (!level.cb_rounds || mayBalance())) // right number, wrong side
 	{
 		t = surplusTeam(c); if(t == "") return;
 		b = bots(); for(i = 0; i < b.size; i++) if(isLocked(b[i]) && isDefined(b[i].cb_lockedto) && teamOf(b[i]) != b[i].cb_lockedto) return; // moved by something else: balance() brings it back
@@ -466,9 +467,9 @@ balance(now)
 		problem("teams stay uneven, axis " + c["axis"] + " and allies " + c["allies"] + " with a limit of " + limit + ": " + why); level.cb_uneven = 0; return;
 	}
 	if(level.cb_uneven == 0) level.cb_uneven = now;
-	if(now - level.cb_uneven < 3000 || now < level.cb_nextmove) return; // not for a passing moment, and one at a time
+	if((now - level.cb_uneven < 3000 && !level.cb_rounds) || now < level.cb_nextmove) return; // not for a passing moment, and one at a time
 	// better someone who is dead anyway, but do not wait for ever
-	if(isDefined(x)) { if(x.sessionstate == "playing" && now - level.cb_uneven < 8000) return; level.cb_nextmove = now + 700; sendTo(x, small, "axis " + c["axis"] + ", allies " + c["allies"] + ", limit " + limit); return; }
+	if(isDefined(x)) { if(x.sessionstate == "playing" && now - level.cb_uneven < 8000 && !level.cb_rounds) return; level.cb_nextmove = now + 700; sendTo(x, small, "axis " + c["axis"] + ", allies " + c["allies"] + ", limit " + limit); return; }
 	level.cb_nextmove = now + 1500; tell("moving " + person.name + " to " + small + " to even the teams"); sendTo(person, small, "axis " + c["axis"] + ", allies " + c["allies"] + ", limit " + limit + ", no bot can be moved");
 }
 latestPerson(team)
@@ -496,13 +497,40 @@ run()
 readMode2() { p = level.cb_problem; readMode(); level.cb_problem = p; }
 follow() // notice team changes made elsewhere
 {
+	if(level.cb_rounds) { p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].pers["team"]) && p[i].pers["team"] != "spectator") p[i].pers["cb_side"] = p[i].pers["team"]; }
 	b = bots(); for(i = 0; i < b.size; i++) { t = teamOf(b[i]); if(isDefined(b[i].cb_joining) || t == "none") continue; if(!isDefined(b[i].cb_on) || b[i].cb_on != t) { b[i].cb_on = t; remember(b[i]); } }
 }
 announce()
 {
-	seen = []; for(i = 0; i < level.cb_problem.size; i++) { m = level.cb_problem[i]; seen[m] = true; if(!isDefined(level.cb_told[m])) { jot("problem;" + m); tell(m); } }
+	seen = []; for(i = 0; i < level.cb_problem.size; i++) { m = level.cb_problem[i]; seen[m] = true; if(!isDefined(level.cb_told[m]) && !toldBefore(m)) { jot("problem;" + m); tell(m); } }
 	level.cb_told = seen;
 }
+// In modes with rounds the scripts start afresh every round. The host does not want to read the same thing each time.
+toldBefore(m)
+{
+	if(!level.cb_rounds) return false; n = 0; if(isDefined(game["cb_tolds"])) n = game["cb_tolds"];
+	for(i = 0; i < n; i++) if(game["cb_told" + i] == m) return true;
+	if(n < 24) { game["cb_told" + n] = m; game["cb_tolds"] = n + 1; } return false;
+}
+
+// ---- rounds ----
+// AWE can swap the teams after every round (scr_awe_team_swap). Settings that name a side then follow the players who were on it:
+// two friends against eight bots stay together. A new map starts with the host's own settings again.
+otherSide(t) { if(t == "axis") return "allies"; if(t == "allies") return "axis"; return t; }
+followSwap()
+{
+	if(!isDefined(game["cb_begun"])) { game["cb_begun"] = true; if(getCvar("codbots_swapped") == "1") turnSettings("0"); return; }
+	p = getEntArray("player", "classname"); same = 0; turned = 0;
+	for(i = 0; i < p.size; i++) { if(!isDefined(p[i].pers["cb_side"]) || !isDefined(p[i].pers["team"])) continue; if(p[i].pers["team"] == p[i].pers["cb_side"]) same++; else if(p[i].pers["team"] == otherSide(p[i].pers["cb_side"])) turned++; }
+	if(turned > same) { v = "1"; if(getCvar("codbots_swapped") == "1") v = "0"; turnSettings(v); jot("teams swapped;" + turned + " players"); }
+}
+turnSettings(v)
+{
+	setCvar("codbots_swapped", v); a = getCvar("codbots_axis"); setCvar("codbots_axis", getCvar("codbots_allies")); setCvar("codbots_allies", a); setCvar("codbots_team", otherSide(getCvar("codbots_team")));
+	t = getCvar("codbots_lock"); if(t == "") return; l = split(t, ","); o = ""; for(i = 0; i < l.size; i++) { if(i > 0) o = o + ","; w = lower(trim(l[i])); if(w == "axis" || w == "allies") o = o + otherSide(w); else o = o + l[i]; } setCvar("codbots_lock", o);
+}
+swapped() { return (getCvar("codbots_swapped") == "1"); }
+
 // A bot has gone. If nobody here sent it away, the host kicked it: do not bring it straight back.
 hasLeft(slot, name, team)
 {

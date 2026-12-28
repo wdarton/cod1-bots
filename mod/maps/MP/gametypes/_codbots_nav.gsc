@@ -53,14 +53,14 @@ moveTo(pos) { self orders(pos, undefined); }
 moveToWaypoint(w) { self orders(level.nav_o[w], w); }
 moveToPlace(pos, w) { self orders(pos, w); } // w: the waypoint to go there from
 // A few steps straight to pos, without looking for a route. If something is in the way after all, the usual search takes over.
-stepTo(pos, w) { self orders(pos, w, true); }
+stepTo(pos, w) { self orders(pos, w, "straight"); }
 // Go to pos by another way than the obvious one, if there is one that is not much longer.
 flankTo(pos) { self.nav_wantflank = true; self orders(pos, undefined); } // set first: planning may finish at once
 orders(pos, w, straight)
 {
-	self.nav_flank = undefined; if(isDefined(self.nav_wantflank)) self.nav_flank = true; self.nav_wantflank = undefined;
+	self.nav_anyway = undefined; self.nav_flank = undefined; if(isDefined(self.nav_wantflank)) self.nav_flank = true; self.nav_wantflank = undefined;
 	self.nav_goal = pos; self.nav_goalwp = w; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined; self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_crouch = false; self.nav_zone = []; self.nav_goals = undefined;
-	if(isDefined(straight)) { self notify("nav_plan"); route[0] = w; self.nav_final = pos; self.nav_prev = self.origin; self setOff(route); self.nav_i = 1; return; }
+	if(isDefined(straight) && straight == "any") return; if(isDefined(straight)) { self notify("nav_plan"); route[0] = w; self.nav_final = pos; self.nav_prev = self.origin; self setOff(route); self.nav_i = 1; return; }
 	self thread plan();
 }
 // for the log
@@ -70,6 +70,11 @@ whereTo()
 	x = " step " + self.nav_i + " of " + self.nav_path.size; if(self.nav_i < self.nav_path.size) x = x + " to " + level.nav_o[self.nav_path[self.nav_i]];
 	if(isDefined(self.nav_keepview)) x = x + " keepview"; if(isDefined(self.nav_look)) x = x + " look"; if(isDefined(self.nav_yield)) x = x + " yield"; if(isDefined(self.v_spin)) x = x + " spin " + self.v_spin; if(isDefined(self.f_pitch)) x = x + " pitch " + self.f_pitch;
 	return x + " view " + self.angles[1] + " wait " + (self.nav_wait - getTime()) + " still " + self.nav_still + " mark " + (getTime() - self.nav_marktime) + " spawned " + (getTime() - self.cb_spawned);
+}
+// Whichever of these waypoints is closest on foot. list: a true for the number of each.
+moveToAny(list)
+{
+	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_reach = 8000; self thread plan();
 }
 stopMoving()
 {
@@ -113,7 +118,7 @@ takeCover(threat, reach)
 	self stopMoving();
 	self.nav_goal = undefined; self.nav_goalwp = undefined; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined;
 	self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_zone = [];
-	self.nav_flank = undefined; self.nav_goals = spots; self.nav_lowspot = lows;
+	self.nav_flank = undefined; self.nav_goals = spots; self.nav_lowspot = lows; self.nav_anyway = undefined;
 	self thread plan();
 	return true;
 }
@@ -142,9 +147,8 @@ plan()
 	}
 	if(b < 0)
 	{
-		b = route[route.size - 1]; c = level.nav_cover[self.nav_goals[b]]; self.nav_goals = undefined;
-		self.nav_goalwp = b; self.nav_goal = c["o"]; // keep to this one from now on
-		self.nav_crouch = self.nav_lowspot[b];
+		b = route[route.size - 1]; self.nav_goalwp = b; // keep to this one from now on
+		if(isDefined(self.nav_anyway)) self.nav_goal = level.nav_o[b]; else { c = level.nav_cover[self.nav_goals[b]]; self.nav_goal = c["o"]; self.nav_crouch = self.nav_lowspot[b]; } self.nav_goals = undefined;
 	}
 	self.nav_i = 0;
 	self.nav_final = undefined;
@@ -672,7 +676,7 @@ comesAt(p, me)
 }
 idles(p, me)
 {
-	if(!isDefined(p.codbot) || !isDefined(p.nav_state) || p.nav_state == "moving" || p.nav_state == "planning" || isDefined(p.codbot_hold) || isDefined(p.codbot_busy) || p.f_visible || isDefined(p.nav_yield) || p maps\mp\gametypes\_codbots_hq::holds()) return false;
+	if(!isDefined(p.codbot) || !isDefined(p.nav_state) || p.nav_state == "moving" || p.nav_state == "planning" || isDefined(p.codbot_hold) || isDefined(p.codbot_busy) || p.f_visible || isDefined(p.nav_yield) || p maps\mp\gametypes\_codbots_goal::holds()) return false;
 	return !(p maps\mp\gametypes\_codbots_fight::isFoe(me));
 }
 // Is o in the way of someone walking from a to b?

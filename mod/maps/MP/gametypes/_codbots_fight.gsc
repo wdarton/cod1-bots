@@ -212,7 +212,7 @@ fightOn(now)
 	else self.f_weapon = 0;
 
 	// Tactics: get behind something when hurt or empty, fire from cover when there is time for it, move on after a few shots.
-	if(level.nav_ready && !isDefined(self.codbot_hold) && !(self maps\mp\gametypes\_codbots_hq::holds()) && self.f_mode != "cover" && self.f_mode != "peek" && now - self.f_modetime > 2500)
+	if(level.nav_ready && !isDefined(self.codbot_hold) && !(self maps\mp\gametypes\_codbots_goal::holds()) && self.f_mode != "cover" && self.f_mode != "peek" && now - self.f_modetime > 2500)
 	{
 		why = "none"; tactics = self.s["tactics"];
 		if(self.health < self.k["coverhealth"] || (clip == 0 && using == primary)) { self.f_modetime = now; if(roll(25 + tactics)) why = "hurt"; }
@@ -299,7 +299,7 @@ roomTo(m)
 {
 	y = self.angles[1]; if(m == 262144) y = y - 90; if(m == 524288) y = y + 90;
 	f = anglesToForward((0, y, 0)); to = self.origin + (f[0] * 60, f[1] * 60, 0);
-	if(self maps\mp\gametypes\_codbots_hq::holds() && !maps\mp\gametypes\_codbots_hq::allows(to)) return false; // stay in the radio's circle
+	if(self maps\mp\gametypes\_codbots_goal::holds() && !maps\mp\gametypes\_codbots_goal::allows(to)) return false; // stay with the objective
 	t = bulletTrace(self.origin + (0,0,22), to + (0,0,22), false, self); if(t["fraction"] < 1) return false;
 	t = bulletTrace(to + (0,0,22), to + (0,0,-34), false, self); if(t["fraction"] == 1) return false;
 	if(!self.f_visible) return true;
@@ -399,10 +399,10 @@ hunt(now)
 		self.f_erry = 0; self.f_errp = 0; self aim(watch + (0,0,45), 14); self press(16 + reload); return true;
 	}
 	if(isDefined(self.codbot_hold)) { self aim(self.f_last + (0,0,45), 14); self press(reload); return true; } // told to stay put
-	if(level.hq_on && !(self maps\mp\gametypes\_codbots_hq::worth(self.f_last))) // the radio matters more than they do: watch the place for a moment, then get on with it
+	if(maps\mp\gametypes\_codbots_goal::active() && !(self maps\mp\gametypes\_codbots_goal::worth(self.f_last))) // the objective matters more than they do: watch the place for a moment, then get on with it
 	{
-		if(gone > 1300 + self.s["tactics"] * 15) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }
-		self aim(watch + (0,0,45), 14); c = 0; if(self.k["footwork"] > 40 && self maps\mp\gametypes\_codbots_hq::holds()) c = 32768; self press(16 + reload + c); return true;
+		if(gone > self maps\mp\gametypes\_codbots_goal::patience()) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }
+		self aim(watch + (0,0,45), 14); c = 0; if(self.k["footwork"] > 40 && self maps\mp\gametypes\_codbots_goal::holds()) c = 32768; self press(16 + reload + c); return true;
 	}
 	if(!self.f_tossed)
 	{

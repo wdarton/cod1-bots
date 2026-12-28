@@ -2,6 +2,7 @@
 main()
 {
 	while(!isDefined(level.codbots)) wait 0.1;
+	if(isDefined(game["sk_done"])) { level thread table(); return; } game["sk_done"] = true; // modes with rounds start the scripts afresh every round, the bots stay
 	wait 5.5;
 	if(getCvarInt("test_nobush") > 0) level.fo_off = true;
 	ax = getCvarInt("test_axis"); al = getCvarInt("test_allies");
@@ -23,3 +24,9 @@ main()
 
 // Headquarters: the points of both teams, for tools/matchtest.js
 points() { for(;;) { logPrint("HQP;allies;" + getTeamScore("allies") + "\n"); logPrint("HQP;axis;" + getTeamScore("axis") + "\n"); wait 3; } }
+// Modes with rounds: who is where, a few seconds into each round. For tools/roundtest.js
+table()
+{
+	wait 8; p = getEntArray("player", "classname"); logPrint("RD;round " + game["roundsplayed"] + ";codbots_axis " + getCvar("codbots_axis") + ";codbots_allies " + getCvar("codbots_allies") + ";codbots_lock " + getCvar("codbots_lock") + ";score " + game["axisscore"] + " " + game["alliedscore"] + "\n");
+	for(i = 0; i < p.size; i++) { r = "-"; if(isDefined(p[i].cb_role)) r = p[i].cb_role; logPrint("RDP;" + p[i].name + ";" + p[i].pers["team"] + ";" + r + ";" + p[i].pers["weapon"] + ";" + p[i] getWeaponSlotWeapon("primary") + ";" + p[i].cb_mood + ";" + p[i].sessionstate + ";deaths " + p[i].pers["deaths"] + "\n"); }
+}

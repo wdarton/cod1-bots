@@ -8,10 +8,12 @@ if not exist CoDMP.exe (
 )
 echo.
 set "M=1"
-set /p "M=Mode?  1 Team Deathmatch   2 Deathmatch   3 Headquarters  [1]: "
+set /p "M=Mode?  1 Team Deathmatch   2 Deathmatch   3 Headquarters   4 Search and Destroy  [1]: "
 set "G=tdm"
 if "%M%"=="2" set "G=dm"
 if "%M%"=="3" set "G=hq"
+if "%M%"=="4" set "G=sd"
+:map
 set "N=1"
 echo.
 echo    1 Carentan      2 Brecourt      3 Pavlov        4 Bocage
@@ -35,4 +37,11 @@ if "%N%"=="13" set "P=mp_rocket"
 if "%N%"=="14" set "P=mp_ship"
 if "%N%"=="15" set "P=mp_stalingrad"
 if "%N%"=="16" set "P=mp_tigertown"
+if "%G%%N%"=="sd5" goto nosd
+if "%G%%N%"=="sd14" goto nosd
 start "" CoDMP.exe +set fs_game codbots +set sv_punkbuster 0 +set cl_punkbuster 0 +set monkeytoy 0 +set g_gametype %G% +exec codbots_settings.cfg +map %P% %*
+exit /b
+:nosd
+echo.
+echo The game has no Search and Destroy on this map. Please choose another one.
+goto map

@@ -6,7 +6,8 @@ friends or on your own. They use the same weapons, damage and rules as people,
 and they cannot see through walls or bushes.
 
 This version covers Deathmatch, Team Deathmatch and Headquarters on the 16 maps
-that came with the game.
+that came with the game, and Search and Destroy on the 14 that offer it (all
+but Chateau and Ship).
 
 
 NEW IN 1.1

@@ -57,6 +57,21 @@ On the finished code, 40 updates a second unless noted. `bash testenv/final.sh` 
 - The combat tests of milestone 3 use random situations, and single ones fail now and then, more often when many servers run at once: 6 of 19 runs with earlier versions had one. The 54 of 54 is from a quiet computer. With 24 servers running, the finished version and the one from before both missed some.
 - The Headquarters matches and the route tests on the 13 newer maps ran just before the last two small corrections, for taking the weapon out after planting and for grenades.
 
+## Bots that stood still in a hosted match (fixed 2026-12-28)
+In a match hosted from the game window every bot stood still for good from the first round on. The tests above had all run on dedicated servers, where it does not happen.
+
+- **Cause.** Each round reads the scripts again. With `sv_pure 1`, the game's default, the game window may only read .pk3 files as soon as its own player has joined. The mod's scripts were single files, so they were no longer found, and nobody was steering the bots. `map_restart` in a hosted match did the same in the other modes, tried in Team Deathmatch. Release 1.1 has single files as well, so a hosted match there should lose its bots after `map_restart` too.
+- **Fix.** The scripts now go into one archive, `zz_codbots.pk3` (`tools/pack.js`). The test servers, the files in `validate/` and the package builder all use it.
+- **Guests** still need nothing extra: a client without the mod joined with downloads off, the game's default. With downloads on, it fetched the archive (665 KB) by itself and joined.
+
+| Test in a game window (`tools/hosttest.js`) | Result |
+|---|---|
+| Search and Destroy with single files, as before | Scripts gone after the first restart, 0 of 6 bots moving |
+| The same with the archive, with and without the player of the window on a side | All bots moving again after every restart |
+| Team Deathmatch and Headquarters, `map_restart` and a map change | All bots moving again |
+| Four Axis and three Allies on Brecourt with the host's own settings and full rounds, the player on the Axis side | 3 full rounds started in a little over three minutes, all 7 bots moving in each, nobody stood still, no script errors |
+| Match controls, restart and map change, two Search and Destroy matches on dedicated servers with the archive | 41 of 41, 15 of 15, 3 of 3, 2 of 2 ended |
+
 ## Found on the way
 - **Walls protect from the explosion.** Tried in the game: of 35 bots within 540 units of the bomb but out of its sight, 33 survived; all five in its sight died. What the bomb destroys does not protect, it is gone by then.
 - **Bots giving way** to another sometimes walked straight through the one they made room for, and both stood there for up to 24 seconds. They look for a place on their own side now. In 16 Headquarters matches the longest jam went from 24 seconds to 13. Short ones still happen: eight of five seconds or more in those matches. This concerns every mode.
@@ -71,5 +86,4 @@ On the finished code, 40 updates a second unless noted. `bash testenv/final.sh` 
 - Somebody caught in a corner may still not get away from the explosion in time.
 - In the open, on Hurtgen above all, most rounds are decided by shooting before anyone gets to plant.
 - Bots do not split up to hunt the last survivor, and do not fake a plant.
-- Nobody has played it as a person yet; people were stand-ins in the tests.
 - Retrieval and Behind Enemy Lines come next. Not packaged yet.

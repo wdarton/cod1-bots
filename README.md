@@ -23,6 +23,8 @@
 - Difficulty, roles and adaptation: `node tools/m4test.js`. Everything at once: `bash tools/regress.sh`
 - Map change and restart test: `bash tools/maptest.sh 5`
 
+- A match hosted from the game window, over several restarts: `node tools/hosttest.js sd` (opens a window for about a minute). Run it whenever something changes about how the scripts are loaded: dedicated servers do not show those mistakes
+- The scripts reach the game as one archive, `zz_codbots.pk3`, see `tools/pack.js`. Single files are lost at the first restart of a hosted match
 - Release: `node tools/release.js` builds the package and checks it for private data; `node tools/installtest.js`, `node tools/plainguest.js` and `node tools/perftest.js` test it
 
 **Host controls:** type them in the console (`~`), or put them in a settings file and load it with `+exec`. All are explained in `mod/codbots_example.cfg`; `codbots_help 1` lists them. In short: `codbots_fill 8` keeps 8 players in the match, `codbots_add 2` and `codbots_remove Otto` change it by hand, `codbots_report 1` shows everything. Keep `scr_awe_bots 0`.

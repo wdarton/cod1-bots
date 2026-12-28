@@ -1,6 +1,7 @@
 // Launch / query / stop an isolated loopback CoDMP dedicated server.
 // node tools/server.js start [+set k v ...] | client | rcon <cmd> | wait <text> <seconds> | log [n] | games | stop | close <process>
 // MODDIR=folder tries another copy of the mod in place of mod/, for example while tests are running on that one.
+// LOOSE=1 leaves the scripts as single files; see pack.js for why that does not do for a game hosted in a window.
 // UPDATES=20 runs it at the game's own rate instead of the mod's 40 updates a second. How games are closed: gamewindow.js
 const {spawn}=require('child_process'),dgram=require('dgram'),fs=require('fs'),path=require('path'),win=require('./gamewindow.js');
 const root=path.resolve(__dirname,'..'),game=path.join(root,'CoD1','Call of Duty Game of the Year Edition');
@@ -19,6 +20,7 @@ if(cmd==='start'){
   for(const p of fs.readdirSync(path.join(game,'Main')).filter(p=>/\.pk3$|_mp_x86\.dll$/i.test(p))){const t=path.join(base,'main',p);if(!fs.existsSync(t))fs.linkSync(path.join(game,'Main',p),t)}
   fs.rmSync(path.join(base,'codbots'),{recursive:true,force:true});fs.rmSync(path.join(home,'codbots','maps'),{recursive:true,force:true});fs.rmSync(path.join(home,'codbots','game_mp_x86.dll'),{force:true});
   for(const m of (process.env.MOD||'').split(',').filter(Boolean))fs.cpSync(path.resolve(root,m==='mod'&&process.env.MODDIR||m),path.join(base,'codbots'),{recursive:true});
+  if(process.env.LOOSE!=='1')require('./pack.js').pack(path.join(base,'codbots')); // one archive, as released
   for(const f of ['games_mp.log'])fs.rmSync(path.join(home,'codbots',f),{force:true});
   for(const l of findLogs(home))fs.unlinkSync(l);
   if(process.env.CFG){fs.copyFileSync(path.resolve(root,process.env.CFG),path.join(home,'codbots','test_user.cfg'))}
@@ -30,7 +32,7 @@ if(cmd==='start'){
 }else if(cmd==='client'){ // windowed game that joins this instance's server, with its own settings folder
   try{win.makeRoom()}catch(e){console.log(e.message);process.exit(3)}
   const ch=path.join(home,'client');fs.mkdirSync(ch,{recursive:true});
-  let cb=path.join(home,'base'),mod=['+set','fs_game','codbots'];if(process.env.PLAIN){cb=path.join(root,'testenv','plainbase');mod=['+set','cl_allowdownload','0'];fs.mkdirSync(path.join(cb,'main'),{recursive:true});for(const x of fs.readdirSync(path.join(home,'base','main'))){const t=path.join(cb,'main',x);if(!fs.existsSync(t))fs.linkSync(path.join(home,'base','main',x),t)}}
+  let cb=path.join(home,'base'),mod=['+set','fs_game','codbots'];if(process.env.PLAIN){cb=path.join(root,'testenv','plainbase');mod=['+set','cl_allowdownload',process.env.DOWNLOAD?'1':'0'];fs.mkdirSync(path.join(cb,'main'),{recursive:true});for(const x of fs.readdirSync(path.join(home,'base','main'))){const t=path.join(cb,'main',x);if(!fs.existsSync(t))fs.linkSync(path.join(home,'base','main',x),t)}}
   const p=spawn(path.join(game,'CoDMP.exe'),[...WINDOW,'+set','fs_basepath',cb,'+set','fs_homepath',process.env.PLAIN?path.join(ch,'plain'):ch,...mod,'+set','name','Tester','+connect',(process.env.ADDR||'127.0.0.1')+':'+port,...(process.env.CLIENT_ARGS||'').split(' ').filter(Boolean)],{cwd:win.runDir(inst),detached:true,stdio:'ignore'});
   fs.writeFileSync(path.join(home,'client.pid'),String(p.pid));win.register(p.pid,true,inst);console.log(p.pid);p.unref();
 }else if(cmd==='rcon'){

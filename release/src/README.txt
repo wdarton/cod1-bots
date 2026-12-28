@@ -18,8 +18,9 @@ NEW IN 1.1
 - Fixed: two bots meeting on a narrow stair or ledge could block each other for
   good, and one could fall to its death trying to get past.
 
-To update from 1.0, replace the folder "codbots". Keep a copy of your
-codbots_settings.cfg if you changed it; the settings are the same as before.
+To update, delete the old folder "codbots" first, then copy the new one. Keep a
+copy of your codbots_settings.cfg if you changed it; the settings are the same
+as before.
 
 
 WHAT YOU NEED
@@ -29,7 +30,8 @@ WHAT YOU NEED
   have wcanka_awe_v1.4.4.pk3 there, get AWE first (originally at awemod.com)
 
 Only the host needs CodBots. People who join need nothing extra, just the same
-game and mods as before.
+game and mods as before. If they have automatic downloads switched on, their
+game fetches the bot scripts (zz_codbots.pk3, less than 1 MB) when they join.
 
 
 INSTALL
@@ -88,9 +90,10 @@ GOOD TO KNOW
   codbots_report 1 says so. Everything else in the game keeps working.
 - PunkBuster is switched off in matches started with these files. Bots have not
   been tested with it.
-- On other maps bots stay where they spawn. In other modes they fight, but do
-  not plant bombs, take radios or carry documents.
-- Bots do not pick up weapons, climb ladders, lie down or use mounted guns.
+- On other maps bots stay where they spawn. In Retrieval and Behind Enemy Lines
+  they fight, but do not carry documents or follow those modes' rules.
+- Bots do not pick up weapons, lie down or use mounted guns, and climb only some
+  of the ladders.
 - Bots now and then get caught on rubble for a few seconds.
 - Leave AWE's own setting scr_awe_bots at 0.
 

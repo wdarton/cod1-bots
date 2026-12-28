@@ -3,7 +3,9 @@ main()
 {
 	while(!isDefined(level.codbots)) wait 0.1;
 	if(isDefined(game["sk_done"])) { level thread table(); return; } game["sk_done"] = true; // modes with rounds start the scripts afresh every round, the bots stay
+	if(getCvar("test_host") != "") level thread hostJoins(getCvar("test_host"));
 	wait 5.5;
+	p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) return; // map_restart: they are still here
 	if(getCvarInt("test_nobush") > 0) level.fo_off = true;
 	ax = getCvarInt("test_axis"); al = getCvarInt("test_allies");
 	names[0] = "Otto"; names[1] = "Jack"; names[2] = "Karl"; names[3] = "Bill"; names[4] = "Fritz"; names[5] = "Sam"; names[6] = "Hans"; names[7] = "Joe"; names[8] = "Emil"; names[9] = "Tom"; names[10] = "Kurt"; names[11] = "Walt";
@@ -28,5 +30,13 @@ points() { for(;;) { logPrint("HQP;allies;" + getTeamScore("allies") + "\n"); lo
 table()
 {
 	wait 8; p = getEntArray("player", "classname"); logPrint("RD;round " + game["roundsplayed"] + ";codbots_axis " + getCvar("codbots_axis") + ";codbots_allies " + getCvar("codbots_allies") + ";codbots_lock " + getCvar("codbots_lock") + ";score " + game["axisscore"] + " " + game["alliedscore"] + "\n");
-	for(i = 0; i < p.size; i++) { r = "-"; if(isDefined(p[i].cb_role)) r = p[i].cb_role; logPrint("RDP;" + p[i].name + ";" + p[i].pers["team"] + ";" + r + ";" + p[i].pers["weapon"] + ";" + p[i] getWeaponSlotWeapon("primary") + ";" + p[i].cb_mood + ";" + p[i].sessionstate + ";deaths " + p[i].pers["deaths"] + "\n"); }
+	for(i = 0; i < p.size; i++) { if(!isDefined(p[i].codbot)) continue; r = "-"; if(isDefined(p[i].cb_role)) r = p[i].cb_role; logPrint("RDP;" + p[i].name + ";" + p[i].pers["team"] + ";" + r + ";" + p[i].pers["weapon"] + ";" + p[i] getWeaponSlotWeapon("primary") + ";" + p[i].cb_mood + ";" + p[i].sessionstate + ";deaths " + p[i].pers["deaths"] + "\n"); }
+}
+// The one whose game window it is closes the server info, picks a side and a weapon, and then stands about. For tools/hosttest.js
+hostJoins(team)
+{
+	w["american"] = "m1garand_mp"; w["british"] = "enfield_mp"; w["russian"] = "mosin_nagant_mp"; w["german"] = "kar98k_mp"; me = undefined;
+	while(!isDefined(me)) { wait 0.5; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(p[i] getEntityNumber() == 0 && !isDefined(p[i].codbot)) me = p[i]; }
+	wait 1; me notify("menuresponse", game["menu_serverinfo"], "close"); wait 0.5; me closeMenu(); me notify("menuresponse", game["menu_team"], team); wait 0.5; me closeMenu(); me notify("menuresponse", game["menu_weapon_" + team], w[game[team]]); wait 0.5; me closeMenu();
+	logPrint("SK;host;" + me.name + ";" + me.pers["team"] + ";" + me.sessionstate + "\n");
 }

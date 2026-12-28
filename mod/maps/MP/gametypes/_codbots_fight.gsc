@@ -449,7 +449,7 @@ hunt(now)
 toss()
 {
 	g = self getWeaponSlotWeapon("grenade"); if(g == "none" || !isDefined(level.cb_windex[g]) || self getWeaponSlotClipAmmo("grenade") < 1) return false;
-	to = self.f_last; d = distance(self.origin, to); if(d < 380 || d > 1400) return false;
+	to = self.f_last; d = distance(self.origin, to); if(d < 380 || d > 1400 || to[2] - self.origin[2] > 120) return false; // not up to another floor: it would come back off the wall
 	p = getEntArray("player", "classname");
 	if(!level.cb_ffa) for(i = 0; i < p.size; i++) if(p[i] != self && p[i].sessionstate == "playing" && !(self isFoe(p[i])) && distance(p[i].origin, to) < 320) return false;
 	t = bulletTrace(self eye(), self eye() + (0,0,110), false, self); if(t["fraction"] < 1) return false; // low ceiling

@@ -10,6 +10,6 @@ sd) node tools/sdtest.js > testenv/fin_sdtour.txt 2>&1
 old) bash testenv/oldmaps.sh > testenv/fin_1old.txt 2>&1 ;;
 round) bash testenv/round.sh $NEW > testenv/fin_2round.txt 2>&1 ;;
 tdm) FIRST=600 node tools/matchtest.js 1.2 5 $ALL > testenv/fin_3tdmdm.txt 2>&1 ;;
-tour) node tools/hqtest.js > testenv/fin_4tour.txt 2>&1 ;;
+tour) FIRST=550 node tools/hqtest.js > testenv/fin_4tour.txt 2>&1 ;;
 hq) FIRST=600 MODES=hq LIMIT=300 node tools/matchtest.js 6 5 $ALL > testenv/fin_5hq.txt 2>&1 ;;
 esac; done; date "+%T done"

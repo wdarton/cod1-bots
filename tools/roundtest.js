@@ -4,7 +4,7 @@ const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[p
 const base=['+set','g_gametype','sd','+set','scr_awe_mortar','0','+set','scr_sd_scorelimit','0','+set','scr_sd_roundlength','0.6','+set','codbots_navlog','1','+set','test_seconds','0'];
 const flip=t=>t==='axis'?'allies':'axis',sizes=R=>[R.p.filter(x=>x.t==='axis').length,R.p.filter(x=>x.t==='allies').length].join(' to ');
 const cases={
- swap:{set:['+set','scr_awe_team_swap','1','+set','test_axis','0','+set','test_allies','0','+set','codbots_axis','4','+set','codbots_allies','2','+set','codbots_lock','axis'],rounds:3,
+ swap:{set:['+set','scr_awe_team_swap','1','+set','test_axis','0','+set','test_allies','0','+set','codbots_axis','4','+set','codbots_allies','2','+set','codbots_lock','axis'],rounds:4,
   async after(env,T){const cv=async n=>((await run(['rcon',n],env)).match(/is:"([^"^]*)/)||[])[1]||'',all=async()=>[await cv('codbots_axis'),await cv('codbots_allies'),await cv('codbots_lock'),await cv('codbots_swapped')].join();const a=await all();await run(['rcon','map','mp_brecourt'],env);await new Promise(r=>setTimeout(r,14000));const b=await all();T(b==='4,2,axis,0'&&/1$/.test(a),`a new map starts with the settings as they were written: ${a} became ${b}`);const st=await cv('codbots_status');T(/axis 4 .*allies 2 /.test(st),'and with the bots on those sides: '+st.slice(0,150))},
   check(R,T){
   for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i],moved=b.p.filter(x=>a.p.find(y=>y.n===x.n)?.t===flip(x.t)).length;T(moved===6,`round ${b.no}: ${moved} of 6 bots changed sides with the swap, now ${sizes(b)}`);T(b.ax===a.al&&b.al===a.ax&&b.lock===flip(a.lock),`round ${b.no}: settings follow (codbots_axis ${b.ax}, codbots_allies ${b.al}, codbots_lock ${b.lock})`)}

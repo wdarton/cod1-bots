@@ -8,6 +8,7 @@
 //            and leave the planting to that person
 //   g<zone>  someone who is not a bot guards that zone together with the bots, and defuses the bomb there: the bots share out the zones with
 //            that person in mind and leave the defusing alone
+//   k<zone>  as d, but the bots are put here and there around the bomb just before it explodes: who survives, and who does not?
 // The other side has someone who is out of everyone's sight below the map, so that the round goes on.
 main()
 {
@@ -26,16 +27,18 @@ main()
 	level thread menus(); what = list[n]; kind = what[0]; at = 0; if(what[1] == "1") at = 1;
 	while(!level.sd_on) wait 0.05;
 	s = strangers(theirs); for(i = 0; i < s.size; i++) s[i] thread below(at, i); mate = undefined; if(kind == "h" || kind == "g") { l = strangers(mine); mate = l[0]; mate thread person(at, kind); level thread shares(mate, at, kind); }
-	if(kind == "h") { maps\mp\gametypes\_codbots_sd::switchTo(1 - at, "test"); level.sd_switched = false; } else if(attack) { maps\mp\gametypes\_codbots_sd::switchTo(at, "test"); if(kind == "x") level thread surprise(s[0], at, kind); } else { wait 11; s[1] thread plants(at); if(kind == "y" || kind == "z") level thread surprise(s[0], at, kind); }
+	if(kind == "h") { maps\mp\gametypes\_codbots_sd::switchTo(1 - at, "test"); level.sd_switched = false; } else if(attack) { maps\mp\gametypes\_codbots_sd::switchTo(at, "test"); if(kind == "x") level thread surprise(s[0], at, kind); } else { wait 11; s[1] thread plants(at); if(kind == "y" || kind == "z") level thread surprise(s[0], at, kind); if(kind == "k") level thread scatter(); }
 	t0 = getTime(); while(!level.bombplanted && !level.roundended && getTime() - t0 < 150000) wait 0.05;
 	if(!level.bombplanted) { logPrint("ST;" + what + ";FAIL;no bomb planted\n"); report(); if(!level.roundended) level thread maps\mp\gametypes\sd::endRound("draw"); return; }
 	t1 = getTime(); if(attack) logPrint("ST;" + what + ";planted;" + (t1 - t0) * 0.001 + ";" + level.bombmodel.origin + "\n"); alive = 0; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing") alive++;
 	close = 0; samples = 0;
 	while(!level.roundended && getTime() - t1 < 63000)
 	{
-		wait 0.25; if(getTime() - t1 > 45000) continue; samples++; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing" && isDefined(level.sd_bomb) && distance(p[i].origin, level.sd_bomb) < 1000) close++;
+		wait 0.25; if(getTime() - t1 > 58000 && isDefined(level.sd_bomb)) { p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing") { p[i].st_d = distance(p[i].origin, level.sd_bomb); p[i].st_h = ""; if(isDefined(p[i].sd_sheltered) && p[i].sd_sheltered) p[i].st_h = " sheltered"; } }
+		if(getTime() - t1 > 45000) continue; samples++; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing" && isDefined(level.sd_bomb) && distance(p[i].origin, level.sd_bomb) < 1000) close++;
 	}
 	took = (getTime() - t1) * 0.001; left = 0; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing") left++;
+	if(attack) for(i = 0; i < p.size; i++) if(isDefined(p[i].st_d)) logPrint("STE;" + (int)p[i].st_d + p[i].st_h + ";" + p[i].sessionstate + "\n"); // how far from it everybody was
 	if(attack) { r = "ok"; if(!level.bombexploded || left < alive) r = "FAIL"; logPrint("ST;" + what + ";" + r + ";exploded " + level.bombexploded + ";" + left + " of " + alive + " got away;" + (close / samples) + " close by\n"); }
 	else { r = "ok"; if(level.bombexploded) r = "FAIL"; logPrint("ST;" + what + ";" + r + ";over after " + took + ";exploded " + level.bombexploded + ";" + level.sd_bomb + ";" + left + " of " + alive + " alive\n"); if(r == "FAIL") report(); }
 	if(!level.roundended) { logPrint("ST;" + what + ";FAIL;the round went on\n"); level thread maps\mp\gametypes\sd::endRound("draw"); }
@@ -100,4 +103,16 @@ report()
 {
 	p = getEntArray("player", "classname");
 	for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { j = "none"; if(isDefined(p[i].sd_job)) j = p[i].sd_job; d = "none"; if(isDefined(p[i].sd_dest)) d = p[i].sd_dest; w = "-"; if(isDefined(p[i].sd_where)) w = p[i].sd_where; logPrint("ST;bot;" + p[i].name + ";" + p[i].sessionstate + ";" + p[i].origin + ";" + p[i].nav_state + ";job " + j + " at " + w + ";to " + d + "\n"); }
+}
+scatter()
+{
+	while(!level.bombplanted) wait 0.05; t0 = getTime(); p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { p[i].codbot_busy = true; p[i] maps\mp\gametypes\_codbots::setInput(0); }
+	wait 57.5; b = level.bombmodel.origin; used = [];
+	for(i = 0; i < p.size; i++)
+	{
+		if(!isDefined(p[i].codbot) || p[i].sessionstate != "playing") continue; hide = (i % 5 != 0);
+		for(k = 0; k < 400; k++) { w = randomInt(level.nav_o.size); o = level.nav_o[w]; d = distance(o, b); if(d < 120 || d > 540 || isDefined(used[w])) continue; c = maps\mp\gametypes\_codbots_sd::clearly(b + (0,0,10), o + (0,0,40), undefined); if(hide && c) continue; if(!hide && !c) continue; used[w] = true; p[i] setOrigin(o + (0,0,2)); break; }
+	}
+	wait 1; for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { p[i].st_d = distance(p[i].origin, b); n = 0; for(z = 5; z < 75; z = z + 13) if(maps\mp\gametypes\_codbots_sd::clearly(b + (0,0,3), p[i].origin + (0,0,z), undefined)) n++; p[i].st_c = n; p[i].st_z = p[i].origin[2] - b[2]; }
+	while(!level.bombexploded) wait 0.05; wait 0.5; for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { r = "dead"; if(p[i].sessionstate == "playing") r = "alive, health " + p[i].health; logPrint("STK;" + (int)p[i].st_d + " away;" + (int)p[i].st_z + " higher;" + p[i].st_c + " of 6 in view;" + r + "\n"); }
 }

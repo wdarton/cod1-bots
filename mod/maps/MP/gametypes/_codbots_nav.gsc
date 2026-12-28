@@ -72,6 +72,7 @@ whereTo()
 	return x + " view " + self.angles[1] + " wait " + (self.nav_wait - getTime()) + " still " + self.nav_still + " mark " + (getTime() - self.nav_marktime) + " spawned " + (getTime() - self.cb_spawned);
 }
 // Whichever of these waypoints is closest on foot, without coming near shun on the way. list: a true for the number of each.
+// Everyone goes to one of their own, and nobody stops on a stair or in a doorway, where the others have to get past.
 moveToAny(list, shun)
 {
 	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_shun = shun; self.nav_reach = 1000000; self thread plan();
@@ -252,7 +253,7 @@ search(a, b)
 			hk[i] = hk[c]; hn[i] = hn[c]; i = c;
 		}
 		hk[i] = k; hn[i] = m;
-		if(n == b || (b < 0 && isDefined(self.nav_goals[n]))) { b = n; found = true; break; }
+		if(n == b || (b < 0 && isDefined(self.nav_goals[n]) && (!isDefined(self.nav_anyway) || self vacant(n)))) { b = n; found = true; break; }
 		if(isDefined(done[n])) continue;
 		if(b < 0 && g[n] > self.nav_reach) break; // cover farther off than this is no use
 		done[n] = true;
@@ -280,6 +281,12 @@ search(a, b)
 	len = 0; for(n = b; n >= 0; n = from[n]) len++;
 	for(n = b; n >= 0; n = from[n]) { len--; route[len] = n; }
 	return route;
+}
+vacant(n)
+{
+	if(level.nav_r[n] < 20) return false; p = getEntArray("player", "classname");
+	for(i = 0; i < p.size; i++) if(p[i] != self && p[i].sessionstate == "playing" && isDefined(p[i].nav_anyway) && isDefined(p[i].nav_goalwp) && p[i].nav_goalwp == n) return false;
+	return true;
 }
 // Does a walk from a to b come within a body's width or so of o?
 passes(a, b, o)

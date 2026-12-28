@@ -61,3 +61,4 @@ Other runs:
 8. Run `node tools/nav/cases2.js <map>`, which picks route tests, then `node tools/m2test.js <map>` and `node tools/matchtest.js 1.2 5 <map>`.
 9. If the map has thick fog, add where it ends to `fogEnds()` in `_codbots_sight.gsc`, and the share of roles to `_codbots_roster.gsc` if the default does not suit it.
 10. If the map has Headquarters radios, run `node tools/nav/hq.js <map>` last, add the map to the `switch` in `_codbots_hq.gsc`, and run `node tools/hqtest.js <map>`.
+11. If the map has bomb zones, do the same with `node tools/nav/sd.js <map>`, `_codbots_sd.gsc` and `node tools/sdtest.js <map>`.

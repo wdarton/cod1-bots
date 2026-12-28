@@ -18,10 +18,10 @@ init()
 }
 // The numbers in the map's file refer to its waypoints.
 fits(n) { level.sd_from = n; if(level.nav_o.size == n) return true; logPrint("CODBOTS;sd;the places do not belong to this route data, run tools/nav/sd.js\n"); level.sd_bad = true; return false; }
-addZone(n, o) { level.sd_zone[n] = o; level.sd_plant[n] = []; level.sd_near[n] = []; level.sd_out[n] = []; level.sd_view[n] = []; }
+addZone(n, o, e) { level.sd_zone[n] = o; level.sd_far[n] = e; level.sd_plant[n] = []; level.sd_near[n] = []; level.sd_out[n] = []; level.sd_view[n] = []; }
 addPlant(n, o, w) { i = level.sd_plant[n].size; level.sd_plant[n][i]["o"] = o; level.sd_plant[n][i]["w"] = w; addNear(n, o, w); }
 addNear(n, o, w) { i = level.sd_near[n].size; level.sd_near[n][i]["o"] = o; level.sd_near[n][i]["w"] = w; }
-addAround(n, o, full, low, w, a, x) { i = level.sd_out[n].size; level.sd_out[n][i]["o"] = o; level.sd_out[n][i]["w"] = w; level.sd_out[n][i]["full"] = full; level.sd_out[n][i]["low"] = low; level.sd_out[n][i]["allies"] = a; level.sd_out[n][i]["axis"] = x; }
+addAround(n, o, full, low, w, a, x, e) { i = level.sd_out[n].size; level.sd_out[n][i]["o"] = o; level.sd_out[n][i]["w"] = w; level.sd_out[n][i]["full"] = full; level.sd_out[n][i]["low"] = low; level.sd_out[n][i]["allies"] = a; level.sd_out[n][i]["axis"] = x; level.sd_out[n][i]["e"] = e; }
 addView(n, p, a, x) { i = level.sd_view[n].size; level.sd_view[n][i]["p"] = p; level.sd_view[n][i]["allies"] = a; level.sd_view[n][i]["axis"] = x; }
 // Something that is only there in this mode stands in the way.
 shutLink(a, b)
@@ -97,9 +97,33 @@ planted(now)
 		for(i = 0; i < level.sd_near[n].size; i++) { s = level.sd_near[n][i]; if(distance(s["o"], level.sd_bomb) > far || distance(s["o"], level.sd_bomb) < 14) continue; t = bulletTrace(s["o"] + (0,0,58), aim, false, undefined); if(t["fraction"] < 0.9) continue; level.sd_reach[level.sd_reach.size] = s; }
 	}
 	level.sd_safe = []; for(i = 0; i < level.nav_o.size; i++) if((i < level.nav_inside || i >= level.sd_from) && distance(level.nav_o[i], level.sd_bomb) > 600) level.sd_safe[i] = true; // out of reach of the explosion
+	level.sd_eyes = []; // where to look from: the bomb itself is solid, and something may stand right beside it, so take only points that can be seen from where people stand
+	for(z = 16; z < 50 && level.sd_eyes.size < 2; z = z + 9) for(i = 0; i < level.sd_reach.size; i++) if(clearly(level.sd_bomb + (0,0,z), level.sd_reach[i]["o"] + (0,0,58), undefined)) { level.sd_eyes[level.sd_eyes.size] = level.sd_bomb + (0,0,z); break; }
+	if(level.sd_eyes.size > 0) level thread shelters();
 	for(i = 0; i < level.sd_out[n].size; i++) level.sd_out[n][i]["sees"] = (clearly(level.sd_out[n][i]["o"] + (0,0,58), level.sd_bomb + (0,0,20), undefined) || clearly(level.sd_out[n][i]["o"] + (0,0,58), level.sd_bomb + (0,0,50), undefined));
 	note("planted;" + n + ";" + level.sd_bomb + ";" + level.sd_reach.size + " places to defuse it from");
 }
+// Walls keep the explosion off, so a place behind one will do as well. This takes a while to look through.
+shelters()
+{
+	k = 0; for(i = 0; i < level.nav_o.size; i++)
+	{
+		if((i >= level.nav_inside && i < level.sd_from) || isDefined(level.sd_safe[i]) || distance(level.nav_o[i], level.sd_bomb) < 320) continue;
+		if(hidden(level.nav_o[i], 36)) level.sd_safe[i] = true; k++; if(k % 5 == 0) wait 0.05;
+	}
+}
+// Is somebody at o out of sight of the bomb from head to foot, and this far to either side?
+hidden(o, wide)
+{
+	for(i = 0; i < level.sd_eyes.size; i++)
+	{
+		b = level.sd_eyes[i]; v = maps\mp\_utility::vectorScale(vectorNormalize((o[1] - b[1], b[0] - o[0], 0)), wide);
+		for(z = 6; z < 70; z = z + 30) { u = o + (0,0,z); if(reaches(b, u) || reaches(b, u + v) || reaches(b, u - v)) return false; }
+	}
+	return (level.sd_eyes.size > 0);
+}
+// Would the explosion get from a to b? Only the map itself stops it: what the bomb is there to destroy is gone by then.
+reaches(a, b) { t = bulletTrace(a, b, false, undefined); return (t["fraction"] > 0.97 || isDefined(t["entity"])); }
 // Planting and defusing make a noise. Those of the other side who are close enough prick up their ears, and tell the others.
 heard(team, pos, n, now)
 {
@@ -228,7 +252,7 @@ afterwards(b, attack, now)
 	left = (level.sd_boom - now) * 0.001; stay = []; busy = false;
 	for(i = 0; i < b.size; i++)
 	{
-		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); need = 3.5 + (660 - d) / 110; if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(2); // how long it takes to get out of reach
+		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); need = 2.5; e = level.sd_far[level.sd_where]; if(isDefined(b[i].sd_exit)) e = b[i].sd_exit; if(d < 600) need = need + e / 160; if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(2); // how long it takes to get out of reach
 		late = false; if(attack) late = (left < 10 && !level.sd_told && left < need + b[i].sd_nerve); else late = (left < 10.3 + (d - 60) / 170 && left < need + 4 + b[i].sd_nerve);
 		if(isDefined(b[i].sd_job) && b[i].sd_job == "flee") late = true;
 		if(late) { if(!isDefined(b[i].sd_job) || b[i].sd_job != "flee") { b[i].sd_job = "flee"; note("flee;" + b[i] getEntityNumber() + ";" + (int)d + " away;" + (int)left + " s left"); } continue; }
@@ -248,7 +272,7 @@ personDefuses()
 }
 
 // ---- called by the think loop ----
-newLife() { self.sd_job = undefined; self.sd_where = undefined; self.sd_dest = undefined; self.sd_rest = undefined; self.sd_seen = undefined; self.sd_react = undefined; self.sd_wait = undefined; self.sd_work = undefined; self.sd_alarm = undefined; self.sd_unfit = undefined; self.sd_sent = undefined; self.sd_tries = 0; self.sd_nerve = undefined; self.sd_dead = undefined; }
+newLife() { self.sd_job = undefined; self.sd_where = undefined; self.sd_dest = undefined; self.sd_rest = undefined; self.sd_seen = undefined; self.sd_react = undefined; self.sd_wait = undefined; self.sd_work = undefined; self.sd_alarm = undefined; self.sd_unfit = undefined; self.sd_sent = undefined; self.sd_tries = 0; self.sd_nerve = undefined; self.sd_spot = undefined; self.sd_exit = undefined; self.sd_dead = undefined; }
 code() { j = 0; if(self.sd_job == "plant") j = 1; if(self.sd_job == "in") j = 2; if(self.sd_job == "defuse") j = 3; if(self.sd_job == "flee") j = 4; k = level.sd_order * 100 + self.sd_where * 10 + j; if(self alarmed() && self.sd_job != "flee") k = k + 0.5; return k; }
 // Something has changed: finish the thought, then drop the old errand. Called every frame while nothing else is going on.
 check()
@@ -312,7 +336,7 @@ choose()
 	if(!isDefined(best)) { if(job == "plant" || job == "defuse") self.sd_unfit = true; self drop(); self.sd_dest = self.origin; self.sd_lowspot = false; self.nav_state = "arrived"; return true; } // all taken: stay for a while
 	self go(best); self maps\mp\gametypes\_codbots_nav::moveToPlace(best["o"], best["w"]); return true;
 }
-go(spot) { self drop(); self.sd_dest = spot["o"]; self.sd_lowspot = false; if(isDefined(spot["low"]) && spot["low"] > spot["full"]) self.sd_lowspot = true; }
+go(spot) { self drop(); self.sd_dest = spot["o"]; self.sd_exit = spot["e"]; self.sd_lowspot = false; if(isDefined(spot["low"]) && spot["low"] > spot["full"]) self.sd_lowspot = true; }
 claimed(o)
 {
 	p = players();
@@ -371,7 +395,9 @@ disturbed(need, spare)
 // Run to the closest place on foot that the explosion does not reach.
 flee(now)
 {
-	if(distance(self.origin, level.sd_bomb) > 560) { self.sd_dest = undefined; self watch(now); return true; }
+	if(!isDefined(self.sd_spot) || distance(self.origin, self.sd_spot) > 8) { self.sd_spot = self.origin; self.sd_sheltered = (distance(self.origin, level.sd_bomb) > 560 || (distance(self.origin, level.sd_bomb) > 300 && hidden(self.origin, 24))); }
+	if(self.sd_sheltered) { self.sd_dest = undefined; self watch(now); return true; }
+	if(self.nav_state == "arrived" && isDefined(self.nav_goalwp)) level.sd_safe[self.nav_goalwp] = undefined; // not quite, seen from where we stand
 	self drop(); self maps\mp\gametypes\_codbots_nav::moveToAny(level.sd_safe, level.sd_bomb); return true;
 }
 

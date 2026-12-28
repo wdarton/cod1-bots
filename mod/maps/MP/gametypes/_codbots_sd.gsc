@@ -18,10 +18,10 @@ init()
 }
 // The numbers in the map's file refer to its waypoints.
 fits(n) { level.sd_from = n; if(level.nav_o.size == n) return true; logPrint("CODBOTS;sd;the places do not belong to this route data, run tools/nav/sd.js\n"); level.sd_bad = true; return false; }
-addZone(n, o, e) { level.sd_zone[n] = o; level.sd_far[n] = e; level.sd_plant[n] = []; level.sd_near[n] = []; level.sd_out[n] = []; level.sd_view[n] = []; }
+addZone(n, o) { level.sd_zone[n] = o; level.sd_plant[n] = []; level.sd_near[n] = []; level.sd_out[n] = []; level.sd_view[n] = []; }
 addPlant(n, o, w) { i = level.sd_plant[n].size; level.sd_plant[n][i]["o"] = o; level.sd_plant[n][i]["w"] = w; addNear(n, o, w); }
 addNear(n, o, w) { i = level.sd_near[n].size; level.sd_near[n][i]["o"] = o; level.sd_near[n][i]["w"] = w; }
-addAround(n, o, full, low, w, a, x, e) { i = level.sd_out[n].size; level.sd_out[n][i]["o"] = o; level.sd_out[n][i]["w"] = w; level.sd_out[n][i]["full"] = full; level.sd_out[n][i]["low"] = low; level.sd_out[n][i]["allies"] = a; level.sd_out[n][i]["axis"] = x; level.sd_out[n][i]["e"] = e; }
+addAround(n, o, full, low, w, a, x) { i = level.sd_out[n].size; level.sd_out[n][i]["o"] = o; level.sd_out[n][i]["w"] = w; level.sd_out[n][i]["full"] = full; level.sd_out[n][i]["low"] = low; level.sd_out[n][i]["allies"] = a; level.sd_out[n][i]["axis"] = x; }
 addView(n, p, a, x) { i = level.sd_view[n].size; level.sd_view[n][i]["p"] = p; level.sd_view[n][i]["allies"] = a; level.sd_view[n][i]["axis"] = x; }
 // Something that is only there in this mode stands in the way.
 shutLink(a, b)
@@ -91,7 +91,7 @@ planted(now)
 {
 	level.sd_boom = now + 60000; level.sd_bomb = level.bombmodel.origin; level.sd_defusing = false; level.sd_told = false; level.sd_where = 0; if(distance(level.sd_bomb, level.sd_zone[1]) < distance(level.sd_bomb, level.sd_zone[0])) level.sd_where = 1;
 	n = level.sd_where; level.sd_reach = []; aim = level.sd_bomb + (0,0,6);
-	for(far = 50; far <= 60 && level.sd_reach.size < 2; far = far + 10)
+	for(far = 50; far <= 62 && level.sd_reach.size < 2; far = far + 6)
 	{
 		level.sd_reach = [];
 		for(i = 0; i < level.sd_near[n].size; i++) { s = level.sd_near[n][i]; if(distance(s["o"], level.sd_bomb) > far || distance(s["o"], level.sd_bomb) < 14) continue; t = bulletTrace(s["o"] + (0,0,58), aim, false, undefined); if(t["fraction"] < 0.9) continue; level.sd_reach[level.sd_reach.size] = s; }
@@ -252,8 +252,9 @@ afterwards(b, attack, now)
 	left = (level.sd_boom - now) * 0.001; stay = []; busy = false;
 	for(i = 0; i < b.size; i++)
 	{
-		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); need = 2.5; e = level.sd_far[level.sd_where]; if(isDefined(b[i].sd_exit)) e = b[i].sd_exit; if(d < 600) need = need + e / 160; if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(2); // how long it takes to get out of reach
-		late = false; if(attack) late = (left < 10 && !level.sd_told && left < need + b[i].sd_nerve); else late = (left < 10.3 + (d - 60) / 170 && left < need + 4 + b[i].sd_nerve);
+		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(1.5); late = false;
+		// Ten seconds before the end nobody can begin to defuse any more: time to go, a little sooner or later. For a defender it is too late as soon as the way there takes too long as well.
+		if(attack) late = (left < 10 - b[i].sd_nerve && !level.sd_told); else late = (left < 10.3 + (d - 60) / 170);
 		if(isDefined(b[i].sd_job) && b[i].sd_job == "flee") late = true;
 		if(late) { if(!isDefined(b[i].sd_job) || b[i].sd_job != "flee") { b[i].sd_job = "flee"; note("flee;" + b[i] getEntityNumber() + ";" + (int)d + " away;" + (int)left + " s left"); } continue; }
 		stay[stay.size] = b[i];
@@ -272,7 +273,7 @@ personDefuses()
 }
 
 // ---- called by the think loop ----
-newLife() { self.sd_job = undefined; self.sd_where = undefined; self.sd_dest = undefined; self.sd_rest = undefined; self.sd_seen = undefined; self.sd_react = undefined; self.sd_wait = undefined; self.sd_work = undefined; self.sd_alarm = undefined; self.sd_unfit = undefined; self.sd_sent = undefined; self.sd_tries = 0; self.sd_nerve = undefined; self.sd_spot = undefined; self.sd_exit = undefined; self.sd_dead = undefined; }
+newLife() { self.sd_job = undefined; self.sd_where = undefined; self.sd_dest = undefined; self.sd_rest = undefined; self.sd_seen = undefined; self.sd_react = undefined; self.sd_wait = undefined; self.sd_work = undefined; self.sd_alarm = undefined; self.sd_unfit = undefined; self.sd_sent = undefined; self.sd_tries = 0; self.sd_nerve = undefined; self.sd_spot = undefined; self.sd_dead = undefined; }
 code() { j = 0; if(self.sd_job == "plant") j = 1; if(self.sd_job == "in") j = 2; if(self.sd_job == "defuse") j = 3; if(self.sd_job == "flee") j = 4; k = level.sd_order * 100 + self.sd_where * 10 + j; if(self alarmed() && self.sd_job != "flee") k = k + 0.5; return k; }
 // Something has changed: finish the thought, then drop the old errand. Called every frame while nothing else is going on.
 check()
@@ -298,7 +299,7 @@ place()
 	if(isDefined(self.sd_dest) && (self.nav_state == "idle" || (!isDefined(self.sd_rest) && distance(self.origin, self.sd_dest) > 70))) self.sd_dest = undefined; // a fight came in between: choose again from here
 	if(self.sd_job == "flee") return self flee(now);
 	if(self.sd_job == "plant" && isDefined(self.sd_dest) && self readyToPlant()) { self plant(); return true; }
-	if(self.sd_job == "defuse" && isDefined(self.sd_dest) && isDefined(level.sd_trigger) && distance(self.origin, level.sd_bomb) < 62) { self defuse(); return true; }
+	if(self.sd_job == "defuse" && isDefined(self.sd_dest) && isDefined(level.sd_trigger) && distance(self.origin, level.sd_bomb) < 63.5) { self defuse(); return true; }
 	if(isDefined(self.sd_dest))
 	{
 		if(!isDefined(self.sd_rest)) // just got here
@@ -336,7 +337,7 @@ choose()
 	if(!isDefined(best)) { if(job == "plant" || job == "defuse") self.sd_unfit = true; self drop(); self.sd_dest = self.origin; self.sd_lowspot = false; self.nav_state = "arrived"; return true; } // all taken: stay for a while
 	self go(best); self maps\mp\gametypes\_codbots_nav::moveToPlace(best["o"], best["w"]); return true;
 }
-go(spot) { self drop(); self.sd_dest = spot["o"]; self.sd_exit = spot["e"]; self.sd_lowspot = false; if(isDefined(spot["low"]) && spot["low"] > spot["full"]) self.sd_lowspot = true; }
+go(spot) { self drop(); self.sd_dest = spot["o"]; self.sd_lowspot = false; if(isDefined(spot["low"]) && spot["low"] > spot["full"]) self.sd_lowspot = true; }
 claimed(o)
 {
 	p = players();
@@ -384,7 +385,7 @@ defuse()
 	}
 	if(done >= level.defusetime - 0.1) why = "done"; note("defuse " + why + ";" + self getEntityNumber() + ";" + done + ";" + (int)timeLeft() + " s left"); self stopWork();
 }
-stopWork() { self.sd_work = undefined; self.sd_rest = undefined; self maps\mp\gametypes\_codbots::setInput(0); }
+stopWork() { self.sd_work = undefined; self.sd_rest = undefined; self maps\mp\gametypes\_codbots_fight::want(self getWeaponSlotWeapon("primary")); self maps\mp\gametypes\_codbots::setInput(0); }
 // Break off because of someone in view, or a hit? Not if it is nearly done, and not if there would be no time to start again.
 disturbed(need, spare)
 {

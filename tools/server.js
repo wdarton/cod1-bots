@@ -1,5 +1,6 @@
 // Launch / query / stop an isolated loopback CoDMP dedicated server.
 // node tools/server.js start [+set k v ...] | client | rcon <cmd> | wait <text> <seconds> | log [n] | games | stop | close <process>
+// MODDIR=folder tries another copy of the mod in place of mod/, for example while tests are running on that one.
 // UPDATES=20 runs it at the game's own rate instead of the mod's 40 updates a second. How games are closed: gamewindow.js
 const {spawn}=require('child_process'),dgram=require('dgram'),fs=require('fs'),path=require('path'),win=require('./gamewindow.js');
 const root=path.resolve(__dirname,'..'),game=path.join(root,'CoD1','Call of Duty Game of the Year Edition');
@@ -17,7 +18,7 @@ if(cmd==='start'){
   const base=path.join(home,'base');fs.mkdirSync(path.join(base,'main'),{recursive:true});fs.mkdirSync(path.join(home,'codbots'),{recursive:true});
   for(const p of fs.readdirSync(path.join(game,'Main')).filter(p=>/\.pk3$|_mp_x86\.dll$/i.test(p))){const t=path.join(base,'main',p);if(!fs.existsSync(t))fs.linkSync(path.join(game,'Main',p),t)}
   fs.rmSync(path.join(base,'codbots'),{recursive:true,force:true});fs.rmSync(path.join(home,'codbots','maps'),{recursive:true,force:true});fs.rmSync(path.join(home,'codbots','game_mp_x86.dll'),{force:true});
-  for(const m of (process.env.MOD||'').split(',').filter(Boolean))fs.cpSync(path.resolve(root,m),path.join(base,'codbots'),{recursive:true});
+  for(const m of (process.env.MOD||'').split(',').filter(Boolean))fs.cpSync(path.resolve(root,m==='mod'&&process.env.MODDIR||m),path.join(base,'codbots'),{recursive:true});
   for(const f of ['games_mp.log'])fs.rmSync(path.join(home,'codbots',f),{force:true});
   for(const l of findLogs(home))fs.unlinkSync(l);
   if(process.env.CFG){fs.copyFileSync(path.resolve(root,process.env.CFG),path.join(home,'codbots','test_user.cfg'))}

@@ -202,6 +202,7 @@ fightOn(now)
 		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; }
 		if(now < self.f_strike) bits = 32; if(d > 50) bits = bits + 65536;
 		if(self.nav_state == "moving" || self.nav_state == "planning") self maps\mp\gametypes\_codbots_nav::stopMoving();
+		if(self getCurrentWeapon() == "none") self want(primary); // empty hands, after planting or defusing: get the weapon out first
 		self.f_shotuntil = 0; self.f_ads = 0; self press(bits); return;
 	}
 

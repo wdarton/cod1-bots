@@ -291,10 +291,11 @@ vacant(n)
 // Does a walk from a to b come within a body's width or so of o?
 passes(a, b, o)
 {
-	len = distance(a, b); d = distance(a, o); if(d > len + 60) return false;
+	len = distance(a, b); d = distance(a, o); if(d > len + 60) return false; k = 0;
 	if(len > 1) { k = vectorDot(o - a, b - a) / (len * len); if(k < 0) k = 0; if(k > 1) k = 1; d = distance(a + maps\mp\_utility::vectorScale(b - a, k), o); }
 	if(d >= 58) return false;
-	return (distance(b, o) < distance(a, o) + 1 || distance(a, o) >= 58); // walking away from it is fine
+	if(distance(b, o) < distance(a, o) + 1 || distance(a, o) >= 58) return true;
+	return (k > 0 && d < distance(a, o) - 6); // walking away from it is fine, but not if that leads past it first
 }
 // If the search is abandoned (new order, or the bot leaves), let the next one run.
 freeSearch()

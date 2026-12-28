@@ -28,10 +28,11 @@ main()
 	level thread menus(); what = list[n]; kind = what[0]; at = 0; if(what[1] == "1") at = 1;
 	while(!level.sd_on) wait 0.05;
 	s = strangers(theirs); for(i = 0; i < s.size; i++) s[i] thread below(at, i); mate = undefined; if(kind == "h" || kind == "g") { l = strangers(mine); mate = l[0]; mate thread person(at, kind); level thread shares(mate, at, kind); }
-	if(kind == "h") { maps\mp\gametypes\_codbots_sd::switchTo(1 - at, "test"); level.sd_switched = false; } else if(attack) { maps\mp\gametypes\_codbots_sd::switchTo(at, "test"); if(kind == "x") level thread surprise(s[0], at, kind); if(kind == "m") level thread brawl(theirs); } else { wait 11; s[1] thread plants(at); if(kind == "y" || kind == "z") level thread surprise(s[0], at, kind); if(kind == "k") level thread scatter(); }
+	if(kind == "h") { maps\mp\gametypes\_codbots_sd::switchTo(1 - at, "test"); level.sd_switched = false; } else if(attack) { maps\mp\gametypes\_codbots_sd::switchTo(at, "test"); if(kind == "x") level thread surprise(s[0], at, kind); if(kind == "m") level thread brawl(theirs, what); } else { wait 11; s[1] thread plants(at); if(kind == "y" || kind == "z") level thread surprise(s[0], at, kind); if(kind == "k") level thread scatter(); }
 	t0 = getTime(); while(!level.bombplanted && !level.roundended && getTime() - t0 < 150000) wait 0.05;
 	if(!level.bombplanted) { logPrint("ST;" + what + ";FAIL;no bomb planted\n"); report(); if(!level.roundended) level thread maps\mp\gametypes\sd::endRound("draw"); return; }
 	t1 = getTime(); if(attack) logPrint("ST;" + what + ";planted;" + (t1 - t0) * 0.001 + ";" + level.bombmodel.origin + "\n"); alive = 0; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].sessionstate == "playing") alive++;
+	if(kind == "m") return;
 	close = 0; samples = 0;
 	while(!level.roundended && getTime() - t1 < 63000)
 	{
@@ -117,12 +118,12 @@ scatter()
 	wait 1; for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { p[i].st_d = distance(p[i].origin, b); n = 0; for(z = 5; z < 75; z = z + 13) if(maps\mp\gametypes\_codbots_sd::clearly(b + (0,0,3), p[i].origin + (0,0,z), undefined)) n++; p[i].st_c = n; p[i].st_z = p[i].origin[2] - b[2]; }
 	while(!level.bombexploded) wait 0.05; wait 0.5; for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { r = "dead"; if(p[i].sessionstate == "playing") r = "alive, health " + p[i].health; logPrint("STK;" + (int)p[i].st_d + " away;" + (int)p[i].st_z + " higher;" + p[i].st_c + " of 6 in view;" + r + "\n"); }
 }
-brawl(team)
+brawl(team, what)
 {
 	p = getEntArray("player", "classname"); foe = undefined; for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].pers["team"] == team) foe = p[i]; foe.codbot_busy = true; foe setOrigin((level.sd_zone[0][0], level.sd_zone[0][1], -3000)); box = spawn("script_origin", foe.origin); foe linkTo(box); foe.awe_invulnerable = true;
 	bot = undefined; while(!isDefined(bot)) { wait 0.05; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].sd_work) && p[i] != foe && isDefined(level.sd_ent[p[i].sd_where]) && isDefined(level.sd_ent[p[i].sd_where].progresstime) && level.sd_ent[p[i].sd_where].progresstime > 4.3 && isDefined(level.sd_ent[p[i].sd_where].planting)) bot = p[i]; }
 	f = anglesToForward((0, bot.angles[1] + 180, 0)); for(y = 0; y < 360; y = y + 45) { f = anglesToForward((0, bot.angles[1] + 180 + y, 0)); o = bot.origin + (f[0] * 34, f[1] * 34, 0); t = bulletTrace(o + (0,0,60), o + (0,0,4), false, undefined); if(t["fraction"] > 0.9) break; }
 	foe unlink(); foe setOrigin(o + (0,0,2)); foe.codbot_busy = undefined; foe.awe_invulnerable = undefined; t0 = getTime(); for(i = 0; i < p.size; i++) if(p[i] != bot && p[i] != foe && isDefined(p[i].codbot)) p[i].codbot_busy = true;
 	for(k = 0; k < 30 && bot.sessionstate == "playing" && foe.sessionstate == "playing"; k++) { if(k % 2 == 0) logPrint("STM;" + (getTime() - t0) + ";" + distance(bot.origin, foe.origin) + " apart;planter " + bot getCurrentWeapon() + " " + bot.health + " " + bot.f_mode + " " + bot.f_visible + ";foe " + foe getCurrentWeapon() + " " + foe.health + " " + foe.f_mode + " " + foe.f_visible + " work " + isDefined(foe.sd_work) + "\n"); wait 0.5; }
-	r = "BOTH STILL THERE"; if(foe.sessionstate != "playing") r = "the planter won"; else if(bot.sessionstate != "playing") r = "the other won"; logPrint("ST;brawl;" + r + " after " + (getTime() - t0) * 0.001 + " s\n"); level thread maps\mp\gametypes\sd::endRound("draw");
+	r = "FAIL;both still there"; if(foe.sessionstate != "playing") r = "ok;the planter won"; else if(bot.sessionstate != "playing") r = "ok;the other won"; logPrint("ST;" + what + ";" + r + " after " + (getTime() - t0) * 0.001 + " s\n"); level thread maps\mp\gametypes\sd::endRound("draw");
 }

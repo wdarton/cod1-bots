@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.."; export LOGFILE=1; ALL="mp_bocage mp_brecourt mp_carentan mp_chateau mp_dawnville mp_depot mp_harbor mp_hurtgen mp_neuville mp_pavlov mp_powcamp mp_railyard mp_rocket mp_ship mp_stalingrad mp_tigertown"; NEW=$(echo $ALL | sed 's/mp_brecourt mp_carentan //; s/mp_pavlov //'); SD=$(echo $ALL | sed 's/mp_chateau //; s/mp_ship //')
 for part in ${@:-sd old round tdm tour hq}; do date "+%T $part"; case $part in
 sd) node tools/sdtest.js > testenv/fin_sdtour.txt 2>&1
- (CASES="x0 x1 y0,y1 z0 h0 h1 g0,g1" FIRST=460 node tools/sdtest.js mp_carentan > testenv/fin_sdcases.txt 2>&1) & (sleep 8; FIRST=480 node tools/roundtest.js > testenv/fin_sdrounds.txt 2>&1) & wait
+ (CASES="x0 x1 y0,y1 z0 h0 h1 g0,g1 m0 m1" FIRST=460 node tools/sdtest.js mp_carentan > testenv/fin_sdcases.txt 2>&1) & (sleep 8; FIRST=480 node tools/roundtest.js > testenv/fin_sdrounds.txt 2>&1) & wait
  FIRST=700 MODES=sd node tools/matchtest.js 6 5 $SD > testenv/fin_sdmatch.txt 2>&1
  (UPDATES=20 FIRST=720 MODES=sd node tools/matchtest.js 5 5 mp_carentan mp_pavlov mp_stalingrad mp_tigertown > testenv/fin_sd20.txt 2>&1) & (sleep 4; FIRST=740 MODES=sd node tools/matchtest.js 8 6 mp_hurtgen mp_bocage > testenv/fin_sd12.txt 2>&1) & wait ;;
 old) bash testenv/oldmaps.sh > testenv/fin_1old.txt 2>&1 ;;

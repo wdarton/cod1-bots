@@ -1,0 +1,2 @@
+const path=require('path');process.chdir(path.resolve(__dirname,'..'));const {load}=require('../tools/nav/bsp.js');const [m,x,y,z,r]=process.argv.slice(2).map((v,i)=>i?+v:v);const w=load('reference/bsp/'+m+'.bsp');
+w.brushes.forEach((b,i)=>{if(b.max[0]<x-r||b.min[0]>x+r||b.max[1]<y-r||b.min[1]>y+r||b.max[2]<z-90||b.min[2]>z+90)return;console.log('brush',i,b.min.map(v=>v|0).join(),'..',b.max.map(v=>v|0).join(),'contents',(b.contents>>>0).toString(16),b.ladder?'LADDER':'')});

@@ -1,7 +1,10 @@
 // Builds the walkable grid for one map: nodes every 16 units on every floor, and the steps possible between them.
 const {load,Solids,triPlanes,MASK}=require('./bsp.js');
-const CELL=16,STEP=18,JUMP=33,DROP=120,FALL=300/* up to about 250 does not hurt, 300 costs up to a third of the health */,STAND=71.5,CROUCH=52,DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1];
-function build(map){
+const CELL=16,STEP=18,DROP=120,FALL=300/* up to about 250 does not hurt, 300 costs up to a third of the health */,STAND=71.5,CROUCH=52,DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1];
+// Maps built with the later rules: crouching down into a low doorway (not Ship, where it only adds crawl spaces), and ladders that end under a ceiling. The data of the
+// other maps was made without them, and stays reproducible that way.
+const LATER=process.env.LATER?()=>process.env.LATER==='1':m=>/^mp_(rocket|ship)$/.test(m);
+function build(map){const later=LATER(map),slips=later||map==='mp_depot',JUMP=map==='mp_ship'?37:33; // a jump is good for 39 units; Ship has crates of 36 below its ladders
   const w=load(`reference/bsp/${map}.bsp`),S=new Solids(),V=new Solids(),T=new Solids(); // player collision | sight | hazards
   const box=v=>[[0,1,2].map(k=>Math.min(...v.map(p=>p[k]))),[0,1,2].map(k=>Math.max(...v.map(p=>p[k])))];
   const w0=w.models[0].n,modelOf=(i)=>w.models.findIndex(m=>i>=m.n[4]&&i<m.n[4]+m.n[5]);
@@ -32,7 +35,10 @@ function build(map){
     for(const i of S.column(cx*CELL,cy*CELL,K1))if(i[1]<=z+0.1){b=i[1];nz=i[2]}r=a>z-12&&!(b>z-26&&nz<0.7);holds.set(id,r);return r};
   // up, across (checked halfway and at the far cell), then down
   const step=(n,d,rise,k)=>{const a=gap(n.x*2,n.y*2,k,n.z+0.1);if(!a)return null;const u=Math.min(n.z+rise,a.top-0.05);if(u<n.z)return null;
-    const m=gap(n.x*2+DX[d],n.y*2+DY[d],k,u);if(!m)return null;const e=gap(n.x*2+2*DX[d],n.y*2+2*DY[d],k,u);if(!e)return null;if(e.fl<n.z-24)n.cliff=true;if(e.nz<0.7||!firm(n.x+DX[d],n.y+DY[d],e.fl))return null;if(e.fl<n.z-DROP){if(e.fl>=n.z-FALL&&k===KS&&rise===STEP)(n.falls??=[]).push([d,e.fl]);return null}
+    const m=gap(n.x*2+DX[d],n.y*2+DY[d],k,u);if(!m)return null;const e=gap(n.x*2+2*DX[d],n.y*2+2*DY[d],k,u);if(!e)return null;if(e.fl<n.z-24)n.cliff=true;
+    // a sill with too little under the feet to stand on, with a drop behind it: one slips off and down
+    if(slips&&k===KS&&rise===STEP&&e.nz>=0.7&&Math.abs(e.fl-n.z)<12&&!firm(n.x+DX[d],n.y+DY[d],e.fl)){const q=gap(n.x*2+4*DX[d],n.y*2+4*DY[d],k,n.z+1);if(q&&q.nz>=0.7&&q.fl<n.z-24&&q.fl>=n.z-FALL&&firm(n.x+2*DX[d],n.y+2*DY[d],q.fl)&&!(n.falls||[]).some(f=>f[0]===d))(n.falls??=[]).push([d,q.fl,2])}
+    if(e.nz<0.7||!firm(n.x+DX[d],n.y+DY[d],e.fl))return null;if(e.fl<n.z-DROP){if(e.fl>=n.z-FALL&&k===KS&&rise===STEP)(n.falls??=[]).push([d,e.fl]);return null}
     if(e.fl>n.z-10){const low=(x,y,z)=>{const q=gap(x,y,KF,z+0.5);return q&&q.fl>z-40?q.fl:z},feet=Math.min(low(n.x*2,n.y*2,n.z),low(n.x*2+DX[d],n.y*2+DY[d],Math.max(m.fl,n.z-20)));
       if(e.fl-feet>12&&!climbs(n,d,rise))return null} // the quick look says it goes up a fair bit: walk it properly
     return e.fl};
@@ -40,7 +46,7 @@ function build(map){
     for(let cx=Math.round(x/CELL)-1;cx<=Math.round(x/CELL)+1;cx++)for(let cy=Math.round(y/CELL)-1;cy<=Math.round(y/CELL)+1;cy++){let g=null;for(let up=4;up<=28&&!g;up+=8)g=gap(cx*2,cy*2,KS,z+up);if(!g||g.nz<0.7||z-g.fl>220||g.fl>z+10)continue;const dd=(cx*CELL-x)**2+(cy*CELL-y)**2;if(dd<bd){let n=find(cx,cy,g.fl);if(n<0)n=add(cx,cy,g.fl);if(n>=0){best=n;bd=dd}}}
     seeds.push({cls:e.classname,x,y,z,n:best})}
   let h=0;const spread=()=>{for(;h<N.length;h++){const n=N[h];if(N.length>(+process.env.NAVCAP||900000)){if(process.env.NAVCAP)break;throw Error('ran away')}
-    for(let d=0;d<8;d++){let z=null,jump=0,duck=0;if(!n.crouch)z=step(n,d,STEP,KS)??step(n,d,0.2,KS)/* going down under a low ceiling: no room to lift the feet, and no need */;if(z===null){z=step(n,d,STEP,KC);duck=z!==null}if(z===null&&!n.crouch){z=step(n,d,JUMP,KS);jump=z!==null}if(z===null)continue;
+    for(let d=0;d<8;d++){let z=null,jump=0,duck=0;if(!n.crouch)z=step(n,d,STEP,KS)??step(n,d,0.2,KS)/* going down under a low ceiling: no room to lift the feet, and no need */;if(z===null){z=step(n,d,STEP,KC)??(later&&map!=='mp_ship'?step(n,d,0.2,KC):null);duck=z!==null}if(z===null&&!n.crouch){z=step(n,d,JUMP,KS);jump=z!==null}if(z===null)continue;
       let m=find(n.x+DX[d],n.y+DY[d],z);if(m<0)m=add(n.x+DX[d],n.y+DY[d],z);if(m<0)continue;n.nb[d]=m;if(jump)n.jump|=1<<d;if(duck)n.duck|=1<<d}}};spread();
   // Ladders. One stands in front, climbs until the floor behind the ladder is reached, and steps over. Upper floors that
   // only ladders lead to are found this way, so go round until nothing new turns up.
@@ -53,7 +59,7 @@ function build(map){
       if(free(F,N[foot].z+19)<b.max[2]-6)continue; // no room to climb on this side
       // the floor one steps onto: straight over the ladder
       let top=-1,land=null;for(let k=16;k<=44&&top<0;k+=4){const p=off(-(half+k)),cx=Math.round(p[0]/CELL),cy=Math.round(p[1]/CELL);if((t===0?(cx*CELL-c[0]):(cy*CELL-c[1]))*-side<half+14)continue;const g=S.column(cx*CELL,cy*CELL,KS);let fl=null;for(const i of g)if(i[1]>=b.max[2]-80&&i[1]<=b.max[2]+18&&i[2]>=0.7)fl=i[1];if(fl===null||fl<N[foot].z+40)continue;
-        if(free(F,fl+2)<fl+STAND||free([(F[0]+cx*CELL)/2,(F[1]+cy*CELL)/2],fl+19)<fl+STAND)continue;top=find(cx,cy,fl);if(top<0)top=add(cx,cy,fl);land=[cx*CELL,cy*CELL]}
+        const mid=[(F[0]+cx*CELL)/2,(F[1]+cy*CELL)/2],fits=(need,over)=>free(F,fl+2)>=need&&free(mid,over)>=need;if(!fits(fl+STAND,fl+19)&&!(later&&fits(fl+6,fl+2)))continue;/* heights of the feet: the player's own height is in the columns already */top=find(cx,cy,fl);if(top<0)top=add(cx,cy,fl);land=[cx*CELL,cy*CELL]}
       if(top<0)continue;ladders.push({b,side,foot,top,F:F.map(Math.round),yaw:t===0?(side>0?180:0):(side>0?270:90),z0:N[foot].z,z1:N[top].z});(N[foot].lad??=[]).push(top);(N[top].lad??=[]).push(foot)}
     spread()}
   // distance (0-4 cells) to the nearest wall or edge
@@ -66,5 +72,5 @@ function build(map){
   // cover: does something solid stand within 48 units, at crouching height and at eye height?
   const solidAt=(x,y,z)=>V.column(x,y,KP).some(i=>z>i[0]&&z<i[1]);
   for(const n of N)if(n.main&&n.wall<3)for(let d=0;d<8;d++){const l=(d&1)?0.7071:1;let lo=false,hi=false;for(let r=16;r<=48&&!(lo&&hi);r+=6){const x=n.x*CELL+DX[d]*r*l,y=n.y*CELL+DY[d]*r*l;lo=lo||solidAt(x,y,n.z+30);hi=hi||solidAt(x,y,n.z+60)}if(lo&&hi)n.full|=1<<d;else if(lo)n.low|=1<<d}
-  return{map,w,ladders,ladderBlocks:brs.length,N,seeds,mainCount:best,S,V,KP,at,CELL,DX,DY};}
+  return{map,later,w,ladders,ladderBlocks:brs.length,N,seeds,mainCount:best,S,V,KP,at,CELL,DX,DY};}
 module.exports={build,CELL,DX,DY};

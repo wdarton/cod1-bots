@@ -51,12 +51,16 @@ addPoint(w, k) { i = level.nav_point.size; level.nav_point[i]["w"] = w; level.na
 // ---- orders ----
 moveTo(pos) { self orders(pos, undefined); }
 moveToWaypoint(w) { self orders(level.nav_o[w], w); }
+moveToPlace(pos, w) { self orders(pos, w); } // w: the waypoint to go there from
+// A few steps straight to pos, without looking for a route. If something is in the way after all, the usual search takes over.
+stepTo(pos, w) { self orders(pos, w, true); }
 // Go to pos by another way than the obvious one, if there is one that is not much longer.
 flankTo(pos) { self.nav_wantflank = true; self orders(pos, undefined); } // set first: planning may finish at once
-orders(pos, w)
+orders(pos, w, straight)
 {
 	self.nav_flank = undefined; if(isDefined(self.nav_wantflank)) self.nav_flank = true; self.nav_wantflank = undefined;
 	self.nav_goal = pos; self.nav_goalwp = w; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined; self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_crouch = false; self.nav_zone = []; self.nav_goals = undefined;
+	if(isDefined(straight)) { self notify("nav_plan"); route[0] = w; self.nav_final = pos; self.nav_prev = self.origin; self setOff(route); self.nav_i = 1; return; }
 	self thread plan();
 }
 // for the log
@@ -374,6 +378,7 @@ navStep()
 	if(self.nav_i >= self.nav_path.size && ground > self.nav_prev[2]) ground = self.nav_prev[2]; // the last bit, to a cover spot, can lead through a hollow the route data does not mention
 	if(t[2] < self.nav_prev[2] && ground > t[2] + 16) ground = t[2] + 16; // on the way down: got there early, no harm done
 	lost = 28; if(self.nav_i < self.nav_path.size && self.nav_i > 0 && isDefined(level.nav_f[self.nav_path[self.nav_i - 1] + "_" + self.nav_path[self.nav_i]])) lost = 36;
+	if(self.nav_i >= self.nav_path.size && isDefined(self.nav_goalwp)) lost = 48; // the last few steps to a place the map data has checked: there is no ledge, but maybe a crater
 	if(self.origin[2] < ground - lost && self isOnGround() && getTime() > self.nav_replan)
 	{
 		if(self.nav_i > 0 && self.nav_i < self.nav_path.size)
@@ -667,7 +672,7 @@ comesAt(p, me)
 }
 idles(p, me)
 {
-	if(!isDefined(p.codbot) || !isDefined(p.nav_state) || p.nav_state == "moving" || p.nav_state == "planning" || isDefined(p.codbot_hold) || isDefined(p.codbot_busy) || p.f_visible || isDefined(p.nav_yield)) return false;
+	if(!isDefined(p.codbot) || !isDefined(p.nav_state) || p.nav_state == "moving" || p.nav_state == "planning" || isDefined(p.codbot_hold) || isDefined(p.codbot_busy) || p.f_visible || isDefined(p.nav_yield) || p maps\mp\gametypes\_codbots_hq::holds()) return false;
 	return !(p maps\mp\gametypes\_codbots_fight::isFoe(me));
 }
 // Is o in the way of someone walking from a to b?
@@ -682,24 +687,35 @@ giveWay(p)
 	if(!isDefined(self.nav_goal)) { self.nav_goal = self.origin; self.nav_goalwp = undefined; } // come back here afterwards
 	if(!isDefined(self.nav_block)) self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; if(!isDefined(self.nav_zone)) self.nav_zone = []; if(!isDefined(self.nav_slips)) self.nav_slips = []; if(!isDefined(self.nav_replan)) self.nav_replan = 0; if(!isDefined(self.nav_tries)) self.nav_tries = 0; if(!isDefined(self.nav_crouch)) self.nav_crouch = false;
 	theirs = []; for(i = p.nav_i; i < p.nav_path.size && i < p.nav_i + 40; i++) theirs[p.nav_path[i]] = true;
+	line[0] = p.origin; for(i = p.nav_i; i < p.nav_path.size && i < p.nav_i + 14; i++) line[line.size] = level.nav_o[p.nav_path[i]]; // the way they are about to take: another waypoint right next to it is no place to wait either
 	a = undefined; if(isDefined(self.nav_from) && distance(self.origin, self.nav_seen) < 60) a = self.nav_from; if(!isDefined(a)) a = self whereAmI(); if(!isDefined(a)) return false;
 	if(blocks(self.origin, level.nav_o[a], p.origin)) // they stand between us and it: start from another end of a link we are on
 		for(l = 0; l < level.nav_n[a]; l++) { m = level.nav_to[a][l]; if(self beside(level.nav_o[a], level.nav_o[m]) && !blocks(self.origin, level.nav_o[m], p.origin)) { a = m; break; } }
-	q[0] = a; from[a] = -1; end = -1; n = 1; if(!isDefined(theirs[a]) && distance(level.nav_o[a], p.origin) > 60) end = a;
+	q[0] = a; from[a] = -1; end = -1; near = -1; n = 1; if(!isDefined(theirs[a]) && distance(level.nav_o[a], p.origin) > 60) { if(offLine(line, level.nav_o[a])) end = a; else near = a; }
 	for(h = 0; h < n && h < 70 && end < 0; h++)
 	{
 		u = q[h];
 		for(l = 0; l < level.nav_n[u]; l++)
 		{
 			m = level.nav_to[u][l]; if(isDefined(from[m]) || distance(level.nav_o[m], p.origin) < 50 || passes(level.nav_o[u], level.nav_o[m], p.origin)) continue;
-			from[m] = u; q[n] = m; n++; if(!isDefined(theirs[m])) { end = m; break; }
+			from[m] = u; q[n] = m; n++; if(!isDefined(theirs[m])) { if(offLine(line, level.nav_o[m])) { end = m; break; } if(near < 0) near = m; }
 		}
 	}
-	if(end < 0) return false;
+	if(end < 0) end = near; if(end < 0) return false;
 	len = 0; for(m = end; m >= 0; m = from[m]) len++; for(m = end; m >= 0; m = from[m]) { len--; route[len] = m; }
 	if(getCvarInt("codbots_navlog") > 0) logPrint("NAV;giveway;" + self getEntityNumber() + ";to " + p getEntityNumber() + ";" + self.origin + ";" + route.size + " back to " + level.nav_o[end] + "\n");
 	self notify("nav_plan"); self setOff(route); self.nav_i = 0; self.nav_final = undefined; self.nav_prev = self.origin; self.nav_from = undefined;
 	self.nav_rank = rank(p); self.nav_yield = p; self.nav_yieldat = self.origin; self.nav_yielduntil = getTime() + 9000;
+	return true;
+}
+// Is o more than a body's width away from this line?
+offLine(line, o)
+{
+	for(i = 1; i < line.size; i++)
+	{
+		a = line[i - 1]; b = line[i]; if(o[2] - a[2] > 60 || a[2] - o[2] > 60) continue; a = (a[0], a[1], 0); v = (b[0], b[1], 0) - a; len = distance((0,0,0), v); if(len < 1) continue;
+		k = vectorDot((o[0], o[1], 0) - a, v) / (len * len); if(k < 0) k = 0; if(k > 1) k = 1; if(distance(a + maps\mp\_utility::vectorScale(v, k), (o[0], o[1], 0)) < 38) return false;
+	}
 	return true;
 }
 // Standing aside. True while there is still someone to wait for.

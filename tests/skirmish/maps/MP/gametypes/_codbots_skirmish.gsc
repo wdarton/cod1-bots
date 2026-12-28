@@ -13,9 +13,13 @@ main()
 		if(i < al) { maps\mp\gametypes\_codbots::addBot(names[i * 2 + 1], "allies", ""); wait 0.3; }
 	}
 	logPrint("SK;ready\n");
+	if(getCvar("g_gametype") == "hq") level thread points();
 	if(getCvarInt("test_seconds") < 1) return;
 	wait getCvarInt("test_seconds");
 	p = getEntArray("player", "classname");
 	for(i = 0; i < p.size; i++) logPrint("SK;" + p[i].name + ";" + p[i].pers["team"] + ";score " + p[i].score + ";deaths " + p[i].deaths + ";" + p[i].nav_state + ";" + p[i].origin + "\n");
 	logPrint("SK;end\n");
 }
+
+// Headquarters: the points of both teams, for tools/matchtest.js
+points() { for(;;) { logPrint("HQP;allies;" + getTeamScore("allies") + "\n"); logPrint("HQP;axis;" + getTeamScore("axis") + "\n"); wait 3; } }

@@ -137,28 +137,28 @@ main()
 			go("blocked_way_2", (-1550,-1325,40), 100, (96,-16,0));
 			break;
 		case "mp_rocket":
-			go("across_1", (8408,2808,368), 796, undefined);
-			go("across_2", (10730,6016,176), 688, undefined);
-			go("across_3", (8656,1144,312), 675, undefined);
-			go("across_4", (11112,4224,248), 20, undefined);
-			go("to_the_top", (7912,4672,536), 15, undefined);
-			go("from_the_top", (7696,2352,765), 12, undefined);
-			go("to_the_bottom", (9224,5944,344), 299, undefined);
-			go("from_the_bottom", (10672,5872,82), 128, undefined);
-			go("blocked_way_1", (8408,2808,368), 796, (9792,6048,160));
-			go("blocked_way_2", (10730,6016,176), 688, (9792,6048,160));
+			go("across_1", (9088,3680,288), 844, undefined);
+			go("across_2", (12200,6416,416), 564, undefined);
+			go("across_3", (8656,1144,312), 707, undefined);
+			go("across_4", (11112,4224,248), 12, undefined);
+			go("to_the_top", (7912,4672,536), 17, undefined);
+			go("from_the_top", (7696,2352,765), 124, undefined);
+			go("to_the_bottom", (9224,5944,344), 331, undefined);
+			go("from_the_bottom", (10672,5872,82), 64, undefined);
+			go("blocked_way_1", (9088,3680,288), 844, (11680,6320,404));
+			go("blocked_way_2", (12200,6416,416), 564, (11680,6320,404));
 			break;
 		case "mp_ship":
-			go("across_1", (5408,424,72), 78, undefined);
-			go("across_2", (2512,-24,64), 157, undefined);
-			go("across_3", (5384,-304,72), 517, undefined);
-			go("across_4", (3248,384,-48), 349, undefined);
-			go("to_the_top", (3304,-152,496), 1, undefined);
-			go("from_the_top", (3520,192,480), 476, undefined);
-			go("to_the_bottom", (3528,56,72), 638, undefined);
-			go("from_the_bottom", (5840,-608,-64), 373, undefined);
-			go("blocked_way_1", (5408,424,72), 78, (2688,576,-64));
-			go("blocked_way_2", (5384,-304,72), 517, (2688,-448,-64));
+			go("across_1", (2512,192,64), 673, undefined);
+			go("across_2", (5984,-24,216), 651, undefined);
+			go("across_3", (5408,424,72), 107, undefined);
+			go("across_4", (3248,384,-48), 673, undefined);
+			go("to_the_top", (2512,-24,64), 5, undefined);
+			go("from_the_top", (3408,32,616), 107, undefined);
+			go("to_the_bottom", (5112,24,408), 829, undefined);
+			go("from_the_bottom", (4064,-736,-64), 263, undefined);
+			go("blocked_way_1", (2512,192,64), 673, (3232,-352,-64));
+			go("blocked_way_2", (5984,-24,216), 651, (5232,432,92));
 			break;
 		case "mp_stalingrad":
 			go("across_1", (4584,348,80), 402, undefined);

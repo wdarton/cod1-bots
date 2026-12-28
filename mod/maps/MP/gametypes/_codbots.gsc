@@ -1,6 +1,6 @@
 // CodBots: bot population and the think loop. Bots play through the engine's normal player input.
 //   _codbots_nav.gsc     gets them from place to place       _codbots_fight.gsc   handles enemies
-//   _codbots_sight.gsc   bushes and hedges block the view
+//   _codbots_sight.gsc   bushes and hedges block the view   _codbots_hq.gsc      what to do in Headquarters
 //   _codbots_match.gsc   how many bots, on which team, and the host's commands
 //   _codbots_skill.gsc   difficulty and adaptation           _codbots_roster.gsc  profiles, roles, weapons
 // Loaded from AWE's _user_Ravir_admin hook, so AWE's own files stay unmodified.
@@ -29,6 +29,7 @@ main()
 	maps\mp\gametypes\_codbots_roster::init();
 	level thread maps\mp\gametypes\_codbots_nav::init();
 	level thread maps\mp\gametypes\_codbots_sight::init();
+	maps\mp\gametypes\_codbots_hq::init();
 	wait 0.5;
 	readoptBots();
 	wait 4.5; // the engine rejects test clients in the first seconds of a map
@@ -202,9 +203,9 @@ think()
 		if(!isDefined(self.codbot_life) || self.codbot_life != self.deaths) // new life, old route no longer applies
 		{
 			self.codbot_life = self.deaths; self.cb_spawned = getTime();
-			self.cb_ver = 0;
+			self.cb_ver = 0; self.wd_pos = undefined; // the wait for a respawn is not standing still
 			if(self.nav_state != "idle") self maps\mp\gametypes\_codbots_nav::stopMoving();
-			self maps\mp\gametypes\_codbots_fight::reset(); self findPerch();
+			self maps\mp\gametypes\_codbots_fight::reset(); self findPerch(); self maps\mp\gametypes\_codbots_hq::newLife();
 		}
 
 		if(self.cb_ver != level.cb_version && isDefined(self.cb_role)) // new life, new role, or the host changed something
@@ -220,6 +221,7 @@ think()
 			self maps\mp\gametypes\_codbots_fight::perceive();
 		if(self maps\mp\gametypes\_codbots_fight::act())
 			continue;
+		if(level.hq_on) self maps\mp\gametypes\_codbots_hq::check();
 		if(self.nav_state == "moving")
 		{
 			self maps\mp\gametypes\_codbots_nav::navStep();
@@ -239,7 +241,7 @@ think()
 // A bot that has not moved for 20 seconds without a reason has lost its way. Say what it was doing and start it afresh.
 watchdog()
 {
-	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || self.cb_role == "sniper");
+	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || self.cb_role == "sniper" || isDefined(self.hq_rest));
 	if(held || !isDefined(self.wd_pos) || distance(self.origin, self.wd_pos) > 40) { self.wd_pos = self.origin; self.wd_time = now; self.wd_snags = self.nav_stuckcount; return; }
 	if(now - self.wd_time < 20000) return;
 	if(isDefined(self.wd_last) && distance(self.origin, self.wd_last) < 60 && self.nav_stuckcount - self.wd_snags > 12) { botLog("wedged;" + self.name + ";" + self.origin); self.wd_last = undefined; self suicide(); return; } // walking into something for 40 seconds
@@ -264,7 +266,8 @@ perch()
 	now = getTime();
 	if(self.f_visible) self.cb_perchtime = now;
 	if(distance(self.origin, self.cb_perch) > 120) { self.cb_perch = undefined; self.codbot_hold = undefined; return; } // no longer up there
-	if(now - self.cb_perchtime > 45000) { botLog("perch;" + self.name + ";" + self.origin); self suicide(); return; }
+	limit = 45000; if(level.hq_on) limit = 12000; // in Headquarters the radio is elsewhere
+	if(now - self.cb_perchtime > limit) { botLog("perch;" + self.name + ";" + self.origin); self suicide(); return; }
 	if(!isDefined(self.codbot_yaw) || now % 3000 < 50) self.codbot_yaw = self bestView();
 	self maps\mp\gametypes\_codbots_nav::look(self.codbot_yaw, 15, 6);
 }
@@ -278,6 +281,7 @@ choosePlace()
 		return;
 	sniper = (self.cb_role == "sniper"); now = getTime();
 	if(self.nav_state == "failed" && self.nav_lost >= 3) { self maps\mp\gametypes\_codbots_nav::wander(); return; }
+	if(level.hq_on && self maps\mp\gametypes\_codbots_hq::place()) return;
 	if(!isDefined(self.codbot_pause))
 		self.codbot_pause = now + 500;
 	else if(self.nav_state == "failed") // wait a moment, once, then pick somewhere else

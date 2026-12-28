@@ -8,9 +8,10 @@ if not exist CoDMP.exe (
 )
 echo.
 set "M=1"
-set /p "M=Mode?  1 Team Deathmatch   2 Deathmatch  [1]: "
+set /p "M=Mode?  1 Team Deathmatch   2 Deathmatch   3 Headquarters  [1]: "
 set "G=tdm"
 if "%M%"=="2" set "G=dm"
+if "%M%"=="3" set "G=hq"
 set "N=1"
 echo.
 echo    1 Carentan      2 Brecourt      3 Pavlov        4 Bocage

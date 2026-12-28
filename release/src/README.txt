@@ -5,8 +5,8 @@ Bots that walk, take cover, aim and shoot like players, for matches with a few
 friends or on your own. They use the same weapons, damage and rules as people,
 and they cannot see through walls or bushes.
 
-This version covers Deathmatch and Team Deathmatch on the 16 maps that came
-with the game.
+This version covers Deathmatch, Team Deathmatch and Headquarters on the 16 maps
+that came with the game.
 
 
 NEW IN 1.1

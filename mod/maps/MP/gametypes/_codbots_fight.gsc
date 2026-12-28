@@ -401,6 +401,7 @@ hunt(now)
 	if(isDefined(self.codbot_hold)) { self aim(self.f_last + (0,0,45), 14); self press(reload); return true; } // told to stay put
 	if(maps\mp\gametypes\_codbots_goal::active() && !(self maps\mp\gametypes\_codbots_goal::worth(self.f_last))) // the objective matters more than they do: watch the place for a moment, then get on with it
 	{
+		if(level.cb_rounds && !self.f_tossed && !(self maps\mp\gametypes\_codbots_goal::holds())) { self.f_tossed = true; if(roll(self.s["grenades"]) && self toss()) return true; }
 		if(gone > self maps\mp\gametypes\_codbots_goal::patience()) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }
 		self aim(watch + (0,0,45), 14); c = 0; if(self.k["footwork"] > 40 && self maps\mp\gametypes\_codbots_goal::holds()) c = 32768; self press(16 + reload + c); return true;
 	}

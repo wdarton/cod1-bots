@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# testenv/final.sh : everything on the finished code, one part after the other. Results in testenv/fin_*.txt
-cd "$(dirname "$0")/.."; export LOGFILE=1; rm -f testenv/fin_*.txt; ALL="mp_bocage mp_brecourt mp_carentan mp_chateau mp_dawnville mp_depot mp_harbor mp_hurtgen mp_neuville mp_pavlov mp_powcamp mp_railyard mp_rocket mp_ship mp_stalingrad mp_tigertown"; NEW=$(echo $ALL | sed 's/mp_brecourt mp_carentan //; s/mp_pavlov //')
-bash testenv/oldmaps.sh > testenv/fin_1old.txt 2>&1
-bash testenv/round.sh $NEW > testenv/fin_2round.txt 2>&1
-FIRST=600 node tools/matchtest.js 1.2 5 $ALL > testenv/fin_3tdmdm.txt 2>&1
-node tools/hqtest.js > testenv/fin_4tour.txt 2>&1
-FIRST=600 MODES=hq LIMIT=300 node tools/matchtest.js 6 5 $ALL > testenv/fin_5hq.txt 2>&1
-(UPDATES=20 FIRST=600 MODES=hq LIMIT=300 node tools/matchtest.js 5 5 mp_carentan mp_ship mp_stalingrad mp_tigertown > testenv/fin_6hq20.txt 2>&1) & (sleep 4; FIRST=640 MODES=hq LIMIT=300 node tools/matchtest.js 8 6 mp_hurtgen mp_bocage > testenv/fin_7hq12.txt 2>&1) & wait
-echo done > testenv/fin_8done.txt
+# testenv/final.sh [part...] : everything on the finished code. Results in testenv/fin_*.txt. Parts: sd old round tdm tour hq (all of them, one after the other, if none is named)
+# Each part keeps up to about twelve servers busy, which is what the computer can take, so parts do not run side by side.
+cd "$(dirname "$0")/.."; export LOGFILE=1; ALL="mp_bocage mp_brecourt mp_carentan mp_chateau mp_dawnville mp_depot mp_harbor mp_hurtgen mp_neuville mp_pavlov mp_powcamp mp_railyard mp_rocket mp_ship mp_stalingrad mp_tigertown"; NEW=$(echo $ALL | sed 's/mp_brecourt mp_carentan //; s/mp_pavlov //'); SD=$(echo $ALL | sed 's/mp_chateau //; s/mp_ship //')
+for part in ${@:-sd old round tdm tour hq}; do date "+%T $part"; case $part in
+sd) node tools/sdtest.js > testenv/fin_sdtour.txt 2>&1
+ (CASES="x0 x1 y0,y1 z0 h0 h1 g0,g1" FIRST=460 node tools/sdtest.js mp_carentan > testenv/fin_sdcases.txt 2>&1) & (sleep 8; FIRST=480 node tools/roundtest.js > testenv/fin_sdrounds.txt 2>&1) & wait
+ FIRST=700 MODES=sd node tools/matchtest.js 6 5 $SD > testenv/fin_sdmatch.txt 2>&1
+ (UPDATES=20 FIRST=720 MODES=sd node tools/matchtest.js 5 5 mp_carentan mp_pavlov mp_stalingrad mp_tigertown > testenv/fin_sd20.txt 2>&1) & (sleep 4; FIRST=740 MODES=sd node tools/matchtest.js 8 6 mp_hurtgen mp_bocage > testenv/fin_sd12.txt 2>&1) & wait ;;
+old) bash testenv/oldmaps.sh > testenv/fin_1old.txt 2>&1 ;;
+round) bash testenv/round.sh $NEW > testenv/fin_2round.txt 2>&1 ;;
+tdm) FIRST=600 node tools/matchtest.js 1.2 5 $ALL > testenv/fin_3tdmdm.txt 2>&1 ;;
+tour) node tools/hqtest.js > testenv/fin_4tour.txt 2>&1 ;;
+hq) FIRST=600 MODES=hq LIMIT=300 node tools/matchtest.js 6 5 $ALL > testenv/fin_5hq.txt 2>&1 ;;
+esac; done; date "+%T done"

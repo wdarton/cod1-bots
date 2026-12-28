@@ -96,7 +96,7 @@ planted(now)
 		level.sd_reach = [];
 		for(i = 0; i < level.sd_near[n].size; i++) { s = level.sd_near[n][i]; if(distance(s["o"], level.sd_bomb) > far || distance(s["o"], level.sd_bomb) < 14) continue; t = bulletTrace(s["o"] + (0,0,58), aim, false, undefined); if(t["fraction"] < 0.9) continue; level.sd_reach[level.sd_reach.size] = s; }
 	}
-	level.sd_safe = []; for(i = 0; i < level.nav_o.size; i++) if((i < level.nav_inside || i >= level.sd_from) && distance(level.nav_o[i], level.sd_bomb) > 660) level.sd_safe[i] = true; // out of reach of the explosion
+	level.sd_safe = []; for(i = 0; i < level.nav_o.size; i++) if((i < level.nav_inside || i >= level.sd_from) && distance(level.nav_o[i], level.sd_bomb) > 600) level.sd_safe[i] = true; // out of reach of the explosion
 	for(i = 0; i < level.sd_out[n].size; i++) level.sd_out[n][i]["sees"] = (clearly(level.sd_out[n][i]["o"] + (0,0,58), level.sd_bomb + (0,0,20), undefined) || clearly(level.sd_out[n][i]["o"] + (0,0,58), level.sd_bomb + (0,0,50), undefined));
 	note("planted;" + n + ";" + level.sd_bomb + ";" + level.sd_reach.size + " places to defuse it from");
 }
@@ -132,17 +132,17 @@ alarmed() { return (isDefined(self.sd_alarm) && self.sd_alarm > getTime()); }
 zoneAt(o, reach) { a = distance(o, level.sd_zone[0]); b = distance(o, level.sd_zone[1]); if(a <= b && a < reach) return 0; if(b < a && b < reach) return 1; return -1; }
 plan(now)
 {
-	team = game["attackers"]; p = players(); left = timeLeft(); alive = 0; bots = 0; people = 0; for(n = 0; n < 2; n++) { group[n] = 0; near[n] = 0; man[n] = 0; }
+	team = game["attackers"]; p = players(); left = timeLeft(); alive = 0; bots = 0; for(n = 0; n < 2; n++) { group[n] = 0; near[n] = 0; man[n] = 0; }
 	for(i = 0; i < p.size; i++)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue; alive++; at = zoneAt(p[i].origin, 1000);
-		if(!isDefined(p[i].codbot)) { people++; if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
-		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++; 
+		if(!isDefined(p[i].codbot)) { if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
+		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++;
 	}
 	if(bots == 0) return;
 	// People on our side have gone for the other zone: better all together. And after two men lost at one zone some try the other.
 	s = level.sd_site; o = 1 - s;
-	if(!level.sd_switched && left > 45)
+	if(!level.sd_switched && left > 45 && !level.sd_busy[0] && !level.sd_busy[1])
 	{
 		if(man[o] > 0 && man[s] == 0 && near[s] == 0) switchTo(o, "people went there"); else if(level.sd_lost[s] >= 2 && alive <= level.sd_lost[s] + 1 && left > 90 && randomInt(100) < 8) switchTo(o, "too many lost");
 	}
@@ -152,12 +152,12 @@ plan(now)
 		if(level.sd_style == "rush" || left < 80 || (near[n] > 0 && (near[n] * 10 >= group[n] * 7 || now - level.sd_first[n] > 14000))) { if(near[n] > 0 || left < 80) { level.sd_go[n] = true; note("go;" + n + ";" + near[n] + " of " + group[n] + " there;" + (int)left + " s left"); } }
 	}
 }
-switchTo(n, why) { level.sd_switched = true; level.sd_site = n; level.sd_go[n] = false; level.sd_first[n] = 0; p = players(); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].pers["team"] == game["attackers"]) { p[i].sd_where = undefined; p[i].sd_job = undefined; } note("switch;" + n + ";" + why); }
+switchTo(n, why) { level.sd_switched = true; level.sd_site = n; level.sd_go[n] = false; level.sd_first[n] = 0; p = players(); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot) && p[i].pers["team"] == game["attackers"] && !isDefined(p[i].sd_work)) { p[i].sd_where = undefined; p[i].sd_job = undefined; } note("switch;" + n + ";" + why); }
 
 // ---- who does what ----
 giveJobs(team, now)
 {
-	p = players(); b = []; for(n = 0; n < 2; n++) { have[n] = 0; man[n] = 0; } attack = (team == game["attackers"]);
+	p = players(); b = []; man[0] = 0; man[1] = 0; attack = (team == game["attackers"]);
 	for(i = 0; i < p.size; i++)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue;
@@ -228,7 +228,7 @@ afterwards(b, attack, now)
 	left = (level.sd_boom - now) * 0.001; stay = []; busy = false;
 	for(i = 0; i < b.size; i++)
 	{
-		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); need = 3.5 + (720 - d) / 110; if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(2); // how long it takes to get out of reach
+		if(isDefined(b[i].sd_work)) { busy = true; continue; } d = distance(b[i].origin, level.sd_bomb); need = 3.5 + (660 - d) / 110; if(!isDefined(b[i].sd_nerve)) b[i].sd_nerve = randomFloat(2); // how long it takes to get out of reach
 		late = false; if(attack) late = (left < 10 && !level.sd_told && left < need + b[i].sd_nerve); else late = (left < 10.3 + (d - 60) / 170 && left < need + 4 + b[i].sd_nerve);
 		if(isDefined(b[i].sd_job) && b[i].sd_job == "flee") late = true;
 		if(late) { if(!isDefined(b[i].sd_job) || b[i].sd_job != "flee") { b[i].sd_job = "flee"; note("flee;" + b[i] getEntityNumber() + ";" + (int)d + " away;" + (int)left + " s left"); } continue; }
@@ -358,7 +358,7 @@ defuse()
 		if(!on && timeLeft() < level.defusetime + 0.2) { why = "too late"; break; }
 		if(on) self watch(now);
 	}
-	note("defuse " + why + ";" + self getEntityNumber() + ";" + done + ";" + (int)timeLeft() + " s left"); self stopWork();
+	if(done >= level.defusetime - 0.1) why = "done"; note("defuse " + why + ";" + self getEntityNumber() + ";" + done + ";" + (int)timeLeft() + " s left"); self stopWork();
 }
 stopWork() { self.sd_work = undefined; self.sd_rest = undefined; self maps\mp\gametypes\_codbots::setInput(0); }
 // Break off because of someone in view, or a hit? Not if it is nearly done, and not if there would be no time to start again.
@@ -371,8 +371,8 @@ disturbed(need, spare)
 // Run to the closest place on foot that the explosion does not reach.
 flee(now)
 {
-	if(distance(self.origin, level.sd_bomb) > 620) { self.sd_dest = undefined; self watch(now); return true; }
-	self drop(); self maps\mp\gametypes\_codbots_nav::moveToAny(level.sd_safe); return true;
+	if(distance(self.origin, level.sd_bomb) > 560) { self.sd_dest = undefined; self watch(now); return true; }
+	self drop(); self maps\mp\gametypes\_codbots_nav::moveToAny(level.sd_safe, level.sd_bomb); return true;
 }
 
 // ---- keeping watch ----

@@ -71,10 +71,10 @@ whereTo()
 	if(isDefined(self.nav_keepview)) x = x + " keepview"; if(isDefined(self.nav_look)) x = x + " look"; if(isDefined(self.nav_yield)) x = x + " yield"; if(isDefined(self.v_spin)) x = x + " spin " + self.v_spin; if(isDefined(self.f_pitch)) x = x + " pitch " + self.f_pitch;
 	return x + " view " + self.angles[1] + " wait " + (self.nav_wait - getTime()) + " still " + self.nav_still + " mark " + (getTime() - self.nav_marktime) + " spawned " + (getTime() - self.cb_spawned);
 }
-// Whichever of these waypoints is closest on foot. list: a true for the number of each.
-moveToAny(list)
+// Whichever of these waypoints is closest on foot, without coming near shun on the way. list: a true for the number of each.
+moveToAny(list, shun)
 {
-	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_reach = 8000; self thread plan();
+	self stopMoving(); self orders(self.origin, undefined, "any"); self.nav_goal = undefined; self.nav_goals = list; self.nav_anyway = true; self.nav_shun = shun; self.nav_reach = 8000; self thread plan();
 }
 stopMoving()
 {
@@ -136,7 +136,7 @@ plan()
 	if(isDefined(self.nav_goals)) b = -1; // any of several places, whichever is closest on foot
 	else if(!isDefined(b)) b = nearest(self.nav_goal, true, undefined);
 	if(!isDefined(a) || !isDefined(b)) { self.nav_state = "failed"; self.nav_lost++; return; }
-	route = self search(a, b);
+	if(isDefined(self.nav_anyway)) self.nav_avoid = self.nav_shun; route = self search(a, b); self.nav_avoid = undefined;
 	if(!isDefined(route)) { self.nav_state = "failed"; self.nav_lost++; return; }
 	self.nav_lost = 0;
 	if(isDefined(self.nav_flank) && b >= 0 && route.size > 3)

@@ -2,8 +2,6 @@
 
 Fourth step of milestone 6. Bots play Retrieval on all 16 maps. Written 2026-12-29.
 
-**Not finished.** Since 01:09 on 2026-12-29 Smart App Control has been blocking the mod's library, after an update of the Defender definitions, although the file has not changed (see below). Without it bots cannot walk. The last corrections were therefore only tested in part, and the checks of the other modes are missing.
-
 One side has to steal an object, or two on Carentan, Chateau and Dawnville, and carry it to a goal. Whoever dies is out until the next round.
 
 ## What bots do
@@ -28,35 +26,44 @@ One side has to steal an object, or two on Carentan, Chateau and Dawnville, and 
 The rules are in `_codbots_re.gsc`. What `sd.js` and `re.js` have in common is in `tools/nav/places.js`. The game's own `re.gsc` is not touched.
 
 ## Test results
+On the finished code, 40 updates a second. `bash testenv/final.sh re` runs most of it.
+
 | Test | Result |
 |---|---|
-| Five attackers with nobody in the way (`tools/retest.js`, case p), all 16 maps | 16 of 16: everything delivered, one object after 23 to 109 seconds, two after 43 to 64 |
-| Every pickup place on every map (case t) | All work. Two on Neuville did not, behind furniture that is not in the map data, and were taken out |
-| The carrier dies on the way (r), the object lies somewhere on the way (f), all 16 maps | 32 of 32, with an earlier version |
-| One thief, five defenders who start elsewhere (c), all 16 maps | 14 of 16 thieves stopped, with an earlier version. The other two had such a lead that nobody could get in front of them |
-| Someone who is not a bot takes the object and carries it (stand-in) | Harbor, Pavlov and Ship: bots left it alone, came along, and it was delivered. On Carentan the stand-in did not get away from the object, for reasons not looked into yet. With an earlier version |
-| Somebody else stands in the goal (`MOD=mod,tests/goal`, nobody has to walk for it) | Dawnville and Carentan: never delivered within 8 seconds without the correction, after 0.8 to 1.3 seconds with it |
-| Full matches, five against five, five minutes, all 16 maps | 16 of 16 ended by the game, no frozen bot. 98 rounds, 45% won by the attackers. Something stolen in 42% of them, delivered in 9%. Script errors on Chateau, corrected since. All this from before the correction for the goal, so more should be delivered now |
+| Five attackers with nobody in the way (`tools/retest.js`, case p), all 16 maps | 16 of 16 delivered everything, a single object 28 to 87 seconds after the start, two within 47 to 60 |
+| The carrier dies on the way (r), the object lies somewhere on the way (f), all 16 maps | 32 of 32 |
+| The carrier is held up for 20 seconds (w), somebody else stands in the goal (b), all 16 maps | 16 of 16 each. Those who go along come back to the carrier and stay |
+| One thief, five defenders who start elsewhere (c), all 16 maps | 14 of 16 thieves stopped. The other two, on Depot and POW Camp, had such a lead that nobody could get in front of them |
+| Defenders with nobody coming (n), all 16 maps | They stay with the objects, except for those who go some way towards the others |
+| Someone who is not a bot takes the object and carries it (stand-in, g), all 16 maps | Delivered on all of them, with bots going along. On Carentan and Dawnville only after corrections to the test and to the goal |
+| Every pickup place on every map (t) | All work. Two on Neuville did not, behind furniture that is not in the map data, and were taken out |
+| The second object while somebody stands in the goal (`tests/goal`), 40 and 20 updates | 12 of 12, for people as well as bots. Without the correction it never counted if the carrier was in the lower slot |
+| Full matches, five against five, six minutes, all 16 maps | 16 of 16 ended by the game, no script errors, no frozen bot. 125 rounds, 45% won by the attackers. Something stolen in 35% of them, delivered in 8% |
 | From round to round (`MODE=re node tools/roundtest.js`) | 18 of 18 |
-| Hosted from a game window, two matches with the player on a side | All bots at work after every restart, nobody stood still, no script errors |
+| Hosted from a game window (`tools/hosttest.js re`) | All bots at work again after every restart, with the player of the window on a side. A longer match with the host's own settings: nobody stood still, no script errors |
 | Menu of `6 - Join a match` | Retrieval starts on Ship |
 | Room left in the engine's table of script strings with 16 bots | 5,750 on Hurtgen, 12,500 on Carentan, as in Search and Destroy |
-| Deathmatch and Team Deathmatch, all 16 maps | 32 of 32 matches ended by the game, no team kills, no frozen bot |
 
-Still to do once the library loads again: `bash testenv/final.sh` (all parts) and `bash testenv/final.sh host`.
+**The other modes on this code**
 
-## The blocked library
-- The file is `mod/game_mp_x86.dll`, sha256 b62986e5..., the same since 2026-12-24. Windows logs event 3077 in Microsoft-Windows-CodeIntegrity/Operational every time.
-- The game then loads its own library instead and says nothing about it. Bots join under the names bot0, bot1 and so on, and do not get anywhere. `codbots_native` is 0 then, otherwise 3.
-- It worked until 01:08. At 01:09 Defender got new definitions (1.469.17.0), and Windows judged the file anew.
+| Test | Result |
+|---|---|
+OTHERS
+
+## When Windows blocks the library
+On 2026-12-29 at 01:09 Smart App Control began to block `mod/game_mp_x86.dll`, although the file had not changed since 2026-12-24 and had been accepted all along. Defender had just received new definitions (1.469.17.0), and Windows judged the file anew. By 09:47, with definitions 1.469.20.0, it was accepted again without anything having been done about it.
+
+- **How to tell.** The game loads its own library instead and says nothing. Bots join as bot0, bot1 and so on, and do not get anywhere. `codbots_native` is 0 then, otherwise 3. Windows logs event 3077 in Microsoft-Windows-CodeIntegrity/Operational. The test tools now stop with LIBRARY NOT LOADED.
+- **It can happen again,** also to people who have the package. Waiting for the next definitions helped here. A false detection can be reported to Microsoft.
 
 ## Found on the way
-- **The goal takes notice of one player at a time.** If somebody else stands in it, the game may see only them, and the object does not count as delivered for as long as they stay. This is in the game's own script and can happen to people as well. Bots keep out of the goal now, and a bot that has been in it with the object for a second reports that itself. If you carry the object and it is not accepted, others are standing in the goal.
-- **Ship's goal** is on a gangway that exists only in Retrieval, behind a rail that is only gone in Retrieval. The route data knows nothing of it, so the generator adds the way down.
-- **Empty hands.** AWE can shoot the weapon out of a player's hand (`scr_awe_droponhandhit`). With only a pistol left, a bot stood still on Ship for 20 seconds with someone in view far away, and did not shoot. It uses the pistol at any distance now, and draws it at close quarters as well. Not tested yet. This concerns every mode.
+- **The goal takes notice of one player at a time.** If two stand in it, the game's trigger only sees the one in the higher slot. If the other one has the object, it does not count as delivered for as long as they both stay. This is in the game's own script, and it hits whoever hosts the match first of all, because they have slot 0. Bots keep out of the goal now, and whoever has been in it with the object for a second has delivered it.
+- **Ship's goal** is on a gangway that exists only in Retrieval, behind a rail that is only gone in Retrieval. The route data knows nothing of it, so the generator adds the way down. It is narrow: a bot that waited beside it met the carrier on the stairs, and the two were in each other's way for the better part of a minute. Nobody waits there any more.
+- **Empty hands.** AWE can shoot the weapon out of a player's hand (`scr_awe_droponhandhit`). With only a pistol left, a bot stood still on Ship for 20 seconds with someone in view far away, and did not shoot. It uses the pistol at any distance now, and draws it at close quarters as well: 13 of 13 against somebody 700 to 1,100 units away (`tests/pistol`). This concerns every mode.
 
 ## Known limits
-- Most rounds are decided by shooting, as in Search and Destroy: five against five rarely last longer than a minute.
+- Most rounds are decided by shooting, as in Search and Destroy: with five against five one side is usually gone within a minute, often before anyone gets to the object. On Hurtgen, Neuville, POW Camp and Railyard nobody got to it in the 32 rounds of the last test.
+- Defenders do not go looking for the last attacker. If that one does nothing, the round goes on until the time is up.
 - On Depot there is only one place from where the object can be reached.
 - Once in the tests two bots stood face to face on Depot for 20 seconds and did not hit each other. One of them had lost his weapon as described above. It did not happen again in more than 400 rounds, and could not be brought about on purpose. The note in the log says more now if it does.
 - Behind Enemy Lines comes next. Not packaged yet.

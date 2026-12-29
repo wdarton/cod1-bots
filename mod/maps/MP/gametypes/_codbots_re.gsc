@@ -112,10 +112,11 @@ inGoal(k, e, by, now)
 	if(!isDefined(by.codbot) || !isDefined(e.goal) || !(by isTouching(e.goal))) { by.re_in = undefined; return; }
 	if(!isDefined(by.re_in)) by.re_in = now; else if(now - by.re_in > 900) { note("in the goal;" + k + ";" + by getEntityNumber()); level thread insist(e.goal, by); }
 }
-// The game's script looks away for a twentieth of a second whenever the wrong one is there, so say it right after that, and more than once.
+// The game's script looks away for a twentieth of a second whenever the wrong one is there. So say it in every frame until the next look: with
+// longer steps the two can keep missing each other.
 insist(goal, by)
 {
-	for(i = 0; i < 4; i++) { wait 0.05; if(!isDefined(goal) || !isDefined(by) || !isPlayer(by) || !(by isTouching(goal))) return; goal notify("trigger", by); }
+	for(i = 0; i < 10; i++) { wait 0.025; if(!isDefined(goal) || !isDefined(by) || !isPlayer(by) || !(by isTouching(goal))) return; goal notify("trigger", by); }
 }
 holder(e)
 {
@@ -327,8 +328,8 @@ check()
 		if(self.nav_state == "moving" && !isDefined(self.re_gathered) && isDefined(self.re_dest) && self gathers(self.re_what) && distance(self.origin, level.re_pos[self.re_what]) < self.re_ring) { self maps\mp\gametypes\_codbots_nav::stopMoving(); self drop(); return; }
 		if(self.re_job == "escort" && self.nav_state == "moving" && getTime() > self.re_turn) // too far ahead of the carrier, or they have been held up?
 		{
-			self.re_turn = getTime() + 300; c = level.re_by[self.re_what]; if(!isDefined(c)) return; d = distance(self.origin, c.origin); held = (d > 600 && isDefined(c.cb_speed) && c.cb_speed < 20 && distance(self.nav_goal, c.origin) > 300);
-			if(held || self tooFar(c, self.re_what)) { self maps\mp\gametypes\_codbots_nav::stopMoving(); self drop(); }
+			self.re_turn = getTime() + 300; c = level.re_by[self.re_what]; if(!isDefined(c)) return; d = distance(self.origin, c.origin); back = (isDefined(self.nav_goal) && distance(self.nav_goal, c.origin) < 300); // on the way back to them
+			held = (d > 600 && isDefined(c.cb_speed) && c.cb_speed < 20); if(!back && (held || self tooFar(c, self.re_what))) { self maps\mp\gametypes\_codbots_nav::stopMoving(); self drop(); }
 		}
 		return;
 	}

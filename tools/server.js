@@ -45,6 +45,8 @@ if(cmd==='start'){
 }else if(cmd==='wait'){ // wait <regex> <maxSeconds>: poll logs, exit as soon as it matches
   const re=new RegExp(a[0]),end=Date.now()+1000*(+a[1]||30);
   (function f(){let t='';for(const n of ['console_mp.log','games_mp.log'])try{t+=fs.readFileSync(path.join(home,'codbots',n),'latin1')}catch{}
+    // our bots have names of their own, set by the library; as botN they are the game's, which cannot walk
+    if(/CODBOTS;bot;slot=\d+;bot\d+;/.test(t)){console.log('LIBRARY NOT LOADED, see docs/retrieval.md');process.exitCode=3;return}
     if(re.test(t))return console.log('matched');let up=true;try{process.kill(+fs.readFileSync(pidf,'utf8'),0)}catch{up=false}if(!up){console.log('SERVER EXITED');process.exitCode=2;return}
     if(Date.now()>end){console.log('TIMEOUT');process.exitCode=1;return}setTimeout(f,200)})();
 }else if(cmd==='games'){console.log(fs.readFileSync(path.join(home,'codbots','games_mp.log'),'latin1'))}

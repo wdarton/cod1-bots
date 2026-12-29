@@ -48,7 +48,13 @@ On the finished code, 40 updates a second. `bash testenv/final.sh re` runs most 
 
 | Test | Result |
 |---|---|
-OTHERS
+| Search and Destroy | Both zones of all 14 maps 84 of 84, interruptions and people 11 of 11, rounds 18 of 18, matches 14 of 14 ended by the game (87 rounds, 55 won by the attackers, bomb planted in 40), four more at 20 updates and two with six against six |
+| Headquarters, all 16 maps | 115 of 115 radios captured and held, 16 of 16 matches ended by the game, 1,061 kills. On Rocket one bot stood still for 20 seconds while making room for another |
+| Deathmatch and Team Deathmatch, all 16 maps | 32 of 32 matches ended by the game, no team kills, no frozen bot. One script error of AWE's own, when it marks a camper in Deathmatch |
+| Carentan, Brecourt and Pavlov | Milestone 1 15 of 15, 2 34 of 34, 4 39 of 39, 5 41 of 41, map change 3 of 3. Milestone 3 53 of 54 twice, each time with another of its random situations missed; both were fine when repeated |
+| All four modes with rounds or restarts, hosted from a game window | Bots at work again after every restart |
+
+The walking tests on the 13 newer maps were not repeated: neither the route data nor the walking has changed.
 
 ## When Windows blocks the library
 On 2026-12-29 at 01:09 Smart App Control began to block `mod/game_mp_x86.dll`, although the file had not changed since 2026-12-24 and had been accepted all along. Defender had just received new definitions (1.469.17.0), and Windows judged the file anew. By 09:47, with definitions 1.469.20.0, it was accepted again without anything having been done about it.

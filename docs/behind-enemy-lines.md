@@ -26,3 +26,36 @@ A few Allies are hunted by everybody else. Whoever kills one takes their place, 
 - **Adaptation** (`codbots_adapt 1`) follows the sides. A kill counts for the sides at that moment, and as soon as a person changes sides, all bots adjust to who is on the other side now.
 
 The rules are in `_codbots_bel.gsc`. There are no files for single maps: the hiding places come from the cover spots in the route data, and how far each can be seen from is measured in the first seconds of a map. The game's own `bel.gsc` is not touched.
+
+## Test results
+Five against five means ten bots, of whom the game makes two or three the hunted. 40 updates a second. `bash testenv/final.sh bel` runs most of it.
+
+| Test | Result |
+|---|---|
+| Someone who is not a bot is hunted and stands still, three hunters, two places each (`tools/beltest.js`, case h), all 16 maps | Found 32 of 32 times, after 8 to 44 seconds, mostly within 24 |
+| The same without markers on the compass (n), 3 maps | They go looking on all of them |
+| A hunted bot with nobody after it (e), all 16 maps | Hides and moves on to other places on all of them. On Brecourt the places were closer to each other than the test asks for (285 units instead of 400) |
+| It is hurt and somebody comes into view (e), three times on each map | Out of sight in 45 of 47 cases. The two others were on open ground on Brecourt and Rocket |
+| Changing sides, with 8 bots (r), all 16 maps; with 2 and with 10; without killcam; with `scr_bel_respawndelay 4` | 208 changes, each on the right side with a weapon of that side, two to three seconds after the kill. The sides were always as large as the game wants them |
+| Adaptation follows the sides (a), 3 maps | 18 of 18 |
+| The victim leaves the match right after dying, or is back at once (s), 3 maps | The killer takes their place all the same |
+| Settings, restart, changing to this mode from Team Deathmatch and back (`tools/belhost.js`) | 9 of 9 |
+| Full matches, five minutes, all 16 maps | 16 of 16 ended by the game, 1,145 kills, 1,058 changes of sides, no team kills, no frozen bot. Script errors at the end of two of them, see below |
+| How long one of the hunted lasts in these matches | 22 seconds on average, up to 90. They take 1.2 hunters with them. If they just walked about as in Team Deathmatch it would be 17 seconds and 0.9 (one-minute matches on all maps, twice) |
+| Room left in the engine's table of script strings with 16 bots | 5,750 on Hurtgen, 12,500 on Carentan, as in the other modes |
+@MORE@
+
+## Found on the way
+- **Back too early.** In this mode the game brings back at once whoever chooses a weapon while dead. Bots did that a fifth of a second after dying. That cancelled the game's own two seconds for the killer, who stayed behind: on the hunted side by name, invulnerable, harmless, and in the hunters' uniform. Bots now wait as long as the game makes everyone wait. People can cause the same by choosing a weapon very quickly, so the script notices anyone who is stuck like that and brings them back after three and a half seconds.
+- **AWE's choice of a second weapon** did not open a menu in this mode, for people either: it asks for menus by names that only the other modes have. The script adds those names.
+- **Hiding places.** Most cover spots protect from two or three sides only, and many of the hunted were shot from 1,000 units and more away. Choosing places that cannot be seen from far away made the biggest difference.
+- **Script errors at the very end.** The winning point can be the one for starting a life as one of the hunted. The game then ends the match in the middle of bringing that player back, and AWE logs some 60 lines because the player has no side any more. This is in the game's own script and AWE's, and does no harm.
+
+- **Holding on to a ladder** (every mode). Whoever walks into a ladder takes hold of it, and nobody can shoot or hit while holding on. A bot that did so just as a fight began stood there unarmed until somebody shot it. In a test with an enemy right beside it that happened 15 times out of 15 on Railyard and Depot. Bots let go now, 30 times out of 30 on five maps (`tests/foot`). This also explains two bots who once stood face to face on Depot for 20 seconds in Retrieval.
+- **Two radios with a smaller circle** in Headquarters, see [there](headquarters.md).
+
+## Known limits
+- The hunted fight alone. They keep away from each other, but do not work together.
+- The hunters do not wait for each other either, so they often come one by one.
+- On Ship one of the hunted may start in a crow's nest. A bot stays up there for 90 seconds without seeing anyone before it gives up, which costs it a point and its place.
+- Not packaged yet.

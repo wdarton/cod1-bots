@@ -51,6 +51,8 @@ The one route that failed is on Hurtgen: a rock at (-2480, -3327) on the way int
 - **Starting points without a way out.** Three on Depot have one now, over the sill of the railway wagon, and one on Ship.
 - **Neuville's radios** are not where the map's script says. The lines there are commented out, the map file itself has others.
 
+- **Smaller circles** (2026-12-29). Around one radio on Bocage the circle reaches 57 units instead of 120, around one on Tigertown 93. Bots did not know that and stood outside of it. On Bocage it took them up to 105 seconds to capture that one, or they did not manage at all. They go by the real size now: 48 seconds, of which 38 are the way there.
+
 ## Known limits
 - Three starting points on Ship and one on Neuville that Headquarters uses still have no way down that bots know. A bot that starts there gives up after 12 seconds without seeing anyone and comes back with the next wave. That costs it a point.
 - Bots do not throw grenades into the circle just because the radio is theirs.

@@ -59,7 +59,7 @@ reset()
 	self.f_target = undefined; self.f_visible = false; self.f_since = 0; self.f_last = undefined; self.f_lasttime = 0; self.f_height = 40;
 	self.f_hurttime = -100000; self.f_heardtime = -100000; self.f_ads = 0; self.f_next = 0; self.f_shotuntil = 0; self.f_move = 0; self.f_moveuntil = 0;
 	self.f_erry = 0; self.f_errp = 0; self.f_errtime = 0; self.f_pitch = 0; self.f_mode = "none"; self.f_modetime = 0; self.f_tossed = false; self.f_weapon = 0;
-	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0; self.f_count = 0;
+	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0; self.f_count = 0; self.f_hang = undefined;
 }
 isFoe(p) { if(level.cb_ffa) return true; if(maps\mp\gametypes\_codbots_goal::turning(p)) return false; return (p.pers["team"] != self.pers["team"]); }
 roll(percent) { return (randomInt(100) < percent); }
@@ -132,6 +132,7 @@ listen(p, d, now)
 act()
 {
 	now = getTime(); self.nav_glance = undefined; if(isDefined(self.nav_climb)) return false; // both hands on the ladder
+	if(self letsGo(now)) return true;
 	if(!self.f_visible) self rifleOut();
 	if(self dodgeGrenade(now)) return true;
 	if(self.f_visible && isDefined(self.f_target) && isPlayer(self.f_target))
@@ -159,6 +160,15 @@ act()
 	}
 	self.nav_look = undefined; self.nav_extra = 0;
 	return false;
+}
+// One takes hold of a ladder just by walking into it, in a fight for example, and with both hands on it nobody can shoot or hit. If the way
+// does not lead up there: let go, away from it.
+letsGo(now)
+{
+	if(self getCurrentWeapon() != "none" || self.nav_state == "moving" || self.nav_state == "planning" || isDefined(self.sd_work) || isDefined(self.re_work) || (self getWeaponSlotWeapon("primary") == "none" && self getWeaponSlotWeapon("pistol") == "none")) { self.f_hang = undefined; return false; }
+	if(!isDefined(self.f_hang)) self.f_hang = now; y = self maps\mp\gametypes\_codbots_nav::ladderHere(); need = 150; if(!isDefined(y)) { y = self.angles[1]; need = 1500; } // empty hands for so long: one the map data does not know
+	t = (now - self.f_hang) % 6000; if(t < need || t > need + 2000) return false;
+	b = maps\mp\gametypes\_codbots_nav::walkBits(wrap(y + 180 - self.angles[1])); if((t - need) % 500 < 100) b = b + 1048576; self press(b); return true;
 }
 turnTo(pos, now)
 {

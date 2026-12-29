@@ -7,7 +7,7 @@
 init()
 {
 	level.nav_o = []; level.nav_r = []; level.nav_n = []; level.nav_to = []; level.nav_c = []; level.nav_f = [];
-	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_perch = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_cell = []; level.nav_tile = []; level.nav_ready = false; level.nav_busy = false;
+	level.nav_cover = []; level.nav_point = []; level.nav_spawn = []; level.nav_perch = []; level.nav_dip = []; level.nav_slim = []; level.nav_lad = []; level.nav_rung = []; level.nav_cell = []; level.nav_tile = []; level.nav_ready = false; level.nav_busy = false;
 	bit = 1; for(i = 0; i < 8; i++) { level.nav_bit[i] = bit; bit = bit * 2; }
 	switch(getCvar("mapname"))
 	{
@@ -45,7 +45,7 @@ addPerch(o) { level.nav_perch[level.nav_perch.size] = o; }
 addDip(a, b, z) { level.nav_dip[a + "_" + b] = z; }
 addNarrow(a, b) { level.nav_slim[a + "_" + b] = true; }
 // Ladder between waypoints a (foot) and b (top): where to stand in front of it, and which way to face.
-addLadder(a, b, o, y) { i = a + "_" + b; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; i = b + "_" + a; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; }
+addLadder(a, b, o, y) { i = a + "_" + b; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; i = b + "_" + a; level.nav_lad[i]["o"] = o; level.nav_lad[i]["y"] = y; i = level.nav_rung.size; level.nav_rung[i]["o"] = o; level.nav_rung[i]["y"] = y; level.nav_rung[i]["a"] = a; level.nav_rung[i]["b"] = b; }
 addPoint(w, k) { i = level.nav_point.size; level.nav_point[i]["w"] = w; level.nav_point[i]["kind"] = k; }
 
 // ---- orders ----
@@ -579,6 +579,16 @@ climbs()
 	self.nav_climb = undefined; if(on && !(self isOnGround())) self.nav_climb = true;
 	self look(l["y"], pitch, 22); a = vectorToAngles((to[0], to[1], 0) - o); rel = wrap(a[1] - self facing()); if(up && pitch == -60 && !on && (rel > 25 || rel < -25)) pace = 0; // face it first
 	self walk(0, rel, pace); return true;
+}
+// Which way does somebody face who holds on to the ladder right here? Undefined if there is none that the map data knows.
+ladderHere()
+{
+	for(i = 0; i < level.nav_rung.size; i++)
+	{
+		l = level.nav_rung[i]; o = l["o"]; if(distance((o[0], o[1], 0), (self.origin[0], self.origin[1], 0)) > 40) continue;
+		if(self.origin[2] > level.nav_o[l["a"]][2] - 30 && self.origin[2] < level.nav_o[l["b"]][2] + 30) return l["y"];
+	}
+	return undefined;
 }
 abs2(v) { if(v < 0) return 0 - v; return v; }
 // Does the floor end this far ahead in the direction we are moving, other than where the route drops down?

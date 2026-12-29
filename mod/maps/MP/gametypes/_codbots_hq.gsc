@@ -51,7 +51,7 @@ run()
 		now = getTime(); r = undefined; state = "none"; alarm = false;
 		for(i = 0; i < level.radio.size; i++) if(!level.radio[i].hidden) { r = level.radio[i]; state = "open"; if(r.team != "none") state = r.team; }
 		if(!isDefined(r) && isDefined(level.nextradio) && level.nextradio < level.radio.size) { r = level.radio[level.nextradio]; state = "soon"; }
-		if(!isDefined(r) || !isDefined(r.cb_no) || game["state"] == "intermission") { state = "none"; level.hq_no = undefined; } else { level.hq_no = r.cb_no; level.hq_origin = r.origin; }
+		if(!isDefined(r) || !isDefined(r.cb_no) || game["state"] == "intermission") { state = "none"; level.hq_no = undefined; } else { level.hq_no = r.cb_no; level.hq_origin = r.origin; level.hq_radius = r.radius; } // 120, but 57 around one on Bocage and 93 around one on Tigertown
 		if((state == "allies" && r.holdtime_axis > 0) || (state == "axis" && r.holdtime_allies > 0)) alarm = true;
 		key = state; if(state != "none") key = level.hq_no + state;
 		if(key != was || alarm != level.hq_alarm)
@@ -78,6 +78,7 @@ giveJobs(team)
 	if(bots == 0) return;
 	want = (int)((n + 1) / 2); // somebody's or nobody's: half of us go in, two of three if it is theirs
 	if(level.hq_state == team) { want = 1; if(n >= 5) want = 2; if(level.hq_alarm) want = n; } else if(level.hq_state == "soon") want = (int)((n + 2) / 3); else if(level.hq_state != "open") want = (int)((n * 2 + 2) / 3);
+	most = 0; l = level.hq_in[level.hq_no]; for(i = 0; i < l.size; i++) if(fits(l[i]["o"])) most++; if(want > most) want = most; // no more than there is room for
 	want = want - there; if(want < 0) want = 0; if(want > bots) want = bots;
 	for(i = 0; i < bots; i++) if(isDefined(b[i].hq_job) && b[i].hq_job == "in" && b[i].hq_joborder == level.hq_order) { if(in < want) in++; else b[i].hq_job = "watch"; }
 	while(in < want)
@@ -95,7 +96,9 @@ giveJobs(team)
 	for(i = 0; i < bots; i++) if(!isDefined(b[i].hq_job) || b[i].hq_joborder != level.hq_order) { b[i].hq_job = "watch"; b[i].hq_joborder = level.hq_order; }
 }
 // The same test as the game's own, with room to spare if wanted.
-inCircle(spare) { if(!isDefined(level.hq_no)) return false; z = self.origin[2] - level.hq_origin[2]; if(z < 0) z = 0 - z; return (z <= 50 && distance(self.origin, level.hq_origin) <= 120 - spare); }
+inCircle(spare) { if(!isDefined(level.hq_no)) return false; z = self.origin[2] - level.hq_origin[2]; if(z < 0) z = 0 - z; return (z <= 50 && distance(self.origin, level.hq_origin) <= level.hq_radius - spare * level.hq_radius / 120); }
+// Is this spot inside the circle, whatever size it has?
+fits(o) { return (distance(o, level.hq_origin) <= level.hq_radius - 6); }
 // Is another of us in the circle?
 company() { p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(p[i] != self && p[i].sessionstate == "playing" && p[i].pers["team"] == self.pers["team"] && p[i] inCircle(0)) return true; return false; }
 ours() { return (level.hq_state == self.pers["team"]); }
@@ -148,14 +151,14 @@ shift()
 	list = level.hq_in[level.hq_no]; at = -1; for(i = 0; i < list.size; i++) if(distance(self.origin, list[i]["o"]) < 34) at = i;
 	if(at < 0) // between the spots: to any that is in plain reach; and if nobody else is here, rather stay than leave the circle on the way
 	{
-		for(i = 0; i < list.size; i++) if(!(self claimed(list[i]["o"])) && maps\mp\gametypes\_codbots_nav::open(self.origin, list[i]["o"])) { self go(list[i], true); self maps\mp\gametypes\_codbots_nav::stepTo(list[i]["o"], list[i]["w"]); return true; }
+		for(i = 0; i < list.size; i++) if(fits(list[i]["o"]) && !(self claimed(list[i]["o"])) && maps\mp\gametypes\_codbots_nav::open(self.origin, list[i]["o"])) { self go(list[i], true); self maps\mp\gametypes\_codbots_nav::stepTo(list[i]["o"], list[i]["w"]); return true; }
 		if(self company()) return false; self stay(); return true;
 	}
 	start = randomInt(list.size); bit = 1; for(i = 0; i < start; i++) bit = bit * 2;
 	for(k = 0; k < list.size; k++)
 	{
 		i = (start + k) % list.size; if(i == 0) bit = 1;
-		if(i != at && (list[at]["next"] & bit) && !(self claimed(list[i]["o"]))) { self go(list[i], true); self maps\mp\gametypes\_codbots_nav::stepTo(list[i]["o"], list[i]["w"]); return true; }
+		if(i != at && (list[at]["next"] & bit) && fits(list[i]["o"]) && !(self claimed(list[i]["o"]))) { self go(list[i], true); self maps\mp\gametypes\_codbots_nav::stepTo(list[i]["o"], list[i]["w"]); return true; }
 		bit = bit * 2;
 	}
 	self stay(); return true; // nowhere to go
@@ -168,7 +171,7 @@ choose(inside)
 	list = level.hq_out[level.hq_no]; if(inside) list = level.hq_in[level.hq_no]; best = undefined; bs = 1000000;
 	for(i = 0; i < list.size; i++)
 	{
-		o = list[i]["o"]; if(self claimed(o)) continue;
+		o = list[i]["o"]; if(self claimed(o) || (inside && !fits(o))) continue;
 		d = distance(self.origin, o); if(d < 40 && !inside) continue; // somewhere else than here
 		s = randomInt(500); if(inside) s = s + d * 0.5; else if(self.cb_role == "sniper") s = s - distance(o, level.hq_origin); else s = s + d * 0.3;
 		if(s < bs) { bs = s; best = list[i]; }
@@ -217,6 +220,6 @@ clearly(a, b, who) { t = bulletTrace(a, b, false, who); return (t["fraction"] > 
 // Holding the circle: fight from here, do not run off for cover or after someone.
 holds() { return (level.hq_on && isDefined(self.hq_job) && self.hq_job == "in" && self inCircle(0)); }
 // A step to the side must not lead out of it.
-allows(to) { z = to[2] - level.hq_origin[2]; if(z < 0) z = 0 - z; return (z <= 50 && distance(to, level.hq_origin) <= 116); }
+allows(to) { z = to[2] - level.hq_origin[2]; if(z < 0) z = 0 - z; return (z <= 50 && distance(to, level.hq_origin) <= level.hq_radius - 4); }
 // Is it worth going after someone who was last seen there? Close to the radio it is; otherwise the radio comes first.
 worth(pos) { if(!isDefined(level.hq_no) || !isDefined(self.hq_job)) return true; if(self holds()) return false; return (distance(pos, level.hq_origin) < 500); }

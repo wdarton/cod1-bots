@@ -32,11 +32,12 @@ table()
 	wait 8; p = getEntArray("player", "classname"); logPrint("RD;round " + game["roundsplayed"] + ";codbots_axis " + getCvar("codbots_axis") + ";codbots_allies " + getCvar("codbots_allies") + ";codbots_lock " + getCvar("codbots_lock") + ";score " + game["axisscore"] + " " + game["alliedscore"] + "\n");
 	for(i = 0; i < p.size; i++) { if(!isDefined(p[i].codbot)) continue; r = "-"; if(isDefined(p[i].cb_role)) r = p[i].cb_role; logPrint("RDP;" + p[i].name + ";" + p[i].pers["team"] + ";" + r + ";" + p[i].pers["weapon"] + ";" + p[i] getWeaponSlotWeapon("primary") + ";" + p[i].cb_mood + ";" + p[i].sessionstate + ";deaths " + p[i].pers["deaths"] + "\n"); }
 }
+// In Behind Enemy Lines whoever joins first is made one of the hunted at once and chooses a weapon for that side.
 // The one whose game window it is closes the server info, picks a side and a weapon, and then stands about. For tools/hosttest.js
 hostJoins(team)
 {
 	w["american"] = "m1garand_mp"; w["british"] = "enfield_mp"; w["russian"] = "mosin_nagant_mp"; w["german"] = "kar98k_mp"; me = undefined;
 	while(!isDefined(me)) { wait 0.5; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(p[i] getEntityNumber() == 0 && !isDefined(p[i].codbot)) me = p[i]; }
-	wait 1; me notify("menuresponse", game["menu_serverinfo"], "close"); wait 0.5; me closeMenu(); me notify("menuresponse", game["menu_team"], team); wait 0.5; me closeMenu(); me notify("menuresponse", game["menu_weapon_" + team], w[game[team]]); wait 0.5; me closeMenu();
+	wait 1; me notify("menuresponse", game["menu_serverinfo"], "close"); wait 0.5; me closeMenu(); me notify("menuresponse", game["menu_team"], team); wait 0.5; if(level.cb_bel) { wait 2; team = me.pers["team"]; } me closeMenu(); me notify("menuresponse", game["menu_weapon_" + team], w[game[team]]); wait 0.5; me closeMenu();
 	logPrint("SK;host;" + me.name + ";" + me.pers["team"] + ";" + me.sessionstate + "\n");
 }

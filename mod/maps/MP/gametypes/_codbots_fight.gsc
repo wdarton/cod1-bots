@@ -210,7 +210,7 @@ fightOn(now)
 
 	// which weapon: sidearm when the main one is empty and there is no time to load it
 	pistol = self getWeaponSlotWeapon("pistol"); using = self getCurrentWeapon(); armed = clip > 0;
-	if(clip == 0 && d < 600 && pistol != "none" && self getWeaponSlotClipAmmo("pistol") > 0) { self want(pistol); armed = (using == pistol); }
+	if((clip == 0 && d < 600 || primary == "none") && pistol != "none" && self getWeaponSlotClipAmmo("pistol") > 0) { self want(pistol); armed = (using == pistol); } // at any distance once the main weapon is lost
 	else if(using != primary) { self want(primary); armed = false; }
 	else self.f_weapon = 0;
 
@@ -230,6 +230,7 @@ fightOn(now)
 		}
 	}
 	if(clip == 0 && using == primary && now > self.f_reload) { bits = 2048; self.f_reload = now + 900; }
+	if(primary == "none" && using == pistol && pistol != "none" && self getWeaponSlotClipAmmo("pistol") == 0 && now > self.f_reload) { bits = 2048; self.f_reload = now + 1500; }
 
 	// sights for anything but close work; they take a moment to come up
 	sights = (kind != "smg" && d > 260) || d > 900;

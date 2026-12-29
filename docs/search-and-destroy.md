@@ -28,6 +28,8 @@ Third step of milestone 6. Bots play Search and Destroy on the 14 maps that offe
 
 This goes into `_codbots_sd_<map>.gsc`. The numbers in it refer to the route data, so run it again after `tools/nav/build.js`. The script refuses to use it if the two do not belong together.
 
+What it has in common with the one for Retrieval is in `tools/nav/places.js`.
+
 The rules are in `_codbots_sd.gsc`; `_codbots_goal.gsc` is what walking and fighting ask, whatever the mode. The game's own `sd.gsc` is not touched.
 
 ## Test results
@@ -86,4 +88,4 @@ In a match hosted from the game window every bot stood still for good from the f
 - Somebody caught in a corner may still not get away from the explosion in time.
 - In the open, on Hurtgen above all, most rounds are decided by shooting before anyone gets to plant.
 - Bots do not split up to hunt the last survivor, and do not fake a plant.
-- Retrieval and Behind Enemy Lines come next. Not packaged yet.
+- [Retrieval](retrieval.md) followed. Behind Enemy Lines comes next. Not packaged yet.

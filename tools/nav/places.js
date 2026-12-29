@@ -53,8 +53,8 @@ function prepare(map,MODES,spawns,w0=load(`reference/bsp/${map}.bsp`),gone=[]){
   const lanes=(next,froms)=>{const lane=new Set();for(const s of froms){let n=s;while(next.has(n)){n=next.get(n);if(N[n].wall<3)lane.add(n)}}const inLane=i=>{for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)for(const n of g.at.get((N[i].x+x)+','+(N[i].y+y))||[])if(lane.has(n)&&Math.abs(N[n].z-N[i].z)<50)return true;
       const p=P(i);return tightWays.some(([a,b])=>{const u=[b[0]-a[0],b[1]-a[1]],l2=u[0]*u[0]+u[1]*u[1]||1,k=Math.max(0,Math.min(1,((p[0]-a[0])*u[0]+(p[1]-a[1])*u[1])/l2));return Math.abs(a[2]+(b[2]-a[2])*k-p[2])<45&&Math.hypot(a[0]+u[0]*k-p[0],a[1]+u[1]*k-p[1])<33})};
     return{lane,inLane}};
-  // S: places at the objective, dist/next: the ways there, mid: its middle, own: how far it is from each side's start, more: other places people come from
-  const around=(S,dist,next,mid,own,more)=>{
+  // S: places at the objective, dist/next: the ways there, mid: its middle, own: how far it is from each side's start, more: other places people come from, not: cells to keep free
+  const around=(S,dist,next,mid,own,more,not=()=>false)=>{
     // where people come into view, counted for each side
     const V=[],blind=[0,0];starts.forEach((T,side)=>{for(const s of[...T,...more]){if(!dist.has(s))continue;const p=[s];while(next.has(p[p.length-1]))p.push(next.get(p[p.length-1]));let hit=-1;
       for(let k=0;k<p.length&&hit<0;k+=3){if(d3(P(p[k]),mid)>2000)continue;const q=up(p[k],45);if(S.filter(s=>clear(up(s.i,58),q)).length>=Math.min(2,S.length))hit=k}
@@ -62,7 +62,7 @@ function prepare(map,MODES,spawns,w0=load(`reference/bsp/${map}.bsp`),gone=[]){
     V.sort((a,b)=>b.n[0]+b.n[1]-a.n[0]-a.n[1]);V.splice(10);
     // places around it from where it can be watched, with something to hide behind; k: how much farther from each side's start than the objective itself
     const{inLane}=lanes(next,[...starts.flat(),...more]);
-    const G=[],pool=[];for(const[i,d]of dist){if(d<150||d>1300||!N[i].main||N[i].crouch)continue;const c=bits(N[i]);if(c>6)continue;const e=d3(P(i),mid);if(e<150||inLane(i))continue;pool.push([Math.min(c,4)*0.8+(N[i].wall?0.4:0)-Math.abs(e-450)/600+(i%11)*0.02,i,d])}pool.sort((a,b)=>b[0]-a[0]);
+    const G=[],pool=[];for(const[i,d]of dist){if(d<150||d>1300||!N[i].main||N[i].crouch||not(i))continue;const c=bits(N[i]);if(c>6)continue;const e=d3(P(i),mid);if(e<150||inLane(i))continue;pool.push([Math.min(c,4)*0.8+(N[i].wall?0.4:0)-Math.abs(e-450)/600+(i%11)*0.02,i,d])}pool.sort((a,b)=>b[0]-a[0]);
     for(const gap of[150,90])for(const[,i]of pool){if(G.length>=(gap>100?18:8))break;const p=P(i);if(G.some(q=>d3(P(q.i),p)<gap))continue;const eye=up(i,58),v=S.filter(s=>clear(eye,up(s.i,42))).length;if(v<Math.max(1,S.length*0.4))continue;const w=closest(i);if(w>=0)G.push({i,w,k:off.map((o,t)=>Math.max(-999,Math.min(999,Math.round((o.get(i)??1e9)-own[t]))))})}
     return{V,blind,G}};
   return{t0,join,lanes,g,N,W,W0,L,K,Q,inside,things,shut,hits,to,from,wc,extra,P,up,d3,clear,straight,closest,bits,spread,back,ahead,along,chain,lost,all,starts,bad,off,mended,usable,within,pick,around,f:p=>p.map(v=>Math.round(v)).join()}}

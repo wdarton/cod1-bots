@@ -1,6 +1,7 @@
 // Bots in Retrieval, one case per round. test_cases is a list such as "p,r,c":
 //   p  five attackers with nobody in the way: they should steal every object of the map and take it to its goal
 //   r  the same, but whoever carries an object dies on the way: another one should pick it up where it lies, and deliver it
+//   b  as p, but one of them stands in the goal all the time, the one the game's trigger notices first: the others deliver all the same
 //   f  somebody has dropped the object somewhere on the way to the goal: five attackers just starting out should find it there
 //   c  a bot has just picked the object up and runs for the goal, and five defenders have only just started: do they cut it off?
 //   n  five defenders with nobody coming: where do they stand, and do they stay by the object?
@@ -23,7 +24,7 @@ main()
 	level thread menus(); what = list[n]; level.rt_what = what;
 	while(!level.re_on) wait 0.05;
 	s = strangers(theirs); for(i = 0; i < s.size; i++) s[i] thread below(i); level thread story();
-	if(what == "r") level thread accidents(); if(what == "f") level thread lost(theirs); if(what == "g") { l = strangers(mine); l[0] thread person(); } if(what == "c") { level thread chase(theirs, mine); return; } if(what == "n") { level thread posts(); return; } if(what == "t") { l = strangers(mine); l[0] thread touches(); return; }
+	if(what == "r") level thread accidents(); if(what == "f") level thread lost(theirs); if(what == "b") level thread blocker(); if(what == "g") { l = strangers(mine); l[0] thread person(); } if(what == "c") { level thread chase(theirs, mine); return; } if(what == "n") { level thread posts(); return; } if(what == "t") { l = strangers(mine); l[0] thread touches(); return; }
 	t0 = getTime(); while(!level.roundended && getTime() - t0 < 225000) wait 0.1;
 	left = level.re_n - level.objectives_done;
 	r = "ok"; if(left > 0) r = "FAIL"; logPrint("RT;" + what + ";" + r + ";" + (level.re_n - left) + " of " + level.re_n + " delivered;" + (getTime() - t0) * 0.001 + " s\n"); if(r == "FAIL") report(); if(!level.roundended) level thread maps\mp\gametypes\re::endRound("draw");
@@ -61,6 +62,10 @@ accident(k)
 	while(level.re_state[k] != "carried") { wait 0.1; if(level.roundended) return; } b = level.re_by[k]; t = getTime();
 	while(isDefined(b) && level.re_state[k] == "carried" && maps\mp\gametypes\_codbots_re::along(k, b.origin) < level.re_len[k] * 0.33 && getTime() - t < 40000) wait 0.1;
 	if(level.re_state[k] != "carried" || !isDefined(b)) return; logPrint("RT;accident;" + k + ";" + b.origin + ";" + b.nav_state + "\n"); b suicide();
+}
+blocker()
+{
+	b = bots(); while(b.size < 5) { wait 0.1; b = bots(); } who = b[0]; for(i = 1; i < b.size; i++) if(b[i] getEntityNumber() < who getEntityNumber()) who = b[i]; l = level.re_near[level.re_goal[0]]; who.codbot_busy = true; who maps\mp\gametypes\_codbots_nav::stopMoving(); who maps\mp\gametypes\_codbots::setInput(0); who setOrigin(l[l.size - 1]["o"] + (0,0,2));
 }
 // Object 0 lies on the ground a good way along.
 lost(team)

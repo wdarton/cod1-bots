@@ -97,13 +97,25 @@ look(k, now)
 		by = holder(e); if(isDefined(by)) is = "carried"; else if(distance(e.origin, e.startorigin) < 4) is = "home"; else is = "dropped";
 	}
 	if(is == "dropped" && was == "dropped" && distance(e.origin, level.re_pos[k]) > 6) { level.re_pos[k] = e.origin; level thread around(k); } // it was still falling
-	level.re_by[k] = by; if(is == was) return; level.re_given = 0;
+	if(is == "carried") inGoal(k, e, by, now); level.re_by[k] = by; if(is == was) return; level.re_given = 0;
 	level.re_state[k] = is; level.re_since[k] = now; level.re_order[k]++; level.re_man[k] = 0;
 	if(is == "carried") { level.re_from[k] = along(k, level.re_pos[k]); level.re_hot[k] = now; note("carried;" + k + ";" + by getEntityNumber() + ";" + by.origin + ";" + (int)level.re_from[k] + " of " + level.re_len[k] + ";" + (int)timeLeft() + " s left"); return; }
 	if(isDefined(e)) level.re_pos[k] = e.origin; level.re_from[k] = along(k, level.re_pos[k]);
 	if(is == "dropped") { level.re_go[k] = true; level.re_dnear[k] = []; level.re_dout[k] = []; level thread around(k); } if(is == "home") { level.re_go[k] = false; level.re_first[k] = 0; }
 	if(is == "done" && level.re_target == k) for(j = 0; j < level.re_n; j++) if(level.re_state[j] != "done") level.re_target = j;
 	note(is + ";" + k + ";" + level.re_pos[k] + ";" + (int)level.re_from[k] + " of " + level.re_len[k] + ";" + (int)timeLeft() + " s left");
+}
+// The game's own trigger notices one player at a time. If somebody else stands in the goal as well, it may take only them for the one who is there,
+// and the object is not delivered for as long as they stay. So a bot that has been in there with it for a second says so itself.
+inGoal(k, e, by, now)
+{
+	if(!isDefined(by.codbot) || !isDefined(e.goal) || !(by isTouching(e.goal))) { by.re_in = undefined; return; }
+	if(!isDefined(by.re_in)) by.re_in = now; else if(now - by.re_in > 900) { note("in the goal;" + k + ";" + by getEntityNumber()); level thread insist(e.goal, by); }
+}
+// The game's script looks away for a twentieth of a second whenever the wrong one is there, so say it right after that, and more than once.
+insist(goal, by)
+{
+	for(i = 0; i < 4; i++) { wait 0.05; if(!isDefined(goal) || !isDefined(by) || !isPlayer(by) || !(by isTouching(goal))) return; goal notify("trigger", by); }
 }
 holder(e)
 {
@@ -428,7 +440,7 @@ grabs(d)
 // Along with the carrier, by the same way, as far as the goal. Whoever gets too far ahead waits a moment, see check().
 escort(k)
 {
-	c = level.re_by[k]; if(!isDefined(c)) return true; self drop(); self.re_lowspot = false; d = distance(self.origin, c.origin); l = level.re_near[level.re_goal[k]]; q = l[self getEntityNumber() % l.size];
+	c = level.re_by[k]; if(!isDefined(c)) return true; self drop(); self.re_lowspot = false; d = distance(self.origin, c.origin); q = self beforeGoal(k);
 	if(!(self tooFar(c, k)))
 	{
 		if(isDefined(c.codbot) && c.nav_state == "moving") { if(!isDefined(self.re_taste)) self.re_taste = self.nav_taste; self.nav_taste = c.nav_taste; self.re_dest = q["o"]; self maps\mp\gametypes\_codbots_nav::moveToPlace(q["o"], q["w"]); return true; }
@@ -437,6 +449,12 @@ escort(k)
 	else if(isDefined(c.cb_speed) && c.cb_speed > 60) { self.re_dest = self.origin; self.nav_state = "arrived"; return true; } // they are coming
 	if(d > 260) { self.re_dest = c.origin; self maps\mp\gametypes\_codbots_nav::moveTo(c.origin); return true; } // held up: back to them
 	self.re_dest = self.origin; self.nav_state = "arrived"; return true;
+}
+// A place close to the goal, but not in it: that is for the carrier alone, see inGoal().
+beforeGoal(k)
+{
+	g = level.re_goal[k]; l = level.re_out[g]; best = l[0]; bs = 1000000; for(i = 0; i < l.size; i++) { s = distance(l[i]["o"], level.re_site[g]); if(self claimed(l[i]["o"])) s = s + 2000; if(s < bs) { bs = s; best = l[i]; } }
+	return best;
 }
 // Well ahead of the carrier?
 tooFar(c, k)
@@ -485,7 +503,7 @@ watch(now)
 	if(now >= self.re_look)
 	{
 		self.re_look = now + 1500 + randomInt(2500); eye = self maps\mp\gametypes\_codbots_fight::eye(); at = undefined; r = randomInt(100); site = k; if(job == "cut" || job == "ahead") site = level.re_goal[k]; if(alarm) self.re_look = now + 500 + randomInt(500);
-		if(isDefined(self.re_ambush)) // where the carrier will come from, or the others from the opposite side
+		if(isDefined(self.re_ambush) && self.re_ambush < level.re_pass[k].size) // where the carrier will come from, or the others from the opposite side. Just sent to another object, the number may not fit it yet
 		{
 			q = level.re_pass[k][self.re_ambush]; self.re_look = now + 1200 + randomInt(1500); b = q["before"] + (0,0,45); c = q["o"] + (0,0,45); if(job == "post" && self.re_ambush + 1 < level.re_pass[k].size) { q = level.re_pass[k][self.re_ambush + 1]; b = q["before"] + (0,0,45); }
 			if(r < 60 && clearly(eye, b, self)) at = b; else if(r < 85 && clearly(eye, c, self)) at = c; else if(clearly(eye, b, self)) at = b;

@@ -14,15 +14,17 @@ function objects(w){return w.ents.filter(e=>e.targetname==='retrieval_objective'
 function make(map){
   const w0=load(`reference/bsp/${map}.bsp`),O=objects(w0);if(!O.length)return `${map}: no objects, the game does not offer Retrieval here`;if(O.some(q=>q.at.length!==1))throw Error(map+': an object with several starting places');
   const X=prepare(map,MODES,/retrieval_spawn/,w0,GONE[map]),{N,W,W0,L,K,Q,things,shut,hits,to,from,wc,extra,P,up,d3,clear,closest,bits,spread,back,join,lanes,straight,lost,all,starts,bad,off,mended,usable,within,pick,around,t0,f}=X;
-  const out=[],say=[],site=(n,o,S,more)=>{const{dist,next}=spread(S.map(s=>s.i),back),mid=S.reduce((s,q)=>s.map((v,k)=>v+P(q.i)[k]/S.length),[0,0,0]),own=off.map(o=>Math.min(...S.map(s=>o.get(s.i)??1e9)));const{V,blind,G}=around(S,dist,next,mid,own,more);const seen=G.length;if(G.length<8)doors(S,dist,next,more,mid,own,V,G);
+  const out=[],say=[],site=(n,o,S,more,not=()=>false)=>{const{dist,next}=spread(S.map(s=>s.i),back),mid=S.reduce((s,q)=>s.map((v,k)=>v+P(q.i)[k]/S.length),[0,0,0]),own=off.map(o=>Math.min(...S.map(s=>o.get(s.i)??1e9)));const{V,blind,G}=around(S,dist,next,mid,own,more,not);const seen=G.length;if(G.length<8)doors(S,dist,next,more,mid,own,V,G,not);
     out.push(`t(${n},(${o.join()}));`,...S.map(s=>`i(${n},(${f(P(s.i))}),${s.w});`),...G.map(q=>`o(${n},(${f(P(q.i))}),${N[q.i].full},${N[q.i].low},${q.w},${q.k.join()});`),...V.map(v=>`v(${n},(${f(v.p)}),${v.n.join()});`));
     return `${G.length} around it (${seen<G.length?G.length-seen+' of them watch the ways in, ':''}${G.filter(q=>q.k[0]<0).length} on the allied side, ${G.filter(q=>q.k[1]<0).length} on the axis side), ${V.length} ways in, unseen from ${blind.join('+')} of ${starts.map(s=>s.length).join('+')} starts, walk ${own.map(Math.round).join(' / ')}`};
   // Some objects lie in a room, where hardly any place around has them in view. Then keep an eye on the ways in instead.
-  const doors=(S,dist,next,more,mid,own,V,G)=>{const{lane,inLane}=lanes(next,[...starts.flat(),...more]),L=[...lane].filter(i=>dist.get(i)>120&&dist.get(i)<750),pool=[];
+  const doors=(S,dist,next,more,mid,own,V,G,not)=>{const{lane,inLane}=lanes(next,[...starts.flat(),...more]),L=[...lane].filter(i=>dist.get(i)>120&&dist.get(i)<750),pool=[];
     for(const s of[...starts.flat(),...more]){let n=s;while(next.has(n)&&dist.get(n)>330)n=next.get(n);if(dist.get(n)<=345&&!V.some(v=>d3(v.p,up(n,45))<170))V.push({p:up(n,45),n:[starts[0].includes(s)?1:0,starts[1].includes(s)?1:0]})}
-    for(const[i,d]of dist){if(d>800||!N[i].main||N[i].crouch||inLane(i)||d3(P(i),mid)<70)continue;const c=bits(N[i]);if(c>6)continue;pool.push([Math.min(c,4)*0.8+(N[i].wall?0.4:0)-Math.abs(d-350)/500+(i%11)*0.02,i])}pool.sort((a,b)=>b[0]-a[0]);
+    for(const[i,d]of dist){if(d>800||!N[i].main||N[i].crouch||inLane(i)||not(i)||d3(P(i),mid)<70)continue;const c=bits(N[i]);if(c>6)continue;pool.push([Math.min(c,4)*0.8+(N[i].wall?0.4:0)-Math.abs(d-350)/500+(i%11)*0.02,i])}pool.sort((a,b)=>b[0]-a[0]);
     for(const[,i]of pool){if(G.length>=12)break;if(G.some(q=>d3(P(q.i),P(i))<110))continue;const eye=up(i,58);if(!L.some(l=>{const d=d3(P(l),P(i));return d>140&&d<650&&l%3===0&&clear(eye,up(l,42))}))continue;const w=closest(i);if(w>=0)G.push({i,w,k:off.map((o,t)=>Math.max(-999,Math.min(999,Math.round((o.get(i)??1e9)-own[t]))))})}};
   const best=i=>Math.min(bits(N[i]),5)*0.6+(N[i].wall?0.5:0)+(i%7)*0.01;
+  // Nobody but the carrier should stand in the goal: the game's trigger notices only one player at a time, and as long as that is somebody else the object does not count as delivered
+  const inGoal=(z,i)=>{const p=P(i);return p[0]>z.min[0]-28&&p[0]<z.max[0]+28&&p[1]>z.min[1]-28&&p[1]<z.max[1]+28&&p[2]<z.max[2]+10&&p[2]>z.min[2]-80};
   // 1. where to stand to pick each object up
   const home=O.map(q=>{const b=q.at[0],all=N.map((n,i)=>i).filter(i=>N[i].main&&!NOT[map]?.(P(i))&&d3(up(i,N[i].crouch?40:60),b)<REACH[1]&&clear(up(i,N[i].crouch?38:58),[b[0],b[1],b[2]+6])),near=all.filter(i=>d3(up(i,N[i].crouch?40:60),b)<REACH[0]),cand=near.length>2?near:all,flat=i=>Math.hypot(P(i)[0]-b[0],P(i)[1]-b[1]);
     return{cand,S:pick(cand,i=>best(i)*0.5-(N[i].crouch?4:0)-Math.abs(flat(i)-34)/20,[36,24],8)}});
@@ -32,7 +34,7 @@ function make(map){
     if(!g.S.length&&C.length){const b=C.reduce((a,c)=>N[c].wall>N[a].wall?c:a);if(join(b))say.push('  the goal could not be joined');g.S=pick(C,best,[70,40],7)}}
   if(home.some(h=>!h.S.length)||goals.some(g=>!g.S.length))return `${map}: NO PLACE to pick up from or to take it to, ${home.map(h=>h.cand.length)} / ${goals.map(g=>g.cells.length)} cells`;
   O.forEach((q,k)=>say.push(`  ${q.name}: ${home[k].S.length} places to pick it up from, ${site(k,q.at[0],home[k].S,home.filter((_,j)=>j!==k).map(h=>h.S[0].i))}`));
-  goals.forEach((g,n)=>say.push(`  goal: ${g.S.length} places in it, ${site(O.length+n,g.o,g.S,g.of.map(k=>home[k].S[0].i))}`));
+  goals.forEach((g,n)=>say.push(`  goal: ${g.S.length} places in it, ${site(O.length+n,g.o,g.S,g.of.map(k=>home[k].S[0].i),i=>g.of.some(k=>inGoal(O[k].goal,i)))}`));
   // 3. the ways from the object to the goal. Bots differ in which streets they like (see search in _codbots_nav.gsc), so take a good number of them and see where most come past
   const cost=new Map(L.map(l=>[l[0]+','+l[1],l[2]]));for(const e of extra){const m=/^e\((\d+),(\d+),(\d+),/.exec(e);if(m)cost.set(m[1]+','+m[2],+m[3])}
   let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};

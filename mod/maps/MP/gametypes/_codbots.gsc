@@ -2,7 +2,7 @@
 //   _codbots_nav.gsc     gets them from place to place       _codbots_fight.gsc   handles enemies
 //   _codbots_sight.gsc   bushes and hedges block the view   _codbots_goal.gsc    the mode's objective, asked for here:
 //   _codbots_hq.gsc      what to do in Headquarters         _codbots_sd.gsc      what to do in Search and Destroy
-//   _codbots_re.gsc      what to do in Retrieval
+//   _codbots_re.gsc      what to do in Retrieval            _codbots_bel.gsc     what to do in Behind Enemy Lines
 //   _codbots_match.gsc   how many bots, on which team, and the host's commands
 //   _codbots_skill.gsc   difficulty and adaptation           _codbots_roster.gsc  profiles, roles, weapons
 // Loaded from AWE's _user_Ravir_admin hook, so AWE's own files stay unmodified.
@@ -71,6 +71,7 @@ defaultCvar(name, value)
 addNext(name, team, force)
 {
 	weapon = getCvar("codbots_weapon"); if(name == "") { name = getCvar("codbots_name"); if(name != "") setCvar("codbots_name", ""); } if(weapon != "") setCvar("codbots_weapon", "");
+	if(level.cb_bel) { team = "axis"; force = true; } // everybody begins there, and the game picks those who change sides
 	want = team; if(want == "") want = "auto"; no = 0;
 	if(name != "") no = maps\mp\gametypes\_codbots_roster::profileNamed(name);
 	else if(weapon == "") { no = maps\mp\gametypes\_codbots_roster::unusedProfile(want); if(no == 0 && force) no = maps\mp\gametypes\_codbots_roster::unusedProfile("auto"); }
@@ -121,7 +122,7 @@ describe(bot, no, weapon)
 
 manage(bot, team)
 {
-	slot = bot getEntityNumber();
+	slot = bot getEntityNumber(); if(level.cb_bel) { team = "axis"; bot thread maps\mp\gametypes\_codbots_bel::lives(); }
 	setCvar("codbots_keep" + slot, team + " " + bot.cb_profileno + " " + bot.cb_keepweapon);
 	bot.codbot = true; bot.cb_joining = team;
 	bot.cb_shots = 0; bot.cb_hits = 0; bot.cb_covers = 0; bot.cb_flanks = 0; bot.cb_relocates = 0; // counted for the tests
@@ -207,6 +208,7 @@ think()
 			self setInput(0);
 			continue;
 		}
+		if(level.cb_bel && self maps\mp\gametypes\_codbots_bel::between()) { if(self.nav_state != "idle") self maps\mp\gametypes\_codbots_nav::stopMoving(); self setInput(0); continue; }
 		if(!isDefined(self.codbot_life) || self.codbot_life != self.deaths) // new life, old route no longer applies
 		{
 			self.codbot_life = self.deaths; self.cb_spawned = getTime();

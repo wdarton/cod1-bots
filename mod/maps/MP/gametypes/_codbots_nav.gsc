@@ -116,12 +116,16 @@ takeCover(threat, reach)
 		spots[s["w"]] = i; lows[s["w"]] = low; n++;
 	}
 	if(n == 0) return false;
-	self stopMoving();
+	self hideIn(spots, lows, self.nav_reach); return true;
+}
+// Go to one of these cover spots, whichever is closest on foot. spots: their numbers, lows: whether one has to duck there, both by waypoint.
+hideIn(spots, lows, reach)
+{
+	self stopMoving(); self.nav_reach = reach;
 	self.nav_goal = undefined; self.nav_goalwp = undefined; self.nav_tries = 0; self.nav_replan = 0; self.nav_slips = []; self.nav_falls = 0; self.nav_yield = undefined; self.nav_rank = undefined;
 	self.nav_block = []; if(!isDefined(self.nav_badstart)) self.nav_badstart = []; self.nav_zone = [];
 	self.nav_flank = undefined; self.nav_goals = spots; self.nav_lowspot = lows; self.nav_anyway = undefined;
 	self thread plan();
-	return true;
 }
 
 // ---- route search ----
@@ -266,6 +270,7 @@ search(a, b)
 			c = g[n] + level.nav_c[n][l] * taste;
 			block = self.nav_block[n + "_" + m]; if(isDefined(block) && block > now) c = c + 15000;
 			if(isDefined(self.nav_avoid) && distance(level.nav_o[m], self.nav_avoid) < 260) c = c + 2500;
+			if(isDefined(self.nav_fear) && distance(level.nav_o[m], self.nav_fear) < 450) c = c + 1200; // rather not past there
 			for(z = 0; z < zones; z++) if(passes(level.nav_o[n], level.nav_o[m], zone[z])) c = c + 15000;
 			if(isDefined(g[m]) && g[m] <= c) continue;
 			g[m] = c; from[m] = n; k = c; if(isDefined(goal)) k = k + distance(level.nav_o[m], goal);

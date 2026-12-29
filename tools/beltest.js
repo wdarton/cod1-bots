@@ -1,0 +1,11 @@
+// node tools/beltest.js [map...] : bots in Behind Enemy Lines, on every map unless some are named. CASES="h n e r a s", one server for each. What they mean is in tests/bel
+const {spawn}=require('child_process'),fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..'),dir=path.join(root,'mod/maps/MP/gametypes');
+const maps=process.argv.length>2?process.argv.slice(2):fs.readdirSync(dir).map(f=>f.match(/^_codbots_nav_(mp_\w+)\.gsc$/)).filter(Boolean).map(m=>m[1]);
+const run=(args,env)=>new Promise(r=>{let o='';const p=spawn(process.execPath,[path.join(__dirname,'server.js'),...args],{env:{...process.env,...env}});p.stdout.on('data',d=>o+=d);p.on('close',()=>r(o.trim()))});
+const jobs=[];for(const c of(process.env.CASES||'h e r').split(' '))for(const m of maps)jobs.push([m,c]);
+require('./pool.js').pool(jobs,async([map,c],i)=>{const inst=String(+(process.env.FIRST||900)+i),env={INST:inst,MOD:'mod,tests/bel'},home=path.join(root,'testenv',inst);
+ await run(['start','+set','g_gametype','bel','+set','scr_awe_mortar','0','+set','scr_bel_scorelimit','0','+set','codbots_navlog','1','+set','developer',process.env.DEV||'0','+set','test_case',c,'+set','test_bots',process.env.BOTS||'8',...(c==='n'?['+set','scr_bel_showoncompass','0']:[]),...(process.env.EXTRA||'').split(' ').filter(Boolean),'+map',map],env);
+ const r=await run(['wait','BT;END|ERROR:|script compile error','260'],env);await run(['stop'],env);const rd=f=>{try{return fs.readFileSync(path.join(home,'codbots',f),'latin1')}catch{return ''}},g=rd('games_mp.log'),e=rd('console_mp.log');
+ const L=[...g.matchAll(/BT;(ok|FAIL);([^\n]*)/g)].map(m=>({ok:m[1]==='ok',s:`${m[1]==='ok'?'ok  ':'FAIL'} ${map} ${c}: ${m[2].trim()}`}));if(r!=='matched')L.push({ok:false,s:`FAIL ${map} ${c} (inst ${inst}): ${r}`});
+ const bad=(e.match(/\*+ script (?:runtime|compile) error[\s\S]{0,400}/)||[''])[0];if(bad)L.push({ok:false,s:`FAIL ${map} ${c}: ${bad}`});for(const l of g.match(/CODBOTS;(stuck|wedged)[^\n]*/g)||[])L.push({ok:false,s:`FAIL ${map} ${c}: ${l.slice(0,300)}`});return L
+}).then(r=>{const L=r.flat();console.log((process.env.SHORT?L.filter(l=>!l.ok):L).map(l=>l.s).join('\n'));console.log(`${L.filter(l=>l.ok).length} of ${L.length} passed`)});

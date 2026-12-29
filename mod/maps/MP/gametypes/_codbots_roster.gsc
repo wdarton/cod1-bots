@@ -118,6 +118,7 @@ bots()
 nationOf(team) { return game[team]; }
 smallerTeam()
 {
+	if(level.cb_bel) return "axis";
 	p = getEntArray("player", "classname"); ax = 0; al = 0;
 	for(i = 0; i < p.size; i++)
 	{
@@ -220,7 +221,7 @@ equip(team)
 	w = self pickWeapon(team, self.cb_role, wish);
 	if(!isDefined(w)) { warn("no weapon is allowed for " + team + ", " + self.name + " cannot spawn"); self.cb_weapon = undefined; return; }
 	if(isDefined(self.cb_note)) say("substitute;" + self.name + ";" + self.cb_role + ";" + self.cb_note + ";using " + w);
-	self.cb_weapon = w; if(level.cb_rounds && !isDefined(self.cb_note)) { self.pers["cb_role_" + team] = self.cb_role; self.pers["cb_weapon_" + team] = w; self otherHalf(maps\mp\gametypes\_codbots_match::otherSide(team)); }
+	self.cb_weapon = w; if((level.cb_rounds || level.cb_bel) && !isDefined(self.cb_note)) { self.pers["cb_role_" + team] = self.cb_role; self.pers["cb_weapon_" + team] = w; if(level.cb_rounds) self otherHalf(maps\mp\gametypes\_codbots_match::otherSide(team)); }
 }
 // If AWE swaps the teams after a round, have a weapon ready for the other side. Otherwise nobody would have one when the next round
 // begins, and the game would stop that round as soon as the first ones have chosen.
@@ -230,7 +231,7 @@ otherHalf(team)
 	w = self pickWeapon(team, self.cb_role, undefined); if(!isDefined(w) || isDefined(self.cb_note)) { self.cb_note = undefined; return; }
 	self.pers["cb_role_" + team] = self.cb_role; self.pers["cb_weapon_" + team] = w; if(team == "axis") self.pers["awe_axisweapon"] = w; else self.pers["awe_alliedweapon"] = w;
 }
-// In modes with rounds: the same role and weapon as in the round before, also after going to the other side and back.
+// In modes with rounds, and in Behind Enemy Lines: the same role and weapon as in the round before, also after going to the other side and back.
 recall(team)
 {
 	r = self.pers["cb_role_" + team]; w = self.pers["cb_weapon_" + team]; if(!isDefined(r) || !isDefined(w) || !isAllowed(w)) return false;
@@ -245,7 +246,7 @@ armory()
 	{
 		wait 0.2; team = self.pers["team"];
 		if(!isDefined(team) || (team != "axis" && team != "allies")) continue;
-		if(!isDefined(self.cb_team) || self.cb_team != team || !isDefined(self.cb_weapon)) { if(!level.cb_rounds || !(self recall(team))) self equip(team); self.cb_ver = 0; }
+		if(!isDefined(self.cb_team) || self.cb_team != team || !isDefined(self.cb_weapon)) { if(!(level.cb_rounds || level.cb_bel) || !(self recall(team))) self equip(team); self.cb_ver = 0; }
 		else if(!isAllowed(self.cb_weapon) || self betterNow(team)) { self equip(team); self.cb_ver = 0; } // limits tightened, or lifted again
 		else if(lives != self.deaths && !isDefined(self.cb_rolefixed) && !(isDefined(self.cb_profile) && isDefined(self.cb_profile["weapon"])))
 		{
@@ -254,7 +255,7 @@ armory()
 			if(r != self.cb_role && s[self.cb_role] < 0.25 && s[r] > 0.75) { self equip(team); self.cb_ver = 0; }
 		}
 		// AWE's second weapon menu listens for the same message, so wait until it is closed
-		if(isDefined(self.cb_weapon) && !isDefined(self.awe_weaponselectmsg) && (!isDefined(self.pers["weapon"]) || self.pers["weapon"] != self.cb_weapon))
+		if(isDefined(self.cb_weapon) && !isDefined(self.awe_weaponselectmsg) && (!isDefined(self.pers["weapon"]) || self.pers["weapon"] != self.cb_weapon) && (!level.cb_bel || self maps\mp\gametypes\_codbots_bel::wantsWeapon(team)))
 			self notify("menuresponse", game["menu_weapon_" + team], self.cb_weapon);
 	}
 }

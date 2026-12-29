@@ -59,9 +59,9 @@ reset()
 	self.f_target = undefined; self.f_visible = false; self.f_since = 0; self.f_last = undefined; self.f_lasttime = 0; self.f_height = 40;
 	self.f_hurttime = -100000; self.f_heardtime = -100000; self.f_ads = 0; self.f_next = 0; self.f_shotuntil = 0; self.f_move = 0; self.f_moveuntil = 0;
 	self.f_erry = 0; self.f_errp = 0; self.f_errtime = 0; self.f_pitch = 0; self.f_mode = "none"; self.f_modetime = 0; self.f_tossed = false; self.f_weapon = 0;
-	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0;
+	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0; self.f_count = 0;
 }
-isFoe(p) { if(level.cb_ffa) return true; return (p.pers["team"] != self.pers["team"]); }
+isFoe(p) { if(level.cb_ffa) return true; if(maps\mp\gametypes\_codbots_goal::turning(p)) return false; return (p.pers["team"] != self.pers["team"]); }
 roll(percent) { return (randomInt(100) < percent); }
 roughly(pos, from, share)
 {
@@ -84,7 +84,7 @@ abs(v) { if(v < 0) return 0 - v; return v; }
 // ---- noticing ----
 perceive()
 {
-	now = getTime(); best = undefined; bs = 1000000; bh = 40; view = self.angles[1];
+	now = getTime(); best = undefined; bs = 1000000; bh = 40; view = self.angles[1]; count = 0;
 	alert = (now - self.f_hurttime < 4000 || now - self.f_heardtime < 3000 || now - self.f_lasttime < 5000);
 	players = getEntArray("player", "classname");
 	for(i = 0; i < players.size; i++)
@@ -95,15 +95,17 @@ perceive()
 		same = (isDefined(self.f_target) && self.f_target == p && now - self.f_lasttime < 1500);
 		h = undefined;
 		if(off < self.k["fov"] || d < 110 || (same && off < self.k["fov"] + 30)) h = self sees(p);
-		if(!isDefined(h)) { self listen(p, d, now); continue; }
+		if(!isDefined(h)) { self listen(p, d, now); continue; } count++;
 		s = d; if(same) s = s * 0.65; if(now - self.f_hurttime < 2500 && distance(p.origin, self.f_hurtpos) < 250) s = s * 0.6;
 		if(s < bs) { bs = s; best = p; bh = h; }
 	}
+	self.f_count = count;
 	if(isDefined(best))
 	{
 		if(!isDefined(self.f_target) || self.f_target != best || (!self.f_visible && now - self.f_lasttime > 1200))
 		{
-			delay = self.s["reaction"] * (0.8 + randomFloat(0.4)); if(alert) delay = delay * 0.55; // expecting trouble
+			delay = self.s["reaction"] * (0.8 + randomFloat(0.4)); if(alert || self maps\mp\gametypes\_codbots_goal::expects()) delay = delay * 0.55; // expecting trouble
+			delay = delay * self maps\mp\gametypes\_codbots_goal::hiddenness(best);
 			self.f_since = now + (int)delay; self.f_tossed = false; self.f_plan = "none"; self.f_guess = undefined;
 		}
 		// how they are moving, from where they have been seen; used to guess where they come out again
@@ -113,7 +115,7 @@ perceive()
 		return;
 	}
 	if(self.f_visible) { self.f_visible = false; self.f_lost = now; self lostSight(now); }
-	if(isDefined(self.f_target) && (!isPlayer(self.f_target) || self.f_target.sessionstate != "playing")) self forget(); // the obituary is public
+	if(isDefined(self.f_target) && (!isPlayer(self.f_target) || self.f_target.sessionstate != "playing" || !(self isFoe(self.f_target)))) self forget(); // the obituary is public
 }
 forget() { self.f_plan = "none"; self.f_guess = undefined; self.f_target = undefined; self.f_visible = false; self.f_last = undefined; self.f_mode = "none"; self.nav_look = undefined; self.nav_extra = 0; }
 // Gunfire carries, running feet do not. Either gives a rough place, not a track: at most one fix every 1.5 seconds.
@@ -138,6 +140,7 @@ act()
 		if(self.f_since - now < 150 && self.nav_state != "moving") { self aim(self.f_last + (0,0,self.f_height), 12); }
 		return false; // seen, but it has not sunk in yet
 	}
+	if(self maps\mp\gametypes\_codbots_goal::flees()) { self.f_ads = 0; self.nav_look = undefined; self.nav_extra = 0; return false; }
 	if(now - self.f_lasttime > 700) self.f_ads = 0; // sights stay up through a short interruption
 	// Hit from somewhere they are not looking: that comes before searching for someone else.
 	if(now - self.f_hurttime < 1600)
@@ -145,6 +148,7 @@ act()
 		a = vectorToAngles(self.f_hurtpos - self.origin);
 		if(abs(wrap(a[1] - self.angles[1])) > 40) { self turnTo(self.f_hurtpos, now); return true; }
 	}
+	if(isDefined(self.f_last) && self.f_mode != "cover" && self maps\mp\gametypes\_codbots_goal::keepsOn()) { if(now - self.f_lasttime < 1500) { self.nav_look = self.f_last + (0,0,50); self.nav_glance = true; } else self.nav_look = undefined; return false; }
 	if(isDefined(self.f_last) && now - self.f_lasttime < self.k["memory"]) return self hunt(now);
 	if(isDefined(self.f_last)) self forget();
 	if(now - self.f_hurttime < 2500) { self turnTo(self.f_hurtpos, now); return true; }
@@ -367,6 +371,7 @@ hunt(now)
 
 	if(self.f_mode == "cover")
 	{
+		if(clip > 0 && self.nav_state == "arrived" && self maps\mp\gametypes\_codbots_goal::leaves(gone)) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }
 		if(self.nav_state == "moving") { self.nav_look = self.f_last + (0,0,45); self.nav_extra = reload; self maps\mp\gametypes\_codbots_nav::navStep(); self.nav_extra = 0; return true; }
 		if(self.nav_state == "planning") { self press(reload); return true; }
 		// behind cover: keep down, face the last place they were, load, then come up to look or go on
@@ -405,7 +410,7 @@ hunt(now)
 	if(isDefined(self.codbot_hold)) { self aim(self.f_last + (0,0,45), 14); self press(reload); return true; } // told to stay put
 	if(maps\mp\gametypes\_codbots_goal::active() && !(self maps\mp\gametypes\_codbots_goal::worth(self.f_last))) // the objective matters more than they do: watch the place for a moment, then get on with it
 	{
-		if(level.cb_rounds && !self.f_tossed && !(self maps\mp\gametypes\_codbots_goal::holds())) { self.f_tossed = true; if(roll(self.s["grenades"]) && self toss()) return true; }
+		if((level.cb_rounds || level.cb_bel) && !self.f_tossed && !(self maps\mp\gametypes\_codbots_goal::holds())) { self.f_tossed = true; if(roll(self.s["grenades"]) && self toss()) return true; }
 		if(gone > self maps\mp\gametypes\_codbots_goal::patience()) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }
 		self aim(watch + (0,0,45), 14); c = 0; if(self.k["footwork"] > 40 && self maps\mp\gametypes\_codbots_goal::holds()) c = 32768; self press(16 + reload + c); return true;
 	}

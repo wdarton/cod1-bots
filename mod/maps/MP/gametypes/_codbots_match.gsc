@@ -21,7 +21,7 @@
 // Order of priority: slots and server rules > locks and protected people > balancing > counts per team > profiles.
 init()
 {
-	g = getCvar("g_gametype"); level.cb_ffa = (g == "dm"); level.cb_rounds = (g == "sd" || g == "re"); // asked for by the threads started below
+	g = getCvar("g_gametype"); level.cb_ffa = (g == "dm"); level.cb_rounds = (g == "sd" || g == "re"); level.cb_bel = (g == "bel"); // asked for by the threads started below
 	def("codbots_fill", ""); def("codbots_count", ""); def("codbots_axis", ""); def("codbots_allies", "");
 	def("codbots_reserve", "1"); def("codbots_balance", ""); def("codbots_balance_max", ""); def("codbots_move_humans", "0"); def("codbots_lock", "");
 	def("codbots_updates", "40"); if(getCvar("codbots_fps_before") == "") setCvar("codbots_fps_before", getCvarInt("sv_fps")); setRate();
@@ -153,7 +153,7 @@ hasTeams() { return !level.cb_ffa; }
 // Teams of different sizes are part of Behind Enemy Lines, and round-based modes may only change between rounds.
 mayBalance()
 {
-	if(!hasTeams() || getCvar("g_gametype") == "bel") return false;
+	if(!hasTeams() || level.cb_bel) return false;
 	if(level.cb_rounds) return ((isDefined(level.roundended) && level.roundended && !level.mapended) || !game["matchstarted"]); // the seconds between two rounds, when nobody loses a life by it
 	return true;
 }
@@ -167,7 +167,16 @@ readBalance()
 	setRate();
 	mv = getCvar("codbots_move_humans"); level.cb_movepeople = (mv == "1"); if(mv != "0" && mv != "1" && mv != "") problem("codbots_move_humans '" + mv + "' should be 1 or 0, so people are not moved");
 	if(level.cb_balance && getCvar("g_gametype") == "dm") problem("Deathmatch has no teams, so balancing does nothing"); 
-	if(level.cb_balance && getCvar("g_gametype") == "bel") problem("Behind Enemy Lines uses uneven teams on purpose, so balancing is off");
+	if(level.cb_bel) belProblems();
+}
+// Who hunts and who is hunted is for the game to decide. Settings that name a side cannot do what they say here.
+belProblems()
+{
+	why = "in Behind Enemy Lines the game decides who is on which side";
+	if(getCvar("codbots_balance") == "1") problem("Behind Enemy Lines uses uneven teams on purpose, so balancing is off");
+	if(level.cb_mode == "teams") problem(why + ", so only the total of codbots_axis and codbots_allies counts");
+	t = getCvar("codbots_team"); if(t == "axis" || t == "allies") problem(why + ", so codbots_team is ignored");
+	l = getCvar("codbots_lock"); if(l != "" && l != "none" && l != "0") problem(why + ", so codbots_lock is ignored");
 }
 // The server's own balancing knows nothing of locked bots and protected people and would undo what is done here.
 // While there are bots, or codbots_balance is set, it is switched off, and its limit is used instead. It gets its setting back when they are gone.
@@ -370,7 +379,7 @@ leastNeeded(team, except)
 	return best;
 }
 // Do the counts per team hold right now, or only their total? Balancing wins over them unless the bots are locked.
-perTeam() { return (level.cb_mode == "teams" && hasTeams() && (!level.cb_balance || level.cb_lockall)); }
+perTeam() { return (level.cb_mode == "teams" && hasTeams() && !level.cb_bel && (!level.cb_balance || level.cb_lockall)); }
 // The team for the next bot, "" if there is no rule and the smaller one will do.
 placeTeam(c)
 {
@@ -396,7 +405,7 @@ population(now)
 	if(want > 0 && now - level.cb_start > 9000) // what this version does not cover, said plainly
 	{
 		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. The 16 maps that came with the game are supported");
-		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq" && g != "sd" && g != "re") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm), Team Deathmatch (tdm), Headquarters (hq), Search and Destroy (sd) and Retrieval (re) are supported");
+		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq" && g != "sd" && g != "re" && g != "bel") problem("bots fight in " + g + ", but do not know its objectives. The game's own modes are supported: dm, tdm, hq, sd, re and bel");
 	}
 	if(getCvarInt("codbots_native") > 0 && getCvarInt("codbots_native") < 3) problem("bots cannot walk: the CodBots game DLL is older than these scripts");
 	if(getCvarInt("codbots_native") < 1) { if(want > c["bots"]) problem("no bots can join: the CodBots game DLL is not loaded"); return; }
@@ -545,12 +554,12 @@ hasLeft(slot, name, team)
 modeText()
 {
 	if(level.cb_mode == "fill") return "fill to " + level.cb_fill + " players"; if(level.cb_mode == "count") return s(level.cb_count, "bot", "bots") + " whoever joins";
-	if(level.cb_mode == "teams") { t = level.cb_teamcount["axis"] + " axis and " + level.cb_teamcount["allies"] + " allied bots"; if(!perTeam()) { if(!hasTeams()) t = t + " (only the total counts in Deathmatch)"; else t = t + " (only the total counts while balancing is on)"; } return t; }
+	if(level.cb_mode == "teams") { t = level.cb_teamcount["axis"] + " axis and " + level.cb_teamcount["allies"] + " allied bots"; if(!perTeam()) { if(!hasTeams()) t = t + " (only the total counts in Deathmatch)"; else if(level.cb_bel) t = t + " (only the total counts in Behind Enemy Lines)"; else t = t + " (only the total counts while balancing is on)"; } return t; }
 	return "nothing set, bots are added by hand";
 }
 balanceText()
 {
-	if(!hasTeams()) return "no teams in this mode"; if(!level.cb_balance) return "off"; t = "on, limit " + level.cb_limit + " from " + level.cb_balancefrom; if(level.cb_movepeople) return t + ", people may be moved"; return t + ", people are never moved";
+	if(!hasTeams()) return "no teams in this mode"; if(level.cb_bel) return "off, uneven teams are part of this mode"; if(!level.cb_balance) return "off"; t = "on, limit " + level.cb_limit + " from " + level.cb_balancefrom; if(level.cb_movepeople) return t + ", people may be moved"; return t + ", people are never moved";
 }
 statusLine(c)
 {

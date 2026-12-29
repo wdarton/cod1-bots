@@ -35,7 +35,7 @@ The rules are in `_codbots_re.gsc`. What `sd.js` and `re.js` have in common is i
 | The carrier dies on the way (r), the object lies somewhere on the way (f), all 16 maps | 32 of 32, with an earlier version |
 | One thief, five defenders who start elsewhere (c), all 16 maps | 14 of 16 thieves stopped, with an earlier version. The other two had such a lead that nobody could get in front of them |
 | Someone who is not a bot takes the object and carries it (stand-in) | Harbor, Pavlov and Ship: bots left it alone, came along, and it was delivered. On Carentan the stand-in did not get away from the object, for reasons not looked into yet. With an earlier version |
-| Somebody else stands in the goal (`testenv/goaltest`, nobody has to walk for it) | Dawnville and Carentan: never delivered within 8 seconds without the correction, after 0.8 to 1.3 seconds with it |
+| Somebody else stands in the goal (`MOD=mod,tests/goal`, nobody has to walk for it) | Dawnville and Carentan: never delivered within 8 seconds without the correction, after 0.8 to 1.3 seconds with it |
 | Full matches, five against five, five minutes, all 16 maps | 16 of 16 ended by the game, no frozen bot. 98 rounds, 45% won by the attackers. Something stolen in 42% of them, delivered in 9%. Script errors on Chateau, corrected since. All this from before the correction for the goal, so more should be delivered now |
 | From round to round (`MODE=re node tools/roundtest.js`) | 18 of 18 |
 | Hosted from a game window, two matches with the player on a side | All bots at work after every restart, nobody stood still, no script errors |

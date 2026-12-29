@@ -192,6 +192,7 @@ fightOn(now)
 	primary = self getWeaponSlotWeapon("primary"); clip = self getWeaponSlotClipAmmo("primary");
 	if(clip < self.f_clip && self getCurrentWeapon() == primary) { self.cb_shots = self.cb_shots + self.f_clip - clip; self.f_burst = self.f_burst + 1; }
 	self.f_clip = clip;
+	run = self maps\mp\gametypes\_codbots_goal::runs(d);
 	self wobble(now);
 	off = self aim(t.origin + (0,0,self.f_height), self.k["turnrate"]);
 	bits = 0;
@@ -202,7 +203,7 @@ fightOn(now)
 		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; }
 		if(now < self.f_strike) bits = 32; if(d > 50) bits = bits + 65536;
 		if(self.nav_state == "moving" || self.nav_state == "planning") self maps\mp\gametypes\_codbots_nav::stopMoving();
-		if(self getCurrentWeapon() == "none") self want(primary); // empty hands, after planting or defusing: get the weapon out first
+		if(self getCurrentWeapon() == "none") { w = primary; if(w == "none") w = self getWeaponSlotWeapon("pistol"); self want(w); } // empty hands, after planting or defusing, or because the weapon was shot out of them: get one out first
 		self.f_shotuntil = 0; self.f_ads = 0; self press(bits); return;
 	}
 
@@ -213,7 +214,7 @@ fightOn(now)
 	else self.f_weapon = 0;
 
 	// Tactics: get behind something when hurt or empty, fire from cover when there is time for it, move on after a few shots.
-	if(level.nav_ready && !isDefined(self.codbot_hold) && !(self maps\mp\gametypes\_codbots_goal::holds()) && self.f_mode != "cover" && self.f_mode != "peek" && now - self.f_modetime > 2500)
+	if(level.nav_ready && !run && !isDefined(self.codbot_hold) && !(self maps\mp\gametypes\_codbots_goal::holds()) && self.f_mode != "cover" && self.f_mode != "peek" && now - self.f_modetime > 2500)
 	{
 		why = "none"; tactics = self.s["tactics"];
 		if(self.health < self.k["coverhealth"] || (clip == 0 && using == primary)) { self.f_modetime = now; if(roll(25 + tactics)) why = "hurt"; }
@@ -235,7 +236,7 @@ fightOn(now)
 	steady = (!sights || now - self.f_ads > 380);
 
 	// a rifle on the run hits nothing beyond close range: get there first
-	if(self.f_mode == "cover" && self.nav_state == "moving" && d > 380 && (kind == "bolt" || kind == "semi")) armed = false;
+	if((run || self.f_mode == "cover") && self.nav_state == "moving" && d > 380 && (kind == "bolt" || kind == "semi")) armed = false;
 	if(now < self.f_shotuntil) { if(self friendInWay(d)) { self.f_shotuntil = 0; self getClear(now); } else if(armed) bits = bits + 1; }
 	else if(armed && steady && now >= self.f_next && off < 1.5 + 500 / (d + 60) && kind != "none")
 	{
@@ -255,7 +256,7 @@ fightOn(now)
 	}
 	if(self.f_mode == "cover" && self.nav_state == "arrived" && self.nav_crouch) { self press(bits + 32768); return; }
 	if(self.f_mode == "cover" && self.nav_state == "failed") self.f_mode = "stand"; // nothing close enough: fight on
-	if(self.f_mode == "cover" && self.nav_state != "arrived" && self.nav_state != "failed" && self.nav_state != "idle")
+	if(run || (self.f_mode == "cover" && self.nav_state != "arrived" && self.nav_state != "failed" && self.nav_state != "idle"))
 	{
 		self.nav_look = undefined; self.nav_extra = bits; self.nav_keepview = true;
 		if(self.nav_state == "moving") self maps\mp\gametypes\_codbots_nav::navStep(); else self press(bits);

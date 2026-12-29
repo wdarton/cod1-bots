@@ -2,6 +2,7 @@
 //   _codbots_nav.gsc     gets them from place to place       _codbots_fight.gsc   handles enemies
 //   _codbots_sight.gsc   bushes and hedges block the view   _codbots_goal.gsc    the mode's objective, asked for here:
 //   _codbots_hq.gsc      what to do in Headquarters         _codbots_sd.gsc      what to do in Search and Destroy
+//   _codbots_re.gsc      what to do in Retrieval
 //   _codbots_match.gsc   how many bots, on which team, and the host's commands
 //   _codbots_skill.gsc   difficulty and adaptation           _codbots_roster.gsc  profiles, roles, weapons
 // Loaded from AWE's _user_Ravir_admin hook, so AWE's own files stay unmodified.
@@ -254,7 +255,7 @@ watchdog()
 	self.wd_last = self.origin;
 	self.wd_time = now; known = "none"; if(isDefined(self.f_target)) known = "someone"; last = "none"; if(isDefined(self.f_last)) last = distance(self.f_last, self.origin) + " away " + (now - self.f_lasttime) + " ms ago"; pause = 0; if(isDefined(self.codbot_pause)) pause = self.codbot_pause - now;
 	v = "0"; if(self.f_visible) v = "1";
-	botLog("stuck;" + self.name + ";at " + self.origin + ";nav " + self.nav_state + self maps\mp\gametypes\_codbots_nav::whereTo() + ";mode " + self.f_mode + ";go " + self.f_go + ";visible " + v + ";target " + known + ";last seen " + last + ";health " + self.health + ";stance " + self getStance() + ";holding " + self getCurrentWeapon() + ";primary " + self getWeaponSlotWeapon("primary") + " " + self getWeaponSlotClipAmmo("primary") + "/" + self getWeaponSlotAmmo("primary") + ";pause " + pause + ";hurt " + (now - self.f_hurttime) + ";heard " + (now - self.f_heardtime) + ";dodge " + (self.f_dodge - now) + ";input " + getCvar("codbots_in" + self getEntityNumber()));
+	botLog("stuck;" + self.name + ";at " + self.origin + ";nav " + self.nav_state + self maps\mp\gametypes\_codbots_nav::whereTo() + ";mode " + self.f_mode + ";go " + self.f_go + ";visible " + v + ";target " + known + ";last seen " + last + ";health " + self.health + ";stance " + self getStance() + ";holding " + self getCurrentWeapon() + ";primary " + self getWeaponSlotWeapon("primary") + " " + self getWeaponSlotClipAmmo("primary") + "/" + self getWeaponSlotAmmo("primary") + ";pause " + pause + ";hurt " + (now - self.f_hurttime) + ";heard " + (now - self.f_heardtime) + ";dodge " + (self.f_dodge - now) + ";since " + (now - self.f_since) + ";next " + (self.f_next - now) + ";strike " + (now - self.f_strike) + ";yaw " + (int)self.angles[1] + ";off " + self.f_erry + ";input " + getCvar("codbots_in" + self getEntityNumber()));
 	self maps\mp\gametypes\_codbots_nav::stopMoving(); self maps\mp\gametypes\_codbots_fight::reset();
 	self.codbot_pause = undefined; self.codbot_paused = undefined; self.codbot_yaw = undefined;
 }

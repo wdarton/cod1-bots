@@ -4,8 +4,8 @@ const CELL=16,STEP=18,DROP=120,FALL=300/* up to about 250 does not hurt, 300 cos
 // Maps built with the later rules: crouching down into a low doorway (not Ship, where it only adds crawl spaces), and ladders that end under a ceiling. The data of the
 // other maps was made without them, and stays reproducible that way.
 const LATER=process.env.LATER?()=>process.env.LATER==='1':m=>/^mp_(rocket|ship)$/.test(m);
-// solid: objects that exist only in some modes and stand in the way there, by script_gameobjectname
-function build(map,solid=[]){const later=LATER(map),slips=later||map==='mp_depot',JUMP=map==='mp_ship'?37:33; // a jump is good for 39 units; Ship has crates of 36 below its ladders
+// solid: objects that exist only in some modes and stand in the way there, by script_gameobjectname. gone: what the map's script takes away in this mode, by targetname
+function build(map,solid=[],gone=[]){const later=LATER(map),slips=later||map==='mp_depot',JUMP=map==='mp_ship'?37:33; // a jump is good for 39 units; Ship has crates of 36 below its ladders
   const w=load(`reference/bsp/${map}.bsp`),S=new Solids(),V=new Solids(),T=new Solids(); // player collision | sight | hazards
   const box=v=>[[0,1,2].map(k=>Math.min(...v.map(p=>p[k]))),[0,1,2].map(k=>Math.max(...v.map(p=>p[k])))];
   const w0=w.models[0].n,modelOf=(i)=>w.models.findIndex(m=>i>=m.n[4]&&i<m.n[4]+m.n[5]);
@@ -13,6 +13,7 @@ function build(map,solid=[]){const later=LATER(map),slips=later||map==='mp_depot
   w.brushes.forEach((b,i)=>{const m=modelOf(i);let min=b.min,max=b.max,P=b.planes;
     if(m>0){const e=entOf[m];if(!e)return;const o=(e.origin||'0 0 0').split(' ').map(Number);P=P.map(p=>[p[0],p[1],p[2],p[3]+p[0]*o[0]+p[1]*o[1]+p[2]*o[2]]);min=min.map((v,k)=>v+o[k]);max=max.map((v,k)=>v+o[k]);
       if(/^trigger/.test(e.classname)){if(e.targetname==='minefield'||e.classname==='trigger_hurt')T.add(P,min,max,e.classname);return}
+      if(gone.includes(e.targetname))return;
       if(e.script_gameobjectname&&!(solid.includes(e.script_gameobjectname)&&!/^exploder/.test(e.targetname||'')))return;}
     if(b.contents&MASK)S.add(P,min,max,'b');if(b.contents&1)V.add(P,min,max,'b')});
   for(const t of w.tris){const P=triPlanes(t),[a,b]=box(t.v);if(t.contents&MASK)S.add(P,a,b,'t');if(t.contents&1)V.add(P,a,b,'t')}

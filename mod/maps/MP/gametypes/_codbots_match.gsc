@@ -396,7 +396,7 @@ population(now)
 	if(want > 0 && now - level.cb_start > 9000) // what this version does not cover, said plainly
 	{
 		if(!level.nav_ready) problem("bots know no routes on " + getCvar("mapname") + " yet, so they stay where they spawn. The 16 maps that came with the game are supported");
-		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq" && g != "sd") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm), Team Deathmatch (tdm), Headquarters (hq) and Search and Destroy (sd) are supported");
+		g = getCvar("g_gametype"); if(g != "dm" && g != "tdm" && g != "hq" && g != "sd" && g != "re") problem("bots fight in " + g + ", but do not know its objectives yet. Deathmatch (dm), Team Deathmatch (tdm), Headquarters (hq), Search and Destroy (sd) and Retrieval (re) are supported");
 	}
 	if(getCvarInt("codbots_native") > 0 && getCvarInt("codbots_native") < 3) problem("bots cannot walk: the CodBots game DLL is older than these scripts");
 	if(getCvarInt("codbots_native") < 1) { if(want > c["bots"]) problem("no bots can join: the CodBots game DLL is not loaded"); return; }

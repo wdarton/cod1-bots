@@ -675,7 +675,8 @@ wrap(a) { while(a > 180) a = a - 360; while(a < -180) a = a + 360; return a; }
 
 // Two bots that meet where only one fits: the one with the lower slot number goes first. Whoever steps aside takes on
 // the other's rank meanwhile, so the ones behind make room as well.
-rank(p) { if(isDefined(p.nav_rank)) return p.nav_rank; return p getEntityNumber(); }
+// Whoever carries the object in Retrieval goes before everyone.
+rank(p) { if(isDefined(p.re_job) && p.re_job == "carry") return -1; if(isDefined(p.nav_rank)) return p.nav_rank; return p getEntityNumber(); }
 goesFirst(a, b) { x = rank(a); y = rank(b); if(x == y) return (a getEntityNumber() < b getEntityNumber()); return (x < y); }
 comesAt(p, me)
 {

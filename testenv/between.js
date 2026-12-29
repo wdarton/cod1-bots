@@ -1,0 +1,3 @@
+// node testenv/between.js <map> x,y,z x,y,z [mode objects,...] : what is solid between two spots, for walking and for bullets
+const {prepare}=require('../tools/nav/places.js');const [map,a,b,m='re,retrieval']=process.argv.slice(2),A=a.split(',').map(Number),B=b.split(',').map(Number),X=prepare(map,m.split(','),/retrieval_spawn/),g=X.g;
+for(let i=-2;i<=12;i++){const k=i/10,x=A[0]+(B[0]-A[0])*k,y=A[1]+(B[1]-A[1])*k,f=s=>s.filter(c=>c[1]>A[2]-20&&c[0]<A[2]+100).map(c=>c.slice(0,2).map(Math.round).join('..')).join(' ');console.log(k.toFixed(1),Math.round(x),Math.round(y),'walking:',f(g.S.column(x,y,'1_40')),'| bullets:',f(g.V.column(x,y,'1_1')))}

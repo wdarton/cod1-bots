@@ -7,12 +7,15 @@ if not exist CoDMP.exe (
   exit /b 1
 )
 echo.
+echo    1 Team Deathmatch     2 Deathmatch     3 Headquarters
+echo    4 Search and Destroy  5 Retrieval
 set "M=1"
-set /p "M=Mode?  1 Team Deathmatch   2 Deathmatch   3 Headquarters   4 Search and Destroy  [1]: "
+set /p "M=Mode?  [1]: "
 set "G=tdm"
 if "%M%"=="2" set "G=dm"
 if "%M%"=="3" set "G=hq"
 if "%M%"=="4" set "G=sd"
+if "%M%"=="5" set "G=re"
 :map
 set "N=1"
 echo.

@@ -26,7 +26,7 @@ Tested 2026-12-22. All settings with explanations: [`mod/codbots_example.cfg`](.
 - Someone who has just connected counts at once, so there is room before they pick a team. After 45 seconds without a team they count as a spectator.
 - A bot kicked with the game's own `clientkick` stays away. With `codbots_fill` another takes its place.
 - While there are bots, the server's own balancing (`scr_teambalance`) is held at 0 and its limit is used instead, because it knows nothing of locks. It gets its value back when the bots are gone.
-- Behind Enemy Lines is never balanced, and round-based modes only at the start of a round. Those modes are milestone 6; this part is not tested yet.
+- Behind Enemy Lines is never balanced, and round-based modes only at the start of a round. Those modes are milestone 6, where it was tested: [Search and Destroy](search-and-destroy.md), [Behind Enemy Lines](behind-enemy-lines.md).
 
 ## A new DLL build
 Scripts in this version of the game cannot remove a player. The DLL got two small additions: remove the bot in a given slot, which only works on test players, and print a line to the host's console. Windows accepted the build on the first try. The previous DLL is kept in `native/accepted/`.

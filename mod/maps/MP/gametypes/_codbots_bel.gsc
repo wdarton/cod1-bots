@@ -288,9 +288,9 @@ found() { if(!isDefined(self.bel_open) || !isDefined(self.nav_goal)) return; sel
 // where we have just been. Of the best few the one that is closest on foot. flee: close by, and out of their sight. False if there is none.
 hideout(flee, now)
 {
-	n = level.nav_cover.size; if(n == 0) return false; near = 150; far = 1600; if(flee) { near = 200; far = 1300; }
+	n = level.nav_cover.size; if(n == 0) return false; near = 150; far = 1600; most = 7; if(flee) { near = 200; far = 1300; most = 20; }
 	t = self threats(now); p = getEntArray("player", "classname"); us = []; for(i = 0; i < p.size; i++) if(p[i] != self && isHunted(p[i])) us[us.size] = p[i];
-	for(k = 0; k < 7; k++) { bs[k] = 1000000; bi[k] = -1; }
+	for(k = 0; k < most; k++) { bs[k] = 1000000; bi[k] = -1; }
 	for(i = 0; i < 160; i++)
 	{
 		j = randomInt(n); c = level.nav_cover[j]; if((c["full"] == 0 && c["low"] == 0) || c["w"] >= level.nav_inside) continue;
@@ -298,12 +298,12 @@ hideout(flee, now)
 		walls = 0; for(k = 0; k < 8; k++) { if(c["full"] & level.nav_bit[k]) walls = walls + 2; else if(c["low"] & level.nav_bit[k]) walls++; }
 		s = randomInt(350) - walls * 15 + d * 0.35; if(isDefined(level.bel_seen[j])) s = s + level.bel_seen[j] * 0.8; else s = s + 600;
 		for(k = 0; k < t.size; k++) { x = distance(c["o"], t[k]); if(x < 1200) s = s + (1200 - x) * 0.8; if(x < distance(self.origin, t[k])) s = s + 350; }
-		for(k = 0; k < self.bel_used.size; k++) if(distance(c["o"], self.bel_used[k]) < 500) s = s + 350;
+		for(k = 0; k < self.bel_used.size; k++) if(distance(c["o"], self.bel_used[k]) < 450) { if(flee) s = s + 200; else s = s + 1200; } // not to and fro between two corners
 		for(k = 0; k < us.size; k++) if(distance(us[k].origin, c["o"]) < 500 || (isDefined(us[k].bel_dest) && distance(us[k].bel_dest, c["o"]) < 500)) s = s + 400;
-		if(s >= bs[6]) continue; k = 6; while(k > 0 && bs[k - 1] > s) { bs[k] = bs[k - 1]; bi[k] = bi[k - 1]; k--; } bs[k] = s; bi[k] = j;
+		if(s >= bs[most - 1]) continue; k = most - 1; while(k > 0 && bs[k - 1] > s) { bs[k] = bs[k - 1]; bi[k] = bi[k - 1]; k--; } bs[k] = s; bi[k] = j;
 	}
 	spots = []; lows = []; m = 0;
-	for(k = 0; k < 7; k++)
+	for(k = 0; k < most && m < 7; k++)
 	{
 		if(bi[k] < 0) break; c = level.nav_cover[bi[k]]; if(isDefined(spots[c["w"]])) continue;
 		if(t.size > 0) { q = bulletTrace(t[0] + (0,0,60), c["o"] + (0,0,45), false, self); if(q["fraction"] == 1 && (flee || k > 0 || m > 0)) continue; }

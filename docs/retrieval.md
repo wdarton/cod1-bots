@@ -72,4 +72,4 @@ On 2026-12-29 at 01:09 Smart App Control began to block `mod/game_mp_x86.dll`, a
 - Defenders do not go looking for the last attacker. If that one does nothing, the round goes on until the time is up.
 - On Depot there is only one place from where the object can be reached.
 - Once in the tests two bots stood face to face on Depot for 20 seconds and did not hit each other. One of them had lost his weapon as described above. It did not happen again in more than 400 rounds, and could not be brought about on purpose. The note in the log says more now if it does.
-- Behind Enemy Lines comes next. Not packaged yet.
+- [Behind Enemy Lines](behind-enemy-lines.md) followed. Not packaged yet.

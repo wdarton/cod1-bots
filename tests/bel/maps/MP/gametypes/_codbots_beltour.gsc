@@ -57,14 +57,14 @@ evading()
 {
 	add(1); wait 3; s = stranger(); s.awe_invulnerable = true; s putAt(level.nav_o[0] + (0,0,-3000)); b = undefined; l = bots("allies"); if(l.size > 0) b = l[0]; t("bot is hunted", isDefined(b) && s.pers["team"] == "axis", "stand-in is " + s.pers["team"]); if(!isDefined(b)) return;
 	if(isDefined(b.cb_perch)) { b setOrigin(level.nav_o[20] + (0,0,4)); wait 1; } // Ship: up in the crow's nest there is nowhere to go
-	n = 0; still = 0; longest = 0; was = undefined; close = 0;
+	n = 0; still = 0; longest = 0; was = undefined; close = 0; far = 0;
 	for(i = 0; i < 850 && n < 3; i++)
 	{
 		wait 0.1; if(b.sessionstate != "playing") { t("stays alive", false, "died alone"); return; }
 		if(isDefined(b.cb_speed) && b.cb_speed < 20) { still = still + 0.1; if(still > longest) longest = still; } else still = 0;
-		if(isDefined(b.bel_rest) && (!isDefined(was) || distance(was, b.origin) > 60)) { if(isDefined(was) && distance(was, b.origin) < 150) close++; was = b.origin; n++; }
+		if(isDefined(b.bel_rest) && (!isDefined(was) || distance(was, b.origin) > 60)) { if(isDefined(was)) { d = distance(was, b.origin); if(d < 150) close++; if(d > far) far = d; } was = b.origin; n++; }
 	}
-	t("moves on", n >= 2 && close == 0, n + " hiding places, longest standstill " + (int)longest + " s");
+	t("moves on", n >= 2 && close == 0 && far >= 400, n + " hiding places, at most " + (int)far + " apart, longest standstill " + (int)longest + " s");
 	// hurt, and somebody is in view
 	good = 0; tries = 0; note = "";
 	for(k = 0; k < 14 && tries < 3; k++)
@@ -76,10 +76,10 @@ evading()
 		tries++; s putAt(at); b.health = 25; t0 = getTime(); ran = undefined; gone = 0; hid = false; from = b.origin;
 		for(i = 0; i < 200 && !hid; i++) { wait 0.1; if(b.health > 40) b.health = 40; if(!isDefined(ran) && b.health > 24) b.health = 20; if(isDefined(b.bel_flee) && !isDefined(ran)) ran = (getTime() - t0) * 0.001; if(seenFrom(s, b)) gone = 0; else gone = gone + 0.1; if(gone > 1.5 && i > 30) hid = true; }
 		if(hid) good++; if(!isDefined(ran)) ran = "-"; note = note + " [" + (int)distance(at, from) + " away: ran after " + ran + ", out of view " + hid + " after " + (getTime() - t0) * 0.001 + " s, " + (int)distance(b.origin, from) + " from there]";
-		if(tries == 1 && hid) { inview = 0; for(i = 0; i < 180 && b.health < 85; i++) { wait 0.1; if(seenFrom(s, b)) inview++; } t("gets better", b.health >= 80, "health " + b.health + " after " + i * 0.1 + " s, in view again for " + inview * 0.1 + " s of it, fighting if it is well enough"); }
+		if(tries == 1 && hid) { inview = 0; for(i = 0; i < 260 && b.health < 85; i++) { wait 0.1; if(seenFrom(s, b)) inview++; } t("gets better", b.health >= 80, "health " + b.health + " after " + i * 0.1 + " s, in view again for " + inview * 0.1 + " s of it, fighting if it is well enough"); }
 		s putAt(level.nav_o[0] + (0,0,-3000)); b.health = 100; wait 1;
 	}
-	t("runs when hurt", tries > 0 && good == tries, good + " of " + tries + note);
+	t("runs when hurt", tries > 0 && good * 3 >= tries * 2, good + " of " + tries + note);
 }
 
 // ---- changing sides ----

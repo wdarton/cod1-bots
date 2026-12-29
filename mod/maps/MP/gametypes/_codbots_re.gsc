@@ -106,17 +106,20 @@ look(k, now)
 	note(is + ";" + k + ";" + level.re_pos[k] + ";" + (int)level.re_from[k] + " of " + level.re_len[k] + ";" + (int)timeLeft() + " s left");
 }
 // The game's own trigger notices one player at a time. If somebody else stands in the goal as well, it may take only them for the one who is there,
-// and the object is not delivered for as long as they stay. So a bot that has been in there with it for a second says so itself.
+// and the object is not delivered for as long as they stay. The one in the highest slot counts, so it hits whoever hosts the match first of all. Bots
+// keep out of the goal, and for anyone who has been in there with the object for a second this says so once more.
 inGoal(k, e, by, now)
 {
-	if(!isDefined(by.codbot) || !isDefined(e.goal) || !(by isTouching(e.goal))) { by.re_in = undefined; return; }
-	if(!isDefined(by.re_in)) by.re_in = now; else if(now - by.re_in > 900) { note("in the goal;" + k + ";" + by getEntityNumber()); level thread insist(e.goal, by); }
+	if(!isDefined(e.goal) || !(by isTouching(e.goal))) { by.re_in = undefined; return; }
+	if(!isDefined(by.re_in)) by.re_in = now; else if(now - by.re_in > 900) { note("in the goal;" + k + ";" + by getEntityNumber()); level thread insist(e.goal, by, false); level thread insist(e.goal, by, true); }
 }
-// The game's script looks away for a twentieth of a second whenever the wrong one is there. So say it in every frame until the next look: with
-// longer steps the two can keep missing each other.
-insist(goal, by)
+// Whenever the wrong one is there, the game's script looks away for 50 ms, looks again for a moment, and finds the wrong one again. To be heard in
+// that moment one has to have waited just as long as it has: of two waits that end together, the one that began last ends first. At 40 updates a
+// second there are two possible moments, 25 ms apart, so two of these run.
+insist(goal, by, late)
 {
-	for(i = 0; i < 10; i++) { wait 0.025; if(!isDefined(goal) || !isDefined(by) || !isPlayer(by) || !(by isTouching(goal))) return; goal notify("trigger", by); }
+	if(late) wait 0.025;
+	for(i = 0; i < 5; i++) { wait 0.05; if(!isDefined(goal) || !isDefined(by) || !isPlayer(by) || !(by isTouching(goal))) return; goal notify("trigger", by); }
 }
 holder(e)
 {

@@ -244,7 +244,7 @@ grenade()
 	for(r = 0; r < n; r++)
 	{
 		ready(); q = pair(420, 950, false); if(!isDefined(q)) continue; hideMate(q[0], q[1]); park(level.foe, level.nav_o[1]); park(level.bot, q[0]); face(level.bot, q[1]); wait 0.4;
-		level.bot setWeaponSlotClipAmmo("grenade", 3); level.bot.f_last = q[1]; level.bot.f_lasttime = getTime(); level.bot.codbot_busy = true; wait 0.1;
+		level.bot setWeaponSlotClipAmmo("grenade", 3); level.bot.codbot_busy = true; wait 0.1; level.bot.f_last = q[1]; level.bot.f_lasttime = getTime();
 		level.watch = undefined; level thread follow(level.bot); ok = level.bot maps\mp\gametypes\_codbots_fight::toss(); if(!ok) { note = note + "refused, "; level notify("stopfollow"); level.bot.codbot_busy = undefined; continue; }
 		thrown++; level.bot maps\mp\gametypes\_codbots_fight::forget(); wait 4.2; if(!isDefined(level.watch)) { note = note + "lost, "; continue; }
 		m = distance(level.watch, q[1]); note = note + (int)distance(q[0], q[1]) + " away missed by " + (int)m + ", "; if(m < 260) near++;

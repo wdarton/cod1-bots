@@ -203,7 +203,7 @@ pickPrey()
 guess(p)
 {
 	if(isDefined(self.bel_gof) && self.bel_gof == p && self.bel_gtime == p.bel_marktime) return self.bel_guess;
-	f = self.s["tactics"] * 0.005; v = p.bel_mark - p.bel_markwas; e = 90;
+	f = self.s["tactics"] * 0.005; v = p.bel_mark - p.bel_markwas; e = 90; if(distance((0,0,0), v) < 40) e = 25; // it has come to rest
 	self.bel_gof = p; self.bel_gtime = p.bel_marktime; self.bel_guess = p.bel_mark + maps\mp\_utility::vectorScale(v, f) + (randomInt(e * 2) - e, randomInt(e * 2) - e, 0); return self.bel_guess;
 }
 hunt(now)
@@ -214,8 +214,8 @@ hunt(now)
 	{
 		s = self overlook(g); if(isDefined(s)) { self.bel_seek = false; self.bel_dest = s["o"]; note("hunt;" + self getEntityNumber() + ";" + prey getEntityNumber() + ";" + (int)d + ";overlook"); self maps\mp\gametypes\_codbots_nav::moveToPlace(s["o"], s["w"]); return true; }
 	}
-	w = wayNear(g); if(!isDefined(w)) return false; how = "straight";
-	if(distance(self.origin, level.nav_o[w]) < 450) { how = "search"; for(k = 0; k < 4; k++) { w = stroll(w, 2 + randomInt(5)); if(distance(self.origin, level.nav_o[w]) > 120 && !(self claimed(level.nav_o[w]))) break; } }
+	near = (d < 450); w = undefined; if(!near || randomInt(100) < 60) w = vantage(g, near); side = isDefined(w); if(!side) w = wayNear(g); if(!isDefined(w)) return false; how = "straight";
+	if(near && side) how = "look"; else if(distance(self.origin, level.nav_o[w]) < 450) { how = "search"; for(k = 0; k < 4; k++) { w = stroll(w, 2 + randomInt(5)); if(distance(self.origin, level.nav_o[w]) > 120 && !(self claimed(level.nav_o[w]))) break; } }
 	else if(randomInt(100) < 15 + self.s["tactics"] * 0.35) { how = "round"; self.nav_wantflank = true; }
 	self.bel_dest = level.nav_o[w]; note("hunt;" + self getEntityNumber() + ";" + prey getEntityNumber() + ";" + (int)d + ";" + how);
 	self maps\mp\gametypes\_codbots_nav::moveToWaypoint(w); return true;
@@ -232,6 +232,19 @@ wayNear(o)
 	best = undefined; bd = 1000000; n = level.nav_inside;
 	for(i = 0; i < n; i++) { d = distance(level.nav_o[i], o); if(d < bd) { bd = d; best = i; } }
 	return best;
+}
+// The closest waypoint to o from where somebody there could be seen, or, if any, just one of those round it. There may be a wall between o and
+// the closest one of all. Undefined if there is none.
+vantage(o, any)
+{
+	n = level.nav_inside; c = 0; for(k = 0; k < 16; k++) { bd[k] = 520; bi[k] = -1; }
+	for(i = 0; i < n; i++)
+	{
+		d = distance(level.nav_o[i], o); if(d > 520) continue; if(any) d = randomInt(500);
+		if(d >= bd[15]) continue; k = 15; while(k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; bi[k] = bi[k - 1]; k--; } bd[k] = d; bi[k] = i;
+	}
+	for(k = 0; k < 16; k++) { if(bi[k] < 0) return undefined; if(any && distance(self.origin, level.nav_o[bi[k]]) < 100) continue; t = bulletTrace(level.nav_o[bi[k]] + (0,0,58), o + (0,0,45), false, undefined); if(t["fraction"] > 0.97) return bi[k]; }
+	return undefined;
 }
 // A few links from here, in any direction.
 stroll(w, steps)

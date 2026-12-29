@@ -1,5 +1,6 @@
 // Bots in Behind Enemy Lines, one case per server. test_case is one of:
 //   h  someone who is not a bot is the hunted one and stands still at a spawn point: three hunting bots should find them there, and again somewhere else
+//   b  the same, but in the thickest bush that can be found: they should find them all the same
 //   n  the same without markers on the compass (scr_bel_showoncompass 0): the hunters should at least go looking
 //   e  a hunted bot with nobody after it: it should hide, keep still, and move on to another place. Then somebody comes into view while it is hurt:
 //      it should get out of sight and stay there until it is better
@@ -9,7 +10,7 @@
 main()
 {
 	while(!isDefined(level.codbots) || !isDefined(level.bel_on)) wait 0.05; c = getCvar("test_case"); level thread menus(); wait 5.5; while(!level.bel_on) wait 0.1;
-	if(c == "h" || c == "n") hunting(c); if(c == "e") evading(); if(c == "r") roles(); if(c == "a") adapting(); if(c == "s") leaving();
+	if(c == "h" || c == "n" || c == "b") hunting(c); if(c == "e") evading(); if(c == "r") roles(); if(c == "a") adapting(); if(c == "s") leaving();
 	logPrint("BT;END\n");
 }
 t(name, ok, text) { r = "FAIL"; if(ok) r = "ok"; logPrint("BT;" + r + ";" + name + ";" + text + "\n"); }
@@ -31,18 +32,34 @@ putAt(o) { if(!isDefined(self.bt_box)) self.bt_box = spawn("script_origin", (0,0
 kills(v) { v thread [[level.callbackPlayerDamage]](self, self, 500, 0, "MOD_RIFLE_BULLET", "kar98k_mp", v.origin + (0,0,40), (0,0,1), "torso_upper"); }
 
 // ---- hunting ----
+// Of many waypoints the one that leaves hide best from all sides, though a round would get there. Not close to the last one.
+bush(last)
+{
+	best = level.nav_o[0]; bs = -1;
+	for(i = 0; i < 500; i++)
+	{
+		o = level.nav_o[randomInt(level.nav_inside)]; if(distance(o, last) < 700) continue; s = 0;
+		for(k = 0; k < 8; k++) { f = anglesToForward((0, k * 45, 0)); q = o + (f[0] * 220, f[1] * 220, 58); x = bulletTrace(q, o + (0,0,45), false, undefined); if(x["fraction"] < 1) continue; if(maps\mp\gametypes\_codbots_sight::green(q, o + (0,0,45)) && maps\mp\gametypes\_codbots_sight::green(q, o + (0,0,60))) s = s + 1; else s = s - 0.5; }
+		if(s > bs) { bs = s; best = o; } if(i % 25 == 24) wait 0.05;
+	}
+	logPrint("BT;bush;" + best + ";leaves on " + bs + " of 8 sides\n"); return best;
+}
+noted(eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc) { if(isDefined(eAttacker) && isPlayer(eAttacker) && isDefined(eAttacker.codbot) && !isDefined(self.codbot)) self.bt_hit = eAttacker; self [[level.bt_damage]](eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc); }
 hunting(c)
 {
 	s = stranger(); s.awe_invulnerable = true; t("stand-in is hunted", s.pers["team"] == "allies" && s.sessionstate == "playing", s.pers["team"] + " " + s.sessionstate); add(3); wait 3;
-	b = bots("axis"); t("three hunters", b.size == 3 && count("allies") == 1, b.size + " hunters, " + count("allies") + " hunted"); if(c == "h") t("marker", isDefined(s.bel_mark), "on the compass"); else t("no marker", !isDefined(s.bel_mark), "none on the compass");
-	sp = getEntArray("mp_teamdeathmatch_spawn", "classname"); last = s.origin;
+	b = bots("axis"); t("three hunters", b.size == 3 && count("allies") == 1, b.size + " hunters, " + count("allies") + " hunted"); if(c != "n") t("marker", isDefined(s.bel_mark), "on the compass"); else t("no marker", !isDefined(s.bel_mark), "none on the compass");
+	level.bt_damage = level.callbackPlayerDamage; level.callbackPlayerDamage = ::noted; sp = getEntArray("mp_teamdeathmatch_spawn", "classname"); last = s.origin;
 	for(k = 0; k < 2; k++)
 	{
 		best = undefined; bd = 0; for(i = 0; i < 30; i++) { q = sp[randomInt(sp.size)].origin; bad = false; for(j = 0; j < level.nav_perch.size; j++) if(distance(q, level.nav_perch[j]) < 60) bad = true; if(bad) continue; d = distance(q, last) + randomInt(600); for(j = 0; j < b.size; j++) if(distance(q, b[j].origin) < 900) d = 1; if(d > bd) { bd = d; best = q; } }
-		s putAt(best); last = best; t0 = getTime(); moved = 0; for(j = 0; j < b.size; j++) b[j].bt_was = b[j].origin; found = undefined;
+		if(c == "b") best = bush(last);
+		if(getCvar("test_x") != "") best = (getCvarFloat("test_x"), getCvarFloat("test_y"), getCvarFloat("test_z")) + (0,0,k); // there, both times
+		s putAt(best); last = best; s.bt_hit = undefined; t0 = getTime(); moved = 0; for(j = 0; j < b.size; j++) b[j].bt_was = b[j].origin; found = undefined;
 		for(i = 0; i < 800 && !isDefined(found); i++)
 		{
 			wait 0.1; for(j = 0; j < b.size; j++) { if(b[j].f_visible && isDefined(b[j].f_target) && b[j].f_target == s) found = b[j]; if(i % 10 == 9) { moved = moved + distance(b[j].origin, b[j].bt_was); b[j].bt_was = b[j].origin; } }
+			if(isDefined(s.bt_hit)) found = s.bt_hit; // shot at in a bush
 			if(c == "n" && i > 250) break;
 		}
 		sec = (getTime() - t0) * 0.001; near = 100000; for(j = 0; j < b.size; j++) if(distance(b[j].origin, s.origin) < near) near = distance(b[j].origin, s.origin);

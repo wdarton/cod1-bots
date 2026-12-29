@@ -162,7 +162,7 @@ plan(now)
 	{
 		if(p[i].sessionstate != "playing") continue; if(p[i].pers["team"] != team) { foes++; continue; } alive++; at = objectAt(p[i].origin, 1000);
 		if(!isDefined(p[i].codbot)) { if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
-		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].re_what)) continue; k = p[i].re_what; group[k]++; if(distance(p[i].origin, level.re_pos[k]) < 1000) near[k]++;
+		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].re_what)) continue; k = p[i].re_what; group[k]++; if(distance(p[i].origin, level.re_pos[k]) < 1750) near[k]++;
 	}
 	if(bots == 0) return;
 	// People on our side have gone for another object: better all together. And after two men lost at one of them some try the other.
@@ -171,7 +171,7 @@ plan(now)
 	{
 		if(man[o] > 0 && man[s] == 0 && near[s] == 0) switchTo(o, "people went there"); else if(level.re_lost[s] >= 2 && alive <= level.re_lost[s] + 1 && left > wayTime(o) + 90 && randomInt(100) < 8) switchTo(o, "too many lost");
 	}
-	for(k = 0; k < level.re_n; k++) // everyone in position? Then one goes in.
+	for(k = 0; k < level.re_n; k++) // most of them close enough? Then all go in together.
 	{
 		if(level.re_state[k] != "home" || level.re_go[k] || group[k] == 0) continue; if(near[k] > 0 && level.re_first[k] == 0) level.re_first[k] = now; late = (left < wayTime(k) + 60);
 		if(level.re_style == "rush" || late || alive > foes || (near[k] > 0 && (near[k] * 10 >= group[k] * 6 || now - level.re_first[k] > 9000))) { if(near[k] > 0 || late) { level.re_go[k] = true; note("go;" + k + ";" + near[k] + " of " + group[k] + " there;" + (int)left + " s left"); } }
@@ -282,11 +282,28 @@ assign(list, job, want, pos, rest)
 }
 
 // ---- called by the think loop ----
-newLife() { self.re_job = undefined; self.re_what = undefined; self.re_dest = undefined; self.re_rest = undefined; self.re_seen = undefined; self.re_react = undefined; self.re_wait = undefined; self.re_work = undefined; self.re_alarm = undefined; self.re_unfit = undefined; self.re_sent = undefined; self.re_tries = 0; self.re_dead = undefined; self.re_ambush = undefined; self.re_stay = 0; self.re_turn = 0; self.re_posted = undefined; self.re_grab = 0; self.re_not = undefined; }
+newLife() { self.re_job = undefined; self.re_what = undefined; self.re_dest = undefined; self.re_rest = undefined; self.re_seen = undefined; self.re_react = undefined; self.re_wait = undefined; self.re_work = undefined; self.re_alarm = undefined; self.re_unfit = undefined; self.re_sent = undefined; self.re_tries = 0; self.re_dead = undefined; self.re_ambush = undefined; self.re_stay = 0; self.re_turn = 0; self.re_posted = undefined; self.re_grab = 0; self.re_not = undefined; self.re_ring = 1250 + randomInt(400); self.re_gathered = undefined; }
 code()
 {
 	j = 0; job = self.re_job; if(job == "take") j = 1; if(job == "in") j = 2; if(job == "carry") j = 3; if(job == "escort") j = 4; if(job == "ahead") j = 5; if(job == "cut") j = 6; if(job == "post") j = 7;
-	c = level.re_order[self.re_what] * 100 + self.re_what * 10 + j; if(self alarmed()) c = c + 0.5; return c;
+	c = level.re_order[self.re_what] * 100 + self.re_what * 10 + j; if(self alarmed()) c = c + 0.5; if(self attacks() && level.re_go[self.re_what]) c = c + 100000; return c;
+}
+// The attackers do not trickle in one by one. They stop on their way, out of sight of the object, until enough of them are there.
+gathers(k) { return (self attacks() && (self.re_job == "cover" || self.re_job == "take") && level.re_state[k] == "home" && !level.re_go[k] && distance(self.origin, level.re_pos[k]) > 1100); }
+gather(k)
+{
+	self drop(); self.re_lowspot = false; o = level.re_pos[k];
+	if(distance(self.origin, o) > self.re_ring + 60)
+	{
+		l = level.re_near[k]; q = l[randomInt(l.size)]; self.re_dest = q["o"]; if(self.re_job == "take") self.nav_wantflank = true; self maps\mp\gametypes\_codbots_nav::moveToPlace(q["o"], q["w"]); return true;
+	}
+	if(!isDefined(self.re_gathered)) // something to hide behind, right here?
+	{
+		self.re_gathered = true; best = undefined; bd = 330;
+		for(i = 0; i < level.nav_cover.size; i++) { c = level.nav_cover[i]; d = distance(self.origin, c["o"]); if(d > bd || (c["full"] == 0 && c["low"] == 0) || distance(c["o"], o) < 1150 || self claimed(c["o"])) continue; bd = d; best = c; }
+		if(isDefined(best)) { self go(best); self maps\mp\gametypes\_codbots_nav::moveToPlace(best["o"], best["w"]); return true; }
+	}
+	self.re_dest = self.origin; self.nav_state = "arrived"; return true;
 }
 // Something has changed: finish the thought, then drop the old errand. Called every frame while nothing else is going on.
 check()
@@ -295,6 +312,7 @@ check()
 	task = self code();
 	if(isDefined(self.re_seen) && self.re_seen == task)
 	{
+		if(self.nav_state == "moving" && !isDefined(self.re_gathered) && isDefined(self.re_dest) && self gathers(self.re_what) && distance(self.origin, level.re_pos[self.re_what]) < self.re_ring) { self maps\mp\gametypes\_codbots_nav::stopMoving(); self drop(); return; }
 		if(self.re_job == "escort" && self.nav_state == "moving" && getTime() > self.re_turn) // too far ahead of the carrier, or they have been held up?
 		{
 			self.re_turn = getTime() + 300; c = level.re_by[self.re_what]; if(!isDefined(c)) return; d = distance(self.origin, c.origin); held = (d > 600 && isDefined(c.cb_speed) && c.cb_speed < 20 && distance(self.nav_goal, c.origin) > 300);
@@ -305,7 +323,7 @@ check()
 	now = getTime(); if(!isDefined(self.re_react)) { self.re_react = now + 200 + randomInt(700); if(!isDefined(self.re_seen)) self.re_react = now + randomInt(900); if(self.re_job == "carry") self.re_react = now; return; }
 	if(now < self.re_react) return;
 	if(isDefined(self.re_taste) && self.re_job != "escort") { self.nav_taste = self.re_taste; self.re_taste = undefined; } // back to the streets this one likes
-	self.re_react = undefined; self.re_seen = task; self.re_ambush = undefined; self.re_tries = 0;
+	self.re_react = undefined; if(isDefined(self.re_seen) && (int)(self.re_seen / 10) % 10 != (int)(task / 10) % 10) self.re_gathered = undefined; self.re_seen = task; self.re_ambush = undefined; self.re_tries = 0;
 	self drop(); if(self.nav_state == "moving" || self.nav_state == "planning" || self.nav_state == "arrived") self maps\mp\gametypes\_codbots_nav::stopMoving();
 }
 drop() { self.re_dest = undefined; self.re_rest = undefined; self.codbot_pause = undefined; self.codbot_paused = undefined; self.codbot_yaw = undefined; }
@@ -340,6 +358,7 @@ choose(now)
 	if(job == "escort") return self escort(k);
 	if(job == "cut") return self cutOff(k, now);
 	if(job == "post" && self post(k)) return true;
+	if(self gathers(k)) return self gather(k);
 	site = k; if(job == "carry") { site = level.re_goal[k]; list = level.re_near[site]; } else if(job == "ahead") { site = level.re_goal[k]; list = level.re_out[site]; } else if(job == "take" || job == "in" || (self alarmed() && self.cb_role != "sniper")) list = nearList(k); else list = outList(k);
 	if(list.size == 0 && job != "carry" && job != "ahead") { if(distance(self.origin, level.re_pos[k]) > 200 || job == "take") { self drop(); self.re_dest = level.re_pos[k]; self.re_lowspot = false; self maps\mp\gametypes\_codbots_nav::moveTo(level.re_pos[k]); return true; } }
 	best = undefined; bs = 1000000; mine = self.pers["team"]; out = (job == "ahead" || (job == "cover" && !(self alarmed() && self.cb_role != "sniper"))); lies = (level.re_state[k] != "home");

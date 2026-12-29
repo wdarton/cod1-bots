@@ -59,7 +59,7 @@ reset()
 	self.f_target = undefined; self.f_visible = false; self.f_since = 0; self.f_last = undefined; self.f_lasttime = 0; self.f_height = 40;
 	self.f_hurttime = -100000; self.f_heardtime = -100000; self.f_ads = 0; self.f_next = 0; self.f_shotuntil = 0; self.f_move = 0; self.f_moveuntil = 0;
 	self.f_erry = 0; self.f_errp = 0; self.f_errtime = 0; self.f_pitch = 0; self.f_mode = "none"; self.f_modetime = 0; self.f_tossed = false; self.f_weapon = 0;
-	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0; self.f_count = 0; self.f_hang = undefined;
+	self.f_reload = 0; self.f_look = 0; self.nav_look = undefined; self.nav_extra = 0; self.f_blocked = 0; self.f_dodge = 0; self.f_look2 = 0; self.f_glimpse = 0; self.f_vel = (0,0,0); self.f_guess = undefined; self.f_clip = 0; self.f_burst = 0; self.f_peeks = 0; self.f_left = undefined; self.f_plan = "none"; self.f_go = "chase"; self.f_strike = 0; self.f_blind = 0; self.f_count = 0; self.f_hang = undefined; self.f_blows = 0; self.f_closeat = 0; self.f_hitsat = 0; self.f_blockedat = 0;
 }
 isFoe(p) { if(level.cb_ffa) return true; if(maps\mp\gametypes\_codbots_goal::turning(p)) return false; return (p.pers["team"] != self.pers["team"]); }
 roll(percent) { return (randomInt(100) < percent); }
@@ -213,9 +213,9 @@ fightOn(now)
 	bits = 0;
 
 	// Within arm's reach: hit them. Firing while touching someone can send the round back into the shooter.
-	if(d < 82 && self.origin[2] - t.origin[2] < 50 && t.origin[2] - self.origin[2] < 50)
+	if(d < 82 && self.origin[2] - t.origin[2] < 50 && t.origin[2] - self.origin[2] < 50 && !(self vain(now)))
 	{
-		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; }
+		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; self.f_blows++; }
 		if(now < self.f_strike) bits = 32; if(d > 50) bits = bits + 65536;
 		if(self.nav_state == "moving" || self.nav_state == "planning") self maps\mp\gametypes\_codbots_nav::stopMoving();
 		if(self getCurrentWeapon() == "none") { w = primary; if(w == "none") w = self getWeaponSlotWeapon("pistol"); self want(w); } // empty hands, after planting or defusing, or because the weapon was shot out of them: get one out first
@@ -232,7 +232,8 @@ fightOn(now)
 	if(level.nav_ready && !run && !isDefined(self.codbot_hold) && !(self maps\mp\gametypes\_codbots_goal::holds()) && self.f_mode != "cover" && self.f_mode != "peek" && now - self.f_modetime > 2500)
 	{
 		why = "none"; tactics = self.s["tactics"];
-		if(self.health < self.k["coverhealth"] || (clip == 0 && using == primary)) { self.f_modetime = now; if(roll(25 + tactics)) why = "hurt"; }
+		if(now - self.f_blocked < 300 && now - self.f_blockedat > 2500) { why = "relocate"; self.f_blockedat = now; } // one of us has been in the way all the time: from somewhere else, then
+		else if(self.health < self.k["coverhealth"] || (clip == 0 && using == primary)) { self.f_modetime = now; if(roll(25 + tactics)) why = "hurt"; }
 		else if(self.f_plan == "none" && self.f_burst > 0) { self.f_plan = "decided"; if(d > 450 && roll(tactics - 15)) why = "settle"; } // shoot first, then find a better place
 		else if(self.f_burst >= 3) { self.f_burst = 0; if(d > 400 && roll(tactics - 35)) why = "relocate"; }
 		if(why != "none") { self.f_modetime = now; self.f_burst = 0; } reach = 750; if(why == "settle") reach = 320; if(why == "relocate") reach = 500;
@@ -282,11 +283,17 @@ fightOn(now)
 	if(self.nav_state == "moving" || self.nav_state == "planning") self maps\mp\gametypes\_codbots_nav::stopMoving();
 	self press(bits + self footwork(now, d, kind));
 }
+// Something can be between the two that rounds get through and blows do not. After five blows without effect: shoot.
+vain(now)
+{
+	if(now - self.f_closeat > 1500 || self.cb_hits != self.f_hitsat) { self.f_blows = 0; self.f_hitsat = self.cb_hits; } self.f_closeat = now;
+	return (self.f_blows >= 5 && (self getWeaponSlotClipAmmo("primary") > 0 || self getWeaponSlotClipAmmo("pistol") > 0));
+}
 // Sidestep between shots, hold still for the shot itself, sometimes drop to a crouch.
 // A teammate is in the line of fire. Choose a side to step to and keep to it until the line is clear.
 getClear(now)
 {
-	if(now - self.f_blocked > 600) { self.f_way = side(); self.f_moveuntil = 0; }
+	if(now - self.f_blocked > 600) { self.f_way = side(); self.f_moveuntil = 0; self.f_blockedat = now; }
 	self.f_blocked = now;
 }
 footwork(now, d, kind)
@@ -304,6 +311,7 @@ footwork(now, d, kind)
 		if(self.f_move != 0 && self.f_move != 32768 && !(self roomTo(self.f_move)))
 		{
 			self.f_move = other(self.f_move); if(!(self roomTo(self.f_move))) self.f_move = 0; else self.f_way = self.f_move;
+			if(self.f_move == 0 && now - self.f_blocked < 600) { if(self roomTo(65536)) self.f_move = 65536; else if(self roomTo(131072)) self.f_move = 131072; } // neither side is free
 		}
 	}
 	// stop short of losing sight of them, or of a drop
@@ -315,7 +323,7 @@ other(m) { if(m == 262144) return 524288; return 262144; }
 // Is there floor and no wall in that direction, and could we still see the enemy from there?
 roomTo(m)
 {
-	y = self.angles[1]; if(m == 262144) y = y - 90; if(m == 524288) y = y + 90;
+	y = self.angles[1]; if(m == 262144) y = y - 90; if(m == 524288) y = y + 90; if(m == 131072) y = y + 180;
 	f = anglesToForward((0, y, 0)); to = self.origin + (f[0] * 60, f[1] * 60, 0);
 	if(self maps\mp\gametypes\_codbots_goal::holds() && !maps\mp\gametypes\_codbots_goal::allows(to)) return false; // stay with the objective
 	t = bulletTrace(self.origin + (0,0,22), to + (0,0,22), false, self); if(t["fraction"] < 1) return false;

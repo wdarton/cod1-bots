@@ -188,7 +188,7 @@ think()
 	self.nav_state = "idle"; self.nav_stuckcount = 0; self.nav_lost = 0; frame = 0; self.cb_ver = 0;
 	if(!isDefined(self.cb_role)) self.cb_role = "rifleman";
 	if(!isDefined(self.cb_shots)) { self.cb_shots = 0; self.cb_hits = 0; self.cb_covers = 0; self.cb_flanks = 0; self.cb_relocates = 0; }
-	self maps\mp\gametypes\_codbots_skill::refresh();
+	self.wd_shots = self.cb_shots; self maps\mp\gametypes\_codbots_skill::refresh();
 	self maps\mp\gametypes\_codbots_fight::reset();
 	for(;;)
 	{
@@ -250,8 +250,8 @@ think()
 // A bot that has not moved for 20 seconds without a reason has lost its way. Say what it was doing and start it afresh.
 watchdog()
 {
-	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || self.cb_role == "sniper" || self maps\mp\gametypes\_codbots_goal::waits());
-	if(held || !isDefined(self.wd_pos) || distance(self.origin, self.wd_pos) > 40) { self.wd_pos = self.origin; self.wd_time = now; self.wd_snags = self.nav_stuckcount; return; }
+	now = getTime(); held = (isDefined(self.codbot_busy) || isDefined(self.codbot_hold) || !level.nav_ready || getCvarInt("codbots_patrol") < 1 || (self.cb_role == "sniper" && !self.f_visible) || self.cb_shots != self.wd_shots || self maps\mp\gametypes\_codbots_goal::waits());
+	if(held || !isDefined(self.wd_pos) || distance(self.origin, self.wd_pos) > 40) { self.wd_pos = self.origin; self.wd_time = now; self.wd_snags = self.nav_stuckcount; self.wd_shots = self.cb_shots; return; }
 	if(now - self.wd_time < 20000) return;
 	if(isDefined(self.wd_last) && distance(self.origin, self.wd_last) < 60 && self.nav_stuckcount - self.wd_snags > 12) { botLog("wedged;" + self.name + ";" + self.origin); self.wd_last = undefined; self suicide(); return; } // walking into something for 40 seconds
 	self.wd_last = self.origin;

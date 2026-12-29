@@ -107,7 +107,7 @@ wantsWeapon(team)
 newLife()
 {
 	self.bel_side = self.pers["team"]; self.bel_prey = undefined; self.bel_dest = undefined; self.bel_rest = undefined; self.bel_flee = undefined; self.bel_goal = undefined; self.bel_low = false;
-	self.bel_fear = []; self.bel_used = []; self.bel_turn = 0; self.bel_look = 0; self.bel_wait = undefined; self.bel_noflee = 0; self.bel_again = 0; self.bel_fought = undefined; self.bel_seek = false; self.bel_open = undefined; self.bel_wp = undefined; self.nav_fear = undefined;
+	self.bel_fear = []; self.bel_used = []; self.bel_turn = 0; self.bel_look = 0; self.bel_wait = undefined; self.bel_noflee = 0; self.bel_again = 0; self.bel_fought = undefined; self.bel_seek = false; self.bel_open = undefined; self.bel_wp = undefined; self.bel_boxed = undefined; self.nav_fear = undefined;
 }
 drop() { self.bel_open = undefined; self.bel_dest = undefined; self.bel_rest = undefined; self.codbot_pause = undefined; self.codbot_paused = undefined; self.codbot_yaw = undefined; }
 halt() { if(self.nav_state == "moving" || self.nav_state == "planning" || self.nav_state == "arrived") self maps\mp\gametypes\_codbots_nav::stopMoving(); self drop(); }
@@ -141,6 +141,7 @@ place()
 	self found(); now = getTime();
 	if(self.nav_state == "failed")
 	{
+		self.bel_boxed = true; // next time by any way there is
 		self.bel_open = undefined; self.bel_dest = undefined; self.bel_flee = undefined; if(!isDefined(self.bel_wait)) { self.bel_wait = now + 300 + randomInt(400); return true; }
 		if(now < self.bel_wait) return true; self.bel_wait = undefined; self.nav_state = "idle";
 	}
@@ -310,8 +311,8 @@ hideout(flee, now)
 		spots[c["w"]] = bi[k]; lows[c["w"]] = (c["low"] > c["full"]); m++;
 	}
 	if(m == 0) return false;
-	self drop(); self.bel_open = true; self.nav_fear = undefined; if(t.size > 0) self.nav_fear = t[0];
-	self maps\mp\gametypes\_codbots_nav::hideIn(spots, lows, 12000); self found(); return true;
+	self drop(); self.bel_open = true; self.nav_fear = undefined; if(t.size > 0 && !isDefined(self.bel_boxed)) self.nav_fear = t[0]; self.bel_boxed = undefined;
+	self maps\mp\gametypes\_codbots_nav::hideIn(spots, lows, 1000000); self found(); return true;
 }
 
 // ---- what combat asks ----

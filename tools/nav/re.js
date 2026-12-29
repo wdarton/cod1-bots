@@ -5,6 +5,8 @@ const fs=require('fs'),{prepare,moved,originOf,Heap,CELL,load}=require('./places
 const MODES=['re','retrieval']; // what re.gsc leaves in the map; the other modes take it out, so the route data knows nothing of it
 const GONE={mp_ship:['rail']}; // what the map's own script takes away in Retrieval: on Ship the rail in front of the gangway down to the boat
 const REACH=[84,98]; // from the eye to the object. Tried in the game: the use key works up to about 100 units away, as long as nothing is in between
+// Furniture that is not in the map data stands between these places and the object. Found with CASES=t node tools/retest.js
+const NOT={mp_neuville:p=>p[0]>-14640}; // from the east
 const vec=e=>e.origin.split(' ').map(Number);
 // Each object names its starting places, its trigger and its goal. In all maps of the game there is one starting place each.
 function objects(w){return w.ents.filter(e=>e.targetname==='retrieval_objective').map(e=>{const T=w.ents.filter(t=>t.targetname===e.target),g=T.find(t=>t.classname==='trigger_multiple'),m=w.models[+g.model.slice(1)],o=originOf(g);
@@ -22,7 +24,7 @@ function make(map){
     for(const[,i]of pool){if(G.length>=12)break;if(G.some(q=>d3(P(q.i),P(i))<110))continue;const eye=up(i,58);if(!L.some(l=>{const d=d3(P(l),P(i));return d>140&&d<650&&l%3===0&&clear(eye,up(l,42))}))continue;const w=closest(i);if(w>=0)G.push({i,w,k:off.map((o,t)=>Math.max(-999,Math.min(999,Math.round((o.get(i)??1e9)-own[t]))))})}};
   const best=i=>Math.min(bits(N[i]),5)*0.6+(N[i].wall?0.5:0)+(i%7)*0.01;
   // 1. where to stand to pick each object up
-  const home=O.map(q=>{const b=q.at[0],all=N.map((n,i)=>i).filter(i=>N[i].main&&d3(up(i,N[i].crouch?40:60),b)<REACH[1]&&clear(up(i,N[i].crouch?38:58),[b[0],b[1],b[2]+6])),near=all.filter(i=>d3(up(i,N[i].crouch?40:60),b)<REACH[0]),cand=near.length>2?near:all,flat=i=>Math.hypot(P(i)[0]-b[0],P(i)[1]-b[1]);
+  const home=O.map(q=>{const b=q.at[0],all=N.map((n,i)=>i).filter(i=>N[i].main&&!NOT[map]?.(P(i))&&d3(up(i,N[i].crouch?40:60),b)<REACH[1]&&clear(up(i,N[i].crouch?38:58),[b[0],b[1],b[2]+6])),near=all.filter(i=>d3(up(i,N[i].crouch?40:60),b)<REACH[0]),cand=near.length>2?near:all,flat=i=>Math.hypot(P(i)[0]-b[0],P(i)[1]-b[1]);
     return{cand,S:pick(cand,i=>best(i)*0.5-(N[i].crouch?4:0)-Math.abs(flat(i)-34)/20,[36,24],8)}});
   // 2. where to take it. Two objects may have goals in the same spot, each with a trigger of its own: stand where both are
   const goals=[];O.forEach((q,k)=>{let g=goals.find(g=>d3(g.o,q.goal.o)<70);if(!g)goals.push(g={o:q.goal.o,of:[],cells:null});g.of.push(k);const c=within(q.goal);g.cells=g.cells?g.cells.filter(i=>c.includes(i)):c;q.g=O.length+goals.indexOf(g)});

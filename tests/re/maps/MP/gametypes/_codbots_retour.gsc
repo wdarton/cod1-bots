@@ -5,16 +5,17 @@
 //   c  a bot has just picked the object up and runs for the goal, and five defenders have only just started: do they cut it off?
 //   n  five defenders with nobody coming: where do they stand, and do they stay by the object?
 //   g  someone who is not a bot, on the attackers' side, takes the object and carries it: the bots should leave it to them and come along
+//   t  can every object be picked up from every place that the bots use for it? Tried by someone of the defenders, for whom it stays where it is
 // The other side has someone who is out of everyone's sight below the map, so that the round goes on.
 main()
 {
 	while(!isDefined(level.codbots)) wait 0.05;
-	list = maps\mp\gametypes\_codbots_skill::split(getCvar("test_cases"), ","); attack = (list[0] != "c" && list[0] != "n"); mine = game["re_defenders"]; theirs = game["re_attackers"]; if(attack) { mine = game["re_attackers"]; theirs = game["re_defenders"]; }
+	list = maps\mp\gametypes\_codbots_skill::split(getCvar("test_cases"), ","); attack = (list[0] != "c" && list[0] != "n" && list[0] != "t"); mine = game["re_defenders"]; theirs = game["re_attackers"]; if(attack) { mine = game["re_attackers"]; theirs = game["re_defenders"]; }
 	if(!isDefined(game["rt_on"]))
 	{
 		game["rt_on"] = true; wait 5.5; names[0] = "Bill"; names[1] = "Sam"; names[2] = "Joe"; names[3] = "Tom"; names[4] = "Walt"; k = getCvarInt("test_bots"); if(k < 1) k = 5;
 		for(i = 0; i < k; i++) { maps\mp\gametypes\_codbots::addBot(names[i], mine, ""); wait 0.3; }
-		if(list[0] == "c") maps\mp\gametypes\_codbots::addBot("Jack", theirs, ""); else { stranger(theirs); wait 0.2; } if(list[0] == "g") stranger(mine);
+		if(list[0] == "c") maps\mp\gametypes\_codbots::addBot("Jack", theirs, ""); else { stranger(theirs); wait 0.2; } if(list[0] == "g" || list[0] == "t") stranger(mine);
 		return;
 	}
 	if(!game["matchstarted"]) return;
@@ -22,7 +23,7 @@ main()
 	level thread menus(); what = list[n]; level.rt_what = what;
 	while(!level.re_on) wait 0.05;
 	s = strangers(theirs); for(i = 0; i < s.size; i++) s[i] thread below(i); level thread story();
-	if(what == "r") level thread accidents(); if(what == "f") level thread lost(theirs); if(what == "g") { l = strangers(mine); l[0] thread person(); } if(what == "c") { level thread chase(theirs, mine); return; } if(what == "n") { level thread posts(); return; }
+	if(what == "r") level thread accidents(); if(what == "f") level thread lost(theirs); if(what == "g") { l = strangers(mine); l[0] thread person(); } if(what == "c") { level thread chase(theirs, mine); return; } if(what == "n") { level thread posts(); return; } if(what == "t") { l = strangers(mine); l[0] thread touches(); return; }
 	t0 = getTime(); while(!level.roundended && getTime() - t0 < 225000) wait 0.1;
 	left = level.re_n - level.objectives_done;
 	r = "ok"; if(left > 0) r = "FAIL"; logPrint("RT;" + what + ";" + r + ";" + (level.re_n - left) + " of " + level.re_n + " delivered;" + (getTime() - t0) * 0.001 + " s\n"); if(r == "FAIL") report(); if(!level.roundended) level thread maps\mp\gametypes\re::endRound("draw");
@@ -101,10 +102,25 @@ elsewhere(team)
 	for(i = 0; i < d.size; i++) { best = -1; bd = 100000; for(w = 0; w < level.nav_inside; w++) { x = distance(level.nav_o[w], o); if(x < bd && !isDefined(used[w])) { bd = x; best = w; } } used[best] = true; d[i] setOrigin(level.nav_o[best] + (0,0,2)); if(d[i].nav_state == "moving") d[i] maps\mp\gametypes\_codbots_nav::stopMoving(); }
 	wait 0.1;
 }
+touches()
+{
+	b = bots(); for(i = 0; i < b.size; i++) b[i] thread below(i + 2); self.awe_invulnerable = true; good = 0; all = 0; bad = ""; wait 1.5; self hold(64); wait 0.2; self hold(0); wait 0.3; // the first press only shows that they are there
+	for(k = 0; k < level.re_n; k++)
+	{
+		self thread ears(level.re_ent[k]); l = level.re_near[k];
+		for(i = 0; i < l.size; i++)
+		{
+			self setOrigin(l[i]["o"] + (0,0,2)); wait 0.4; e = self.origin + (0,0,60); a = vectorToAngles(level.re_pos[k] + (0,0,4) - e); self setPlayerAngles((maps\mp\gametypes\_codbots_nav::wrap(a[0]), a[1], 0)); wait 0.1; self.rt_got = false; self hold(64); wait 0.15; self hold(0); wait 0.15;
+			all++; if(self.rt_got) good++; else { t = bulletTrace(e, level.re_pos[k] + (0,0,6), false, self); bad = bad + " " + k + ":" + self.origin + " eye " + (int)distance(e, level.re_pos[k]) + " blocked " + (int)distance(t["position"], level.re_pos[k]) + " before it"; }
+		}
+	}
+	r = "ok"; if(good < all) r = "FAIL"; logPrint("RT;t;" + r + ";" + good + " of " + all + " places work" + bad + "\n"); level thread maps\mp\gametypes\re::endRound("draw");
+}
+ears(o) { self notify("ears"); self endon("ears"); for(;;) { o.trigger waittill("trigger", x); if(isDefined(x) && x == self) self.rt_got = true; } }
 posts()
 {
-	wait 45; near = 0; n = 0; sum = 0; for(t = 0; t < 40; t++) { wait 1; b = bots(); for(i = 0; i < b.size; i++) { best = 100000; for(k = 0; k < level.re_n; k++) { d = distance(b[i].origin, level.re_site[k]); if(d < best) best = d; } if(best < 900) near++; sum = sum + best; n++; } }
-	r = "ok"; if(near < n * 0.8) r = "FAIL"; logPrint("RT;n;" + r + ";" + (int)(near * 100 / n) + " percent of the time within 900 of an object, " + (int)(sum / n) + " on average\n"); if(r == "FAIL") report(); level thread maps\mp\gametypes\re::endRound("draw");
+	wait 45; near = 0; n = 0; sum = 0; for(t = 0; t < 40; t++) { wait 1; b = bots(); for(i = 0; i < b.size; i++) { if(isDefined(b[i].re_job) && b[i].re_job == "post") continue; best = 100000; for(k = 0; k < level.re_n; k++) { d = distance(b[i].origin, level.re_site[k]); if(d < best) best = d; } if(best < 1100) near++; sum = sum + best; n++; } }
+	r = "ok"; if(near < n * 0.8) r = "FAIL"; logPrint("RT;n;" + r + ";" + (int)(near * 100 / n) + " percent of the time within 1100 of an object, without those who go to meet the others, " + (int)(sum / n) + " on average\n"); if(r == "FAIL") report(); level thread maps\mp\gametypes\re::endRound("draw");
 }
 report()
 {

@@ -192,6 +192,7 @@ fightOn(now)
 	primary = self getWeaponSlotWeapon("primary"); clip = self getWeaponSlotClipAmmo("primary");
 	if(clip < self.f_clip && self getCurrentWeapon() == primary) { self.cb_shots = self.cb_shots + self.f_clip - clip; self.f_burst = self.f_burst + 1; }
 	self.f_clip = clip;
+	if(self maps\mp\gametypes\_codbots_goal::first(d)) return;
 	run = self maps\mp\gametypes\_codbots_goal::runs(d);
 	self wobble(now);
 	off = self aim(t.origin + (0,0,self.f_height), self.k["turnrate"]);

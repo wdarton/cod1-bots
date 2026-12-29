@@ -70,9 +70,9 @@ run()
 		for(i = 0; i < level.retrieval_objective.size; i++) { e = level.retrieval_objective[i]; if(!isDefined(e) || !isDefined(e.startorigin) || distance(e.startorigin, level.re_site[k]) > 40) continue; level.re_ent[k] = e; level.re_state[k] = "home"; found++; }
 	}
 	if(found == 0) { logPrint("CODBOTS;re;the objects are not where they were expected\n"); return; }
-	level.re_target = randomInt(level.re_n); if(level.re_state[level.re_target] == "done") level.re_target = 0; r = randomInt(100); level.re_style = "gather"; if(r < 20) level.re_style = "rush"; else if(r < 45 && level.re_n > 1) level.re_style = "split";
-	r = randomInt(100); level.re_deep = 0; if(r < 40) level.re_deep = 1; else if(r < 60) level.re_deep = 2; // defenders who go to meet them
-	logPrint("CODBOTS;re;" + found + " objects known;attackers " + game["re_attackers"] + " " + level.re_style + " at " + level.re_target + "\n");
+	level.re_target = randomInt(level.re_n); if(level.re_state[level.re_target] == "done") level.re_target = 0; r = randomInt(100); level.re_style = "gather"; if(r < 30) level.re_style = "rush"; else if(r < 55 && level.re_n > 1) level.re_style = "split"; level.re_sneak = (level.re_style != "rush" && randomInt(100) < 50); // one goes round by another way
+	r = randomInt(100); level.re_deep = 0; if(r < 40) level.re_deep = 1; else if(r < 75) level.re_deep = 2; // defenders who go to meet them
+	logPrint("CODBOTS;re;" + found + " objects known;attackers " + game["re_attackers"] + " " + level.re_style + " at " + level.re_target + ";" + level.re_deep + " go to meet them;sneak " + level.re_sneak + "\n");
 	while(getTime() - level.cb_start < 1500) wait 0.05; // until the bots from the round before are known as such
 	level.re_on = true; level.re_given = 0;
 	for(;;)
@@ -207,7 +207,7 @@ giveJobs(team, now)
 			c = level.re_by[k]; rest = []; for(i = 0; i < list.size; i++) if(isDefined(c) && list[i] == c) list[i].re_job = "carry"; else rest[rest.size] = list[i];
 			if(isDefined(c)) assign(rest, "escort", (int)((rest.size + 1) / 2), c.origin, "ahead"); continue;
 		}
-		if(attack) { want = 0; if(level.re_go[k] && !personAt(k, now)) { want = 1; if(list.size >= 4) want = 2; } assign(list, "take", want, level.re_pos[k], "cover"); }
+		if(attack) { want = 0; if(level.re_go[k] && !personAt(k, now)) { want = 1; if(list.size >= 4) want = 2; } else if(level.re_state[k] == "home" && level.re_sneak && list.size >= 4 && !level.re_go[k]) want = 1; assign(list, "take", want, level.re_pos[k], "cover"); }
 		else { want = 0; if(list.size >= 3) want = 1; if(level.re_state[k] == "dropped") want = (int)((list.size + 1) / 2); assign(list, "in", want, level.re_pos[k], "cover"); if(level.re_state[k] == "home" && level.re_pass[k].size > 1) posts(k, list); }
 	}
 }
@@ -282,7 +282,7 @@ assign(list, job, want, pos, rest)
 }
 
 // ---- called by the think loop ----
-newLife() { self.re_job = undefined; self.re_what = undefined; self.re_dest = undefined; self.re_rest = undefined; self.re_seen = undefined; self.re_react = undefined; self.re_wait = undefined; self.re_work = undefined; self.re_alarm = undefined; self.re_unfit = undefined; self.re_sent = undefined; self.re_tries = 0; self.re_dead = undefined; self.re_ambush = undefined; self.re_stay = 0; self.re_turn = 0; self.re_posted = undefined; }
+newLife() { self.re_job = undefined; self.re_what = undefined; self.re_dest = undefined; self.re_rest = undefined; self.re_seen = undefined; self.re_react = undefined; self.re_wait = undefined; self.re_work = undefined; self.re_alarm = undefined; self.re_unfit = undefined; self.re_sent = undefined; self.re_tries = 0; self.re_dead = undefined; self.re_ambush = undefined; self.re_stay = 0; self.re_turn = 0; self.re_posted = undefined; self.re_grab = 0; self.re_not = undefined; }
 code()
 {
 	j = 0; job = self.re_job; if(job == "take") j = 1; if(job == "in") j = 2; if(job == "carry") j = 3; if(job == "escort") j = 4; if(job == "ahead") j = 5; if(job == "cut") j = 6; if(job == "post") j = 7;
@@ -320,7 +320,7 @@ place()
 		if(now < self.re_wait) return true; self.re_wait = undefined; self.nav_state = "idle";
 	}
 	if(isDefined(self.re_dest) && (self.nav_state == "idle" || (!isDefined(self.re_rest) && distance(self.origin, self.re_dest) > 70))) self.re_dest = undefined; // a fight came in between: choose again from here
-	if(self.re_job == "take" && self inReach(k)) { self take(k); return true; }
+	if(self.re_job == "take" && (self inReach(k) || (isDefined(self.re_dest) && self.nav_state == "arrived" && self byIt(k)))) { self take(k); return true; } // where it cannot be seen for sure, trying will tell
 	if(self.re_job == "carry") { if(isDefined(self.re_dest)) self.re_tries++; return self choose(now); } // in the goal the object would be gone by now: try another place in it
 	if(isDefined(self.re_dest))
 	{
@@ -345,7 +345,7 @@ choose(now)
 	best = undefined; bs = 1000000; mine = self.pers["team"]; out = (job == "ahead" || (job == "cover" && !(self alarmed() && self.cb_role != "sniper"))); lies = (level.re_state[k] != "home");
 	for(i = 0; i < list.size; i++)
 	{
-		o = list[i]["o"]; if(job != "carry" && self claimed(o)) continue; d = distance(self.origin, o); if(d < 40 && job != "take") continue;
+		o = list[i]["o"]; if(job != "carry" && self claimed(o)) continue; d = distance(self.origin, o); if(d < 40 && job != "take") continue; if(job == "take" && isDefined(self.re_not) && distance(o, self.re_not) < 20) continue; // did not work from here
 		s = randomInt(500);
 		if(!out) { s = s * 0.4 + d * 0.5; if(job == "take") s = s * 0.5; }
 		else
@@ -357,7 +357,7 @@ choose(now)
 		if(s < bs) { bs = s; best = list[i]; }
 	}
 	if(!isDefined(best)) { if(job == "take") self.re_unfit = true; self drop(); self.re_dest = self.origin; self.re_lowspot = false; self.nav_state = "arrived"; return true; } // all taken: stay for a while
-	self go(best); self maps\mp\gametypes\_codbots_nav::moveToPlace(best["o"], best["w"]); return true;
+	self go(best); if(job == "take" && !level.re_go[k] && distance(self.origin, best["o"]) > 900) self.nav_wantflank = true; self maps\mp\gametypes\_codbots_nav::moveToPlace(best["o"], best["w"]); return true;
 }
 go(spot) { self drop(); self.re_dest = spot["o"]; self.re_lowspot = false; if(isDefined(spot["low"]) && spot["low"] > spot["full"]) self.re_lowspot = true; }
 claimed(o)
@@ -380,11 +380,8 @@ post(k)
 }
 
 // ---- picking it up ----
-inReach(k)
-{
-	if(level.re_state[k] != "home" && level.re_state[k] != "dropped") return false; if(!self isOnGround()) return false;
-	e = self maps\mp\gametypes\_codbots_fight::eye(); return (distance(e, level.re_pos[k]) < 97 && upTo(e, level.re_pos[k] + (0,0,6), self));
-}
+byIt(k) { return ((level.re_state[k] == "home" || level.re_state[k] == "dropped") && self isOnGround() && distance(self maps\mp\gametypes\_codbots_fight::eye(), level.re_pos[k]) < 100); }
+inReach(k) { return (self byIt(k) && upTo(self maps\mp\gametypes\_codbots_fight::eye(), level.re_pos[k] + (0,0,6), self)); }
 // Look at it and press the key, as a player would.
 take(k)
 {
@@ -397,8 +394,15 @@ take(k)
 		h = undefined; if(isDefined(level.re_ent[k])) h = holder(level.re_ent[k]); if(isDefined(h)) { why = "done"; if(h != self) why = "someone else has it"; look(k, getTime()); break; }
 		if(f % 2 == 0) self maps\mp\gametypes\_codbots_fight::perceive(); if(self.f_visible && getTime() >= self.f_since && getTime() - begun > 700) { why = "disturbed"; break; } // it takes half a second, so finish that first
 	}
-	self maps\mp\gametypes\_codbots::setInput(0); self.re_work = undefined; self.re_rest = undefined; self.re_dest = undefined; if(why == "nothing happened") { self.re_tries++; if(self.re_tries >= 3) { self.re_unfit = true; self.re_tries = 0; } }
+	self maps\mp\gametypes\_codbots::setInput(0); self.re_work = undefined; self.re_rest = undefined; self.re_dest = undefined; if(why == "nothing happened") { self.re_not = self.origin; self.re_tries++; if(self.re_tries >= 3) { self.re_unfit = true; self.re_tries = 0; } }
 	note("take " + why + ";" + self getEntityNumber() + ";" + (getTime() - begun) + " ms;" + self getCurrentWeapon());
+}
+
+// It is within reach, and whoever is in view is some way off and not hitting: get it first, that takes half a second. True if it was tried.
+grabs(d)
+{
+	if(level.re_phase != "play" || !isDefined(self.re_job) || self.re_job != "take" || d < 300 || getTime() - self.f_hurttime < 1000 || getTime() < self.re_grab || !(self inReach(self.re_what))) return false;
+	self.re_grab = getTime() + 3000; if(self.nav_state == "moving") self maps\mp\gametypes\_codbots_nav::stopMoving(); self take(self.re_what); return true;
 }
 
 // ---- on the way ----

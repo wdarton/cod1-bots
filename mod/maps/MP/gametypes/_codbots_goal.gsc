@@ -25,6 +25,8 @@ worth(pos) { if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::worth(po
 patience() { p = 1300 + self.s["tactics"] * 15; if(level.sd_on && self maps\mp\gametypes\_codbots_sd::hurried()) p = 500; if(level.re_on && self maps\mp\gametypes\_codbots_re::hurried()) p = 500; return p; }
 // Keep running although someone this far away is in view? Shooting goes on meanwhile.
 runs(d) { return (level.re_on && self maps\mp\gametypes\_codbots_re::runs(d)); }
+// Something to be done at once, with someone this far away in view? True if it has been done, or tried.
+first(d) { return (level.re_on && self maps\mp\gametypes\_codbots_re::grabs(d)); }
 // How long someone who cannot get down from where they started keeps watch before giving up, in ms.
 perchLimit() { if(level.hq_on) return 12000; if(level.cb_rounds && !(self lastOne())) return 100000000; if(level.cb_rounds) return 15000; return 45000; }
 lastOne() { p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(p[i] != self && p[i].sessionstate == "playing" && p[i].pers["team"] == self.pers["team"]) return false; return true; }

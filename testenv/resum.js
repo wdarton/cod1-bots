@@ -1,0 +1,8 @@
+// node testenv/resum.js <first> <last> : Retrieval matches of these test folders taken together, by the attackers' style and by how many defenders went to meet them
+const fs=require('fs');const [a,b]=process.argv.slice(2).map(Number),R=[];
+for(let n=a;n<=b;n++){let g;try{g=fs.readFileSync(`testenv/${n}/codbots/games_mp.log`,'latin1')}catch{continue}let r=null,map=(/mapname.(mp_\w+)/.exec(g)||[])[1];
+ for(const l of g.split('\n')){const t=/^\s*(\d+):(\d+) (.*)/.exec(l);if(!t)continue;const s=+t[1]*60+ +t[2],x=t[3];let m;if(m=/^CODBOTS;re;(\d) objects known;attackers (\w+) (\w+) at \d(?:;(\d) go)?/.exec(x))R.push(r={map,t:s,of:+m[1],att:m[2],style:m[3],deep:m[4]??'?',st:0,got:0});if(!r)continue;
+  if(/^RE;carried/.test(x)){r.st++;r.first??=s-r.t}if(/re_capture/.test(x))r.got++;if(/^RE;dropped/.test(x))r.drop=(r.drop||0)+1;if(m=/^W;(\w+)/.exec(x)){r.win=m[1];r.len=s-r.t-5}
+  if(m=/^K;[^;]*;\d+;(\w+);[^;]*;[^;]*;-?\d+;(\w+)/.exec(x)){if(m[1]===r.att)r.la=(r.la||0)+1;else r.ld=(r.ld||0)+1}}}
+const E=R.filter(r=>r.win),med=l=>l.sort((x,y)=>x-y)[l.length>>1];const row=(k,l)=>{if(!l.length)return;const q=f=>l.filter(f).length,p=n=>Math.round(100*n/l.length)+'%';console.log(k.padEnd(16),String(l.length).padStart(4),'rounds, attackers won',p(q(r=>r.win===r.att)),'| stolen in',p(q(r=>r.st)),'| something delivered in',p(q(r=>r.got)),'| won by delivering',p(q(r=>r.got>=r.of)),'| length',med(l.map(r=>r.len)),'s | first stolen after',med(l.filter(r=>r.first!==undefined).map(r=>r.first)))};
+row('all',E);for(const s of['gather','rush','split'])row(s,E.filter(r=>r.style===s));for(const d of['0','1','2'])row('to meet them '+d,E.filter(r=>r.deep===d));if(process.argv[4])for(const m of[...new Set(E.map(r=>r.map))])row(m,E.filter(r=>r.map===m));

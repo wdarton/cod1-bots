@@ -1,6 +1,6 @@
 # CodBots 2.0: all maps, all modes, teamwork
 
-Built 2026-12-30 with `node tools/release.js`. Package: [`release/CodBots-2.0.zip`](../release/CodBots-2.0.zip) (10 files, 733 KB). Guide: [`README.txt`](../release/CodBots-2.0/README.txt), commands: [`COMMANDS.txt`](../release/CodBots-2.0/COMMANDS.txt). Versions 1.0 and 1.1 are still next to it. Nothing has been published.
+Built 2026-12-30 with `node tools/release.js`. Package: [`release/CodBots-2.0.zip`](../release/CodBots-2.0.zip) (10 files, 734 KB). Guide: [`README.txt`](../release/CodBots-2.0/README.txt), commands: [`COMMANDS.txt`](../release/CodBots-2.0/COMMANDS.txt). Versions 1.0 and 1.1 are still next to it. Nothing has been published.
 
 This is milestone 7 for the full set: performance, installation and removal.
 
@@ -21,14 +21,14 @@ AMD Ryzen 7 7800X3D, 40 updates a second, your own AWE settings, 30 seconds per 
 |---|---|---|---|---|
 | 0 | 25 % | 150 MB | under 17 ms | 33 ms |
 | 1 | 26 % | 151 MB | under 17 ms | 34 ms |
-| 8 | 29 % | 154 MB | under 17 ms | 75 ms, once in 188 measurements |
+| 8 | 29 % | 154 MB | under 17 ms | 75 ms once, otherwise 45 ms |
 | 16 | 33 % | 157 MB | under 19 ms | 40 ms |
 
 - The modes hardly differ: 32 to 34 % with 16 bots. The heaviest are Deathmatch on POW Camp and Rocket with 36 %.
 - No stuck bots and no script errors.
 - **New rounds.** In Search and Destroy and Retrieval the game reads all scripts again at every new round, and nobody moves meanwhile. That takes about 0.22 seconds with the mod and 0.085 without it (`node tools/perftest.js restart`). The mod's part is the route data of all 16 maps, which a script cannot leave out. It is the only place where the mod costs time that can be noticed.
 
-**Long runs.** Eight servers went through 24 matches each without a restart, with 16 bots and another map and mode every time: 184 changes, every combination twice. All 16 bots were there 192 of 192 times. Memory stayed at 251 MB from the first match to the last, no script errors, no limit of the script engine reached, nobody stuck (`node tools/perftest.js long 19`).
+**Long runs.** Eight servers went through 24 matches each without a restart, with 16 bots and another map and mode every time: 184 changes, every combination at least twice. All 16 bots were there 192 of 192 times. Memory stayed at 251 MB from the first match to the last, no script errors, no limit of the script engine reached, nobody stuck (`node tools/perftest.js long 19`).
 
 **Hosting in a window**, with the host in the match and the picture limited to 250 a second:
 
@@ -69,7 +69,17 @@ The original game: 117 of 117 files unchanged.
 A real client with only the original files joined through this PC's network address, stayed connected and downloaded nothing, with downloads switched off and with downloads switched on (`node tools/plainguest.js lan`, `DOWNLOAD=1`). **Guests need no files.**
 
 ## Independent check
-@STRANGER@
+Another agent that knew nothing of the project installed, used and removed the mod from the guide alone, on a separate copy of the game, without a game window. Installing, all six modes on eight maps, the start file for a server and removing worked the first time, without a script error. It tried every command with right and wrong values, and found what the project's own tests had missed. All of this is fixed:
+
+- **`codbots_add 2` with a number per team set** put both bots on Axis, even when Axis was already ahead. They now go to the smaller team one by one.
+- **`codbots_remove 2` when more bots were asked for than there is room for** changed nothing, because others came in their place. Now it is always two fewer.
+- **The report over rcon lost its list of problems** when there were many bots. Problems now come before the bots, and a report that is cut off says so.
+- **A mistake in `codbots_roles` stayed in the list of problems** after it had been corrected. Every change now has all settings looked at again.
+- `codbots_voice`, `codbots_adapt`, `codbots_adapt_range` and `codbots_adapt_fights` accepted nonsense in silence. Negative numbers were called "not a number". `Hardened` with a capital H was refused.
+- A bot with a made-up name could be called Otto next to the Otto Krause of the settings file, so that `codbots_remove Otto` took the wrong one.
+- Six unclear places in the guide: how to stop a server, how to read an answer over rcon, how to check the files, Search and Destroy in a map list with Chateau and Ship, and others.
+
+**After these fixes**, on the finished code: match controls 45 of 45 (4 of them new, for the cases above), difficulty and roles 39 of 39, milestone 1 15 of 15, map change 3 of 3, rounds in Search and Destroy and Retrieval 18 of 18 each, Behind Enemy Lines settings 9 of 9, installing 8 of 8, package 8 of 8, and with a game window 45 of 45. All 94 combinations of map and mode once more with 16 bots: all of them there every time, no script errors. The performance figures and the comparison of damage are from before the fixes, which do not concern fighting or walking.
 
 ## Not tested
 - A guest on another PC, over the internet or on a slower PC. The network test used this PC's own address. The plan asks for a session with somebody outside the network before claiming that it works over the internet, so the guide says it is untested.

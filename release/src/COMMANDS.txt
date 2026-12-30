@@ -55,8 +55,9 @@ HOW GOOD THEY ARE
                              help and go in pairs. 0: everybody on their own,
                              and nobody listens to your voice messages
   codbots_adapt 1            team modes: tougher or easier as you do better or
-                             worse. codbots_adapt_range 30 is the most, in %,
-                             codbots_adapt_fights 5 how many fights it looks at
+                             worse. codbots_adapt_range 30 is the most, in %
+                             (0-80), codbots_adapt_fights 5 how many fights it
+                             looks at (3 or more)
 
 GIVING ORDERS
   Bots on your team listen to the game's own voice messages. Press V, then 1
@@ -89,7 +90,9 @@ SEEING HOW THINGS ARE
   codbots_report 1           everything, with an explanation of any problem
   codbots_status             the same in one line. Also codbots_bots and
                              codbots_problems
-  codbots_answer             what the last add, remove, report or help replied
+  codbots_answer             what the last add, remove, report or help replied.
+                             Settings do not reply: look at codbots_status
+                             and codbots_problems to see what they did
   codbots_help 1             a short version of this list
 
 FROM ANOTHER COMPUTER
@@ -98,5 +101,8 @@ FROM ANOTHER COMPUTER
       rconpassword yourpassword
       rcon codbots_add 2
       rcon codbots_answer        the reply
+  The game shows it as "codbots_answer" is:"..." default:"...". The reply is the
+  part after is:, the rest is an old one. A long report is cut off, the bots that
+  are missing in it are in codbots_bots.
   Wait a second between commands, the server ignores faster ones. Other players
   cannot use any of these commands.

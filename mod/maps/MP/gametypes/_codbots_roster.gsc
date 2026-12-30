@@ -84,6 +84,13 @@ profileNamed(name)
 	}
 	if(hits == 1) return part; return 0;
 }
+// Something was changed: forget the mistakes told so far and look again, so that the list shows what is wrong now and nothing else.
+recheck()
+{
+	level.cb_warned = []; level.cb_notes = []; level.cb_version++; // the bots read difficulty and fine tuning again themselves
+	for(n = 1; n <= 16; n++) profile(n);
+	if(!level.cb_ffa) { targets("axis"); targets("allies"); }
+}
 // Pick up changes the host makes to a profile while its bot is playing. A new name waits until the bot next joins.
 watchProfiles()
 {
@@ -93,7 +100,7 @@ watchProfiles()
 		wait 1;
 		for(n = 1; n <= 16; n++)
 		{
-			t = getCvar("codbots_profile" + n); if(t == was[n]) continue; was[n] = t; level.cb_warned = []; level.cb_notes = []; b = bots();
+			t = getCvar("codbots_profile" + n); if(t == was[n]) continue; was[n] = t; recheck(); b = bots();
 			for(i = 0; i < b.size; i++) if(b[i].cb_profileno == n && t != "") { maps\mp\gametypes\_codbots::describe(b[i], n, b[i].cb_keepweapon); tm = maps\mp\gametypes\_codbots_match::teamOf(b[i]); if(tm != "none") b[i] equip(tm); else b[i].cb_role = "rifleman"; b[i].cb_ver = 0; say("profile changed;" + b[i].name); }
 		}
 	}
@@ -130,10 +137,12 @@ smallerTeam()
 freeName(team)
 {
 	list = level.cb_names[nationOf(team)]; if(!isDefined(list)) list = level.cb_names["american"];
+	// not the first name of a profile either: with an Otto next to Otto Krause, "codbots_remove Otto" would take the wrong one
+	first = []; for(i = 1; i <= 16; i++) { w = maps\mp\gametypes\_codbots_skill::split(getCvar("codbots_profile" + i), " "); if(w.size > 0) first[first.size] = w[0]; }
 	p = getEntArray("player", "classname"); start = randomInt(list.size);
 	for(k = 0; k < list.size; k++)
 	{
-		n = list[(start + k) % list.size]; taken = false;
+		n = list[(start + k) % list.size]; taken = false; for(i = 0; i < first.size; i++) if(first[i] == n) taken = true;
 		for(i = 0; i < p.size; i++) if(p[i].name == n) taken = true;
 		if(!taken) return n;
 	}

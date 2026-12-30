@@ -28,7 +28,7 @@ init()
 	nudge("support",    0,   0,  0, -10,   0,  0, 10);
 	nudge("sniper",     0,   0,  5, -25,   5,-15,  0);
 
-	def("codbots_difficulty", "regular");
+	def("codbots_difficulty", "regular"); plain();
 	for(i = 0; i < level.cb_knob.size; i++) def("codbots_" + level.cb_knob[i], ""); // blank: use the preset
 	def("codbots_adapt", "0");         // team modes only: bots adjust to the humans on the other side
 	def("codbots_adapt_range", "30");  // most it may change a setting, in percent
@@ -134,12 +134,14 @@ watchHost()
 	for(;;)
 	{
 		wait 0.5; now = hostLine();
-		if(now != last) { last = now; level.cb_version++; level.cb_warned = []; level.cb_notes = []; say("settings changed by the host"); }
+		if(now != last) { last = now; plain(); maps\mp\gametypes\_codbots_roster::recheck(); say("settings changed by the host"); }
 	}
 }
+// "Hardened" is as good as "hardened".
+plain() { d = getCvar("codbots_difficulty"); if(isDefined(level.cb_preset[d])) return; l = maps\mp\gametypes\_codbots_match::lower(d); if(isDefined(level.cb_preset[l])) setCvar("codbots_difficulty", l); }
 hostLine()
 {
-	s = getCvar("codbots_difficulty") + "/" + getCvar("codbots_adapt") + "/" + getCvar("codbots_adapt_range");
+	s = getCvar("codbots_difficulty") + "/" + getCvar("codbots_adapt") + "/" + getCvar("codbots_adapt_range") + "/" + getCvar("codbots_roles") + "/" + getCvar("codbots_roles_axis") + "/" + getCvar("codbots_roles_allies");
 	for(i = 0; i < level.cb_knob.size; i++) s = s + "/" + getCvar("codbots_" + level.cb_knob[i]);
 	return s;
 }

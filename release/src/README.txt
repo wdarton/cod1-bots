@@ -76,9 +76,12 @@ Your own settings
     "exec awe_mod.cfg" at the end of that file and put in your file's name.
 
 A dedicated server
-    Copy server_example.cfg to server.cfg, give the server a name, and
-    double-click "Dedicated server.cmd". The file explains how to set a
-    password for joining and one for managing it from another computer.
+    In the codbots folder, copy server_example.cfg to server.cfg, give the
+    server a name in it, and double-click "Dedicated server.cmd". The file
+    explains how to set a password for joining and one for managing the server
+    from another computer.
+    A window called "CoD Console" opens. You can type commands there, and
+    closing it stops the server.
     The server is for your own network. To list it on the internet, change
     "dedicated 1" to "dedicated 2" in that .cmd file.
 
@@ -124,7 +127,9 @@ GOOD TO KNOW
 CHECKING THE FILES
 ------------------
 SHA256SUMS.txt lists a fingerprint of every file, to see whether a copy is
-complete and unchanged. You do not need it to play.
+complete and unchanged. You do not need it to play. To check a file, open a
+command prompt in its folder and compare what this prints with the list:
+    certutil -hashfile game_mp_x86.dll SHA256
 
 
 CREDITS

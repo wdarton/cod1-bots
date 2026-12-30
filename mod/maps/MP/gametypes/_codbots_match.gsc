@@ -43,7 +43,12 @@ s(n, one, many) { if(n == 1) return n + " " + one; return n + " " + many; }
 
 // ---- talking to the host ----
 // Goes to the host's console, never to other players' screens. One line per frame.
-tell(msg) { level.cb_out[level.cb_out.size] = msg; if(level.cb_answer.size + msg.size < 880) { if(level.cb_answer != "") level.cb_answer = level.cb_answer + " | "; level.cb_answer = level.cb_answer + msg; } }
+tell(msg)
+{
+	level.cb_out[level.cb_out.size] = msg; if(isDefined(level.cb_answerfull)) return;
+	if(level.cb_answer.size + msg.size >= 850) { level.cb_answer = level.cb_answer + " | ... and more: see codbots_bots and codbots_problems"; level.cb_answerfull = true; return; }
+	if(level.cb_answer != "") level.cb_answer = level.cb_answer + " | "; level.cb_answer = level.cb_answer + msg;
+}
 speak()
 {
 	for(;;)
@@ -111,7 +116,7 @@ countAll()
 readCount(name, top)
 {
 	v = getCvar(name); if(v == "") return -1;
-	if(!isNumber(v)) { problem(name + " '" + v + "' is not a number, so it is ignored"); return -1; }
+	if(!isNumber(v)) { if(v[0] == "-") problem(name + " '" + v + "' cannot be less than 0, so it is ignored"); else problem(name + " '" + v + "' is not a number, so it is ignored"); return -1; }
 	n = number(v); if(n > top) { problem(name + " " + v + " is more than " + top + ", using " + top); n = top; }
 	return n;
 }
@@ -237,7 +242,7 @@ isLocked(b)
 // ---- commands ----
 commands()
 {
-	level.cb_answer = "";
+	level.cb_answer = ""; level.cb_answerfull = undefined;
 	a = getCvar("codbots_add"); if(a != "" && a != "0") { setCvar("codbots_add", "0"); doAdd(a); }
 	r = getCvar("codbots_remove"); if(r != "" && r != "0") { setCvar("codbots_remove", ""); doRemove(r); }
 	if(getCvar("codbots_report") != "0") { setCvar("codbots_report", "0"); report(); }
@@ -281,14 +286,23 @@ parse(text)
 }
 doAdd(text)
 {
-	q = parse(text); if(q["bad"] || q["slot"] >= 0 || q["n"] > 64) { tell("codbots_add '" + text + "' not understood. Use a number, a team, or a name: codbots_add 2, codbots_add 2axis, codbots_add Otto"); jot("add;refused;" + text); return; }
-	n = q["n"]; if(n == 0) n = 1; free = room(); 
-	if(q["name"] != "" && maps\mp\gametypes\_codbots_roster::profileNamed(q["name"]) > 0) { p = maps\mp\gametypes\_codbots_roster::profile(maps\mp\gametypes\_codbots_roster::profileNamed(q["name"])); q["name"] = p["name"]; }
+	q = parse(text); if(q["n"] > 64) { tell("codbots_add '" + text + "' is too many, 64 is the most"); jot("add;refused;" + text); return; }
+	if(q["bad"] || q["slot"] >= 0) { tell("codbots_add '" + text + "' not understood. Use a number, a team, or a name: codbots_add 2, codbots_add 2axis, codbots_add Otto"); jot("add;refused;" + text); return; }
+	n = q["n"]; if(n == 0) n = 1; free = room(); own = ""; 
+	if(q["name"] != "" && maps\mp\gametypes\_codbots_roster::profileNamed(q["name"]) > 0) { p = maps\mp\gametypes\_codbots_roster::profile(maps\mp\gametypes\_codbots_roster::profileNamed(q["name"])); q["name"] = p["name"]; if(isDefined(p["team"])) own = p["team"]; }
 	if(q["name"] != "" && isDefined(botNamed(q["name"]))) { tell(q["name"] + " is already playing"); jot("add;refused;" + text + ";already playing"); return; }
 	for(i = 0; i < n; i++) { r["team"] = q["team"]; r["name"] = q["name"]; level.cb_queue[level.cb_queue.size] = r; }
 	t = q["team"]; c = countAll(); base = c["bots"];
 	if(level.cb_mode == "fill") { if(level.cb_fill < c["playing"] + c["bots"]) level.cb_fill = c["playing"] + c["bots"]; setMode("codbots_fill", level.cb_fill + n); what = "codbots_fill is now " + getCvar("codbots_fill"); }
-	else if(level.cb_mode == "teams") { if(t == "") t = placeTeam(c); if(t == "") t = "axis"; setMode("codbots_" + t, level.cb_teamcount[t] + n); what = "codbots_" + t + " is now " + getCvar("codbots_" + t); }
+	else if(level.cb_mode == "teams")
+	{
+		// to the team that was named, the one new bots go to, or whichever will be smaller, one after the other
+		if(t == "") t = own; if(t == "") { w = getCvar("codbots_team"); if(w == "axis" || w == "allies") t = w; }
+		more["axis"] = 0; more["allies"] = 0;
+		for(i = 0; i < n; i++) { x = t; if(x == "") { x = "axis"; if(level.cb_teamcount["axis"] + c["people_axis"] + more["axis"] > level.cb_teamcount["allies"] + c["people_allies"] + more["allies"]) x = "allies"; } more[x]++; }
+		what = ""; if(more["axis"] > 0) { setMode("codbots_axis", level.cb_teamcount["axis"] + more["axis"]); what = "codbots_axis is now " + getCvar("codbots_axis"); }
+		if(more["allies"] > 0) { setMode("codbots_allies", level.cb_teamcount["allies"] + more["allies"]); if(what != "") what = what + ", "; what = what + "codbots_allies is now " + getCvar("codbots_allies"); }
+	}
 	else { if(level.cb_mode == "count") base = level.cb_count; setMode("codbots_count", base + n); what = "codbots_count is now " + getCvar("codbots_count"); }
 	jot("add;" + text + ";" + what);
 	if(free < n) tell("room for " + free + " of " + s(n, "bot", "bots") + " right now: " + roomText(c) + ". " + what + ", the rest join when there is room"); else tell("adding " + s(n, "bot", "bots") + ". " + what);
@@ -320,6 +334,12 @@ doRemove(text)
 		if(gone.size == 0) { tell("there are no bots to remove"); jot("remove;nothing;" + text); return; }
 	}
 	names = ""; f = level.cb_fill; ct = level.cb_count; tc["axis"] = level.cb_teamcount["axis"]; tc["allies"] = level.cb_teamcount["allies"];
+	// more asked for than there is room for: take that off first, or somebody else would come for each one who goes
+	if(isDefined(level.cb_asked) && level.cb_asked > level.cb_want)
+	{
+		over = level.cb_asked - level.cb_want; f = f - over; ct = ct - over; c = countAll();
+		while(over > 0 && (tc["axis"] > c["bots_axis"] || tc["allies"] > c["bots_allies"])) { x = "axis"; if(tc["allies"] - c["bots_allies"] > tc["axis"] - c["bots_axis"]) x = "allies"; tc[x]--; over--; }
+	}
 	for(i = 0; i < gone.size; i++)
 	{
 		if(i > 0) names = names + ", "; names = names + gone[i].name; t = teamOf(gone[i]); if(t != "none") tc[t]--; f--; ct--; sendAway(gone[i]);
@@ -496,11 +516,23 @@ run()
 	{
 		now = getTime(); level.cb_problem = []; r = getCvar("codbots_reserve");
 		t = getCvar("codbots_team"); if(t != "axis" && t != "allies" && t != "auto" && t != "") problem("codbots_team '" + t + "' should be axis, allies or auto, so the smaller team is used");
-		if(r != "" && !isNumber(r)) problem("codbots_reserve '" + r + "' is not a number, so 1 slot is kept open");
+		if(r != "" && !isNumber(r)) { if(r[0] == "-") problem("codbots_reserve '" + r + "' cannot be less than 0, so 1 slot is kept open"); else problem("codbots_reserve '" + r + "' is not a number, so 1 slot is kept open"); }
+		onOff("codbots_voice"); onOff("codbots_adapt"); adaptLimits();
 		chooseMode(); readMode(); readBalance(); readLocks(); commands(); chooseMode(); readMode2();
 		population(now); balance(now); follow(); announce(); if(n % 4 == 0) publish(); n++;
 		wait 0.25;
 	}
+}
+// Settings that are 1 or 0. Anything else still counts as one of the two, and the host is told which.
+onOff(name)
+{
+	v = getCvar(name); if(v == "" || v == "0" || v == "1") return;
+	how = "0"; if(getCvarInt(name) > 0) how = "1"; problem(name + " '" + v + "' should be 1 or 0, so it counts as " + how);
+}
+adaptLimits()
+{
+	v = getCvar("codbots_adapt_range"); if(v != "" && (!isNumber(v) || getCvarFloat("codbots_adapt_range") > 80)) { u = "0"; if(getCvarFloat("codbots_adapt_range") > 80) u = "80"; problem("codbots_adapt_range '" + v + "' should be a number from 0 to 80, so " + u + " is used"); }
+	v = getCvar("codbots_adapt_fights"); if(v != "" && (!isNumber(v) || getCvarInt("codbots_adapt_fights") < 3)) problem("codbots_adapt_fights '" + v + "' should be a number, at least 3, so 3 is used");
 }
 // Commands may have changed the numbers; take the new ones without repeating the explanations.
 readMode2() { p = level.cb_problem; readMode(); level.cb_problem = p; }
@@ -553,7 +585,7 @@ hasLeft(slot, name, team)
 // ---- showing ----
 modeText()
 {
-	if(level.cb_mode == "fill") return "fill to " + level.cb_fill + " players"; if(level.cb_mode == "count") return s(level.cb_count, "bot", "bots") + " whoever joins";
+	if(level.cb_mode == "fill") return "fill to " + s(level.cb_fill, "player", "players"); if(level.cb_mode == "count") return s(level.cb_count, "bot", "bots") + " whoever joins";
 	if(level.cb_mode == "teams") { t = level.cb_teamcount["axis"] + " axis and " + level.cb_teamcount["allies"] + " allied bots"; if(!perTeam()) { if(!hasTeams()) t = t + " (only the total counts in Deathmatch)"; else if(level.cb_bel) t = t + " (only the total counts in Behind Enemy Lines)"; else t = t + " (only the total counts while balancing is on)"; } return t; }
 	return "nothing set, bots are added by hand";
 }
@@ -584,9 +616,9 @@ report()
 	c = countAll(); tell("---- report, version " + getCvar("codbots_version") + " ----"); tell(s(c["people"], "person", "people") + " and " + s(c["bots"], "bot", "bots") + ", " + (c["playing"] + c["bots"]) + " playing. Target: " + modeText());
 	if(hasTeams()) tell("axis " + c["axis"] + " (" + s(c["people_axis"], "person", "people") + "), allies " + c["allies"] + " (" + s(c["people_allies"], "person", "people") + "). Balancing " + balanceText());
 	l = getCvar("codbots_lock"); if(l == "") l = "none"; tell("locked: " + l + ". Slots: " + roomText(c) + ". New bots join: " + getCvar("codbots_team"));
-	t = "difficulty " + getCvar("codbots_difficulty"); k = level.cb_knob; for(i = 0; i < k.size; i++) if(getCvar("codbots_" + k[i]) != "") t = t + ", " + k[i] + " " + getCvar("codbots_" + k[i]); if(getCvarInt("codbots_adapt") > 0) t = t + ", adapting up to " + getCvar("codbots_adapt_range") + " percent"; else t = t + ", not adapting"; tell(t);
+	t = "difficulty " + getCvar("codbots_difficulty"); k = level.cb_knob; for(i = 0; i < k.size; i++) if(getCvar("codbots_" + k[i]) != "") t = t + ", " + k[i] + " " + getCvar("codbots_" + k[i]); if(getCvarInt("codbots_adapt") > 0) t = t + ", adapting up to " + (int)maps\mp\gametypes\_codbots_skill::clamp(getCvarFloat("codbots_adapt_range"), 0, 80) + " percent"; else t = t + ", not adapting"; tell(t);
+	l = allProblems(); if(l.size == 0) tell("no problems"); for(i = 0; i < l.size; i++) tell("problem: " + l[i]); // before the bots: with many of them the answer for rcon has no room for all
 	b = bots(); for(i = 0; i < b.size; i++) tell("  slot " + botLine(b[i]));
-	l = allProblems(); if(l.size == 0) tell("no problems"); for(i = 0; i < l.size; i++) tell("problem: " + l[i]);
 	jot("report;" + statusLine(c));
 }
 help()

@@ -27,7 +27,7 @@ init()
 	def("codbots_updates", "40"); if(getCvar("codbots_fps_before") == "") setCvar("codbots_fps_before", getCvarInt("sv_fps")); setRate();
 	def("codbots_report", "0"); def("codbots_help", "0"); def("codbots_server_balance", "0"); setCvar("codbots_kick", "0"); setCvar("codbots_print", ""); setCvar("codbots_remove", "");
 	n = split("codbots_status codbots_bots codbots_problems", " "); for(i = 0; i < n.size; i++) if(getCvar(n[i]) == "") setCvar(n[i], "");
-	setCvar("codbots_version", "1.1");
+	setCvar("codbots_version", "2.0");
 	level.cb_answer = ""; if(getCvar("codbots_answer") == "") setCvar("codbots_answer", "");
 	level.cb_start = getTime(); level.cb_queue = []; level.cb_leaving = []; level.cb_out = []; level.cb_problem = []; level.cb_told = []; level.cb_notes = [];
 	level.cb_nextadd = 0; level.cb_nextmove = 0; level.cb_uneven = 0; level.cb_ready = false; level.cb_mode = "none"; level.cb_want = 0; level.cb_last = []; level.cb_balance = false; level.cb_limit = 1; level.cb_lockall = false; level.cb_lockname = []; level.cb_lockteam["axis"] = false; level.cb_lockteam["allies"] = false;

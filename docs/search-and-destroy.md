@@ -63,8 +63,8 @@ On the finished code, 40 updates a second unless noted. `bash testenv/final.sh` 
 In a match hosted from the game window every bot stood still for good from the first round on. The tests above had all run on dedicated servers, where it does not happen.
 
 - **Cause.** Each round reads the scripts again. With `sv_pure 1`, the game's default, the game window may only read .pk3 files as soon as its own player has joined. The mod's scripts were single files, so they were no longer found, and nobody was steering the bots. `map_restart` in a hosted match did the same in the other modes, tried in Team Deathmatch. Release 1.1 has single files as well, so a hosted match there should lose its bots after `map_restart` too.
-- **Fix.** The scripts now go into one archive, `zz_codbots.pk3` (`tools/pack.js`). The test servers, the files in `validate/` and the package builder all use it.
-- **Guests** still need nothing extra: a client without the mod joined with downloads off, the game's default. With downloads on, it fetched the archive (665 KB) by itself and joined.
+- **Fix.** The scripts now go into one archive, `zz_codbots.pk3` (`tools/pack.js`; since version 2.0 `zz_codbots_svr_.pk3`). The test servers, the files in `validate/` and the package builder all use it.
+- **Guests** still need nothing extra: a client without the mod joined with downloads off, the game's default. With downloads on, it fetched the archive (665 KB) by itself and joined. Since version 2.0 nothing is downloaded, see [release 2.0](release-2.0.md).
 
 | Test in a game window (`tools/hosttest.js`) | Result |
 |---|---|

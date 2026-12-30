@@ -1,4 +1,4 @@
-CodBots 1.1: commands and settings
+CodBots 2.0: commands and settings
 ==================================
 
 Type these in the console during a match, or put them in codbots_settings.cfg

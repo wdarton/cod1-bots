@@ -3,7 +3,7 @@
 // host has joined. Every round of Search and Destroy, and every map_restart, reads the scripts again. Loose ones are then no longer found, the
 // match goes on with AWE's own files, and the bots stand still for good.
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
-const NAME='zz_codbots.pk3'; // read after AWE's and the game's own files, so that it wins
+const NAME='zz_codbots_svr_.pk3'; // _svr_ in the name: the game never downloads it to the people who join (patch notes of 1.5), and they do not need it. zz: read after AWE's and the game's own files, so that it wins
 function files(d,at=''){return fs.readdirSync(d,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1).flatMap(e=>e.isDirectory()?files(path.join(d,e.name),at+e.name+'/'):[at+e.name])}
 // dir: a folder that holds maps/. The folder is replaced by the archive. Same content, same bytes: no dates in it.
 function pack(dir){

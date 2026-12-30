@@ -123,7 +123,7 @@ Bots still think 20 times a second. At 40 they make half of each turn at once an
 
 - All suites pass at both rates: milestone 1 15, milestone 2 35, milestone 3 54, milestone 4 39, milestone 5 40. The guest and host windows, 15 checks, were run at 40.
 - Server load with 16 bots: 26 to 29 % of one core, against 25 to 28 %.
-- A host sees all 40. Guests over the internet should see what they see now, because their game asks for 20. Not tested, and neither is a guest on the local network.
+- A host sees all 40, and so does a guest on the same network: 601 messages in 15 seconds through this PC's network address, with 16 bots (2026-12-30, `COUNT=1 BOTS=16 node tools/plainguest.js lan`). That is 8.7 KB a second for each guest, at 20 updates it is 5.3 KB. Guests over the internet should see what they see now, because their game asks for 20. Not tested.
 - **It is the default since 2026-12-26**, after the project owner compared both and liked 40 better. To go back: `codbots_updates 20`, in the console during a match or in the settings file. `0` leaves the server's own `sv_fps` alone. Other rates are refused with a message, because they do not fit the scripts. The setting is not saved by the game: without the mod the server runs at 20 again.
 - `validate/6` plays at 40, `validate/13` the same match at 20. `UPDATES=20` in front of any test tool does the same.
 - Bots now fire the kar98k every 1.4 s, like a real client. At 20 it was 1.6 s.

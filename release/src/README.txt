@@ -1,4 +1,4 @@
-CodBots 1.1 for Call of Duty (2003) multiplayer, game patch 1.5
+CodBots 2.0 for Call of Duty (2003) multiplayer, game patch 1.5
 ===============================================================
 
 Bots that walk, take cover, aim and shoot like players, for matches with a few
@@ -10,17 +10,22 @@ Deathmatch, Team Deathmatch, Headquarters, Retrieval, Behind Enemy Lines, and
 Search and Destroy on the 14 maps that offer it (all but Chateau and Ship).
 
 
-NEW IN 1.1
+NEW IN 2.0
 ----------
-- Bots run more smoothly: the view turns the way a hand on a mouse does, they
-  round corners instead of stopping at them, and step around people.
-- They brake before a drop when their way turns off, and get stuck less often.
-- Fixed: two bots meeting on a narrow stair or ledge could block each other for
-  good, and one could fall to its death trying to get past.
+- All 16 maps of the game, before it was three.
+- Headquarters, Search and Destroy, Retrieval and Behind Enemy Lines, before it
+  was only Deathmatch and Team Deathmatch.
+- Teamwork: bots call out enemies, come to help, go in pairs, and do what you
+  say with the game's own voice messages.
+- Everybody moves more smoothly on the screens of the host and of people on the
+  same network: the server now moves players 40 times a second instead of 20.
+- Fixed: in a match started from the game window, bots could stand still for
+  good after the map was restarted.
 
-To update, delete the old folder "codbots" first, then copy the new one. Keep a
-copy of your codbots_settings.cfg if you changed it; the settings are the same
-as before.
+To update from 1.0 or 1.1: keep a copy of your codbots_settings.cfg if you
+changed it. Delete the old folder "codbots", copy the new one, and put your file
+back in. It still works. New settings that are missing in it use their normal
+values.
 
 
 WHAT YOU NEED
@@ -30,8 +35,7 @@ WHAT YOU NEED
   have wcanka_awe_v1.4.4.pk3 there, get AWE first (originally at awemod.com)
 
 Only the host needs CodBots. People who join need nothing extra, just the same
-game and mods as before. If they have automatic downloads switched on, their
-game fetches the bot scripts (zz_codbots.pk3, less than 1 MB) when they join.
+game and mods as before, and nothing is downloaded to their PC.
 
 
 INSTALL
@@ -39,6 +43,10 @@ INSTALL
 1. Copy the folder "codbots" into the game folder, next to CoDMP.exe and Main.
    Nothing else is copied and no file of the game is changed.
 2. That is all.
+
+If the game is in "Program Files", Windows asks for permission when you copy the
+folder, and Notepad may not be allowed to save the settings file there. In that
+case copy the file to your desktop, change it there, and copy it back.
 
 
 PLAY
@@ -80,6 +88,11 @@ REMOVE
 Delete the folder "codbots". The game and your other mods are as they were.
 Starting the game the usual way never loads CodBots, even while it is installed.
 
+Keys and picture settings that you change while playing with bots are kept in
+the same folder, apart from your usual ones. If the game is in "Program Files",
+Windows may keep them in a folder "codbots" of its own instead, somewhere under
+%LOCALAPPDATA%\VirtualStore. You can delete that one as well.
+
 
 HOW MANY PLAYERS
 ----------------
@@ -101,6 +114,10 @@ GOOD TO KNOW
 - Bots do not pick up weapons, lie down or use mounted guns, and climb only some
   of the ladders.
 - Bots now and then get caught on rubble for a few seconds.
+- In Search and Destroy and Retrieval bots do not go looking for the last enemy.
+  If that one hides, the round goes on until the time is up.
+- On Ship a few starting points have no way down that bots know. A bot that
+  starts there gives up after a while and starts again somewhere else.
 - Leave AWE's own setting scr_awe_bots at 0.
 
 

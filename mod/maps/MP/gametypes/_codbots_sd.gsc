@@ -161,7 +161,7 @@ plan(now)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue; alive++; at = zoneAt(p[i].origin, 1000);
 		if(!isDefined(p[i].codbot)) { if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
-		if(!ours(p[i]) || isDefined(p[i].tm_order)) continue; bots++; // whoever does what a person has told them is not ours to send if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++;
+		if(!ours(p[i]) || isDefined(p[i].tm_order)) continue; bots++; if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++; // whoever does what a person has told them is not ours to send
 	}
 	if(bots == 0) return;
 	// People on our side have gone for the other zone: better all together. And after two men lost at one zone some try the other.

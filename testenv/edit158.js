@@ -1,0 +1,5 @@
+const fs=require('fs');const f='tests/sd/maps/MP/gametypes/_codbots_sdtour.gsc';let s=fs.readFileSync(f,'utf8');
+const o='t = bulletTrace(o + (0,0,40), o + (0,0,-60), false, self); o = t["position"];';if(s.split(o).length!==2)throw 1;
+// the stand-in is put there, so make sure that a person could have walked there: on Rocket it had planted inside the very thing that the bomb is meant for
+s=s.replace(o,()=>'if(i <= 8 && !(walkable(a, o, 24) && walkable(a, o, 50))) continue; '+o).replace('plants(n)\n','// Nothing solid between a and b at this height? The stand-in is put at its place, and it must be one that a person could have walked to.\nwalkable(a, b, z) { t = bulletTrace(a + (0,0,z), b + (0,0,z), false, self); return (t["fraction"] == 1); }\nplants(n)\n').replace('plants(n)\r\n','// Nothing solid between a and b at this height? The stand-in is put at its place, and it must be one that a person could have walked to.\r\nwalkable(a, b, z) { t = bulletTrace(a + (0,0,z), b + (0,0,z), false, self); return (t["fraction"] == 1); }\r\nplants(n)\r\n');
+if(s.split('walkable(a, b, z)').length!==2)throw 2;fs.writeFileSync(f,s);

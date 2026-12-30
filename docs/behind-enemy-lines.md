@@ -74,5 +74,5 @@ Ten bots, of whom the game makes two or three the hunted, and 40 updates a secon
 - The hunters do not wait for each other either, so they often come one by one.
 - On Ship one of the hunted may start in a crow's nest. A bot stays up there for 90 seconds without seeing anyone before it gives up, which costs it a point and its place.
 - Hunters look for you by the marker only. If you change place often, they come to where you were.
-- Once in the tests a bot on Hurtgen got caught in a gap between rocks and could not get out. After 40 seconds without moving a bot gives itself up and starts again.
+- Once in the tests a bot on Hurtgen got caught in a gap between rocks and could not get out. After 40 seconds without moving a bot gives itself up and starts again. Bots keep out of that gap since [Teamwork](teamwork.md).
 - Not packaged yet.

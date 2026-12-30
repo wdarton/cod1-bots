@@ -73,12 +73,16 @@ below(n, i)
 	self.awe_invulnerable = true; if(!isDefined(self.st_box)) self.st_box = spawn("script_origin", (0,0,0)); self unlink(); self.st_box.origin = level.sd_zone[n] + (i * 100, 0, -2500); self setOrigin(self.st_box.origin); self linkTo(self.st_box);
 }
 hold(bits) { setCvar("codbots_in" + self getEntityNumber(), 1073741824 + bits); }
+// Nothing solid between a and b at this height? The stand-in is put at its place, and it must be one that a person could have walked to.
+walkable(a, b, z) { t = bulletTrace(a + (0,0,z), b + (0,0,z), false, self); return (t["fraction"] == 1); }
+// tools/nav/sd.js sees to it that there is one of these within 48 units of wherever in the zone a person can stand
+beside(n, o) { l = level.sd_plant[n]; for(i = 0; i < l.size; i++) if(distance(l[i]["o"], o) < 48) return true; l = level.sd_near[n]; for(i = 0; i < l.size; i++) if(distance(l[i]["o"], o) < 48) return true; return false; }
 plants(n)
 {
 	level.planttime = 0.3; l = level.sd_plant[n]; z = level.sd_ent[n]; self unlink();
-	for(i = 0; i < 12; i++)
+	for(i = 0; i < 40; i++)
 	{
-		a = l[randomInt(l.size)]["o"]; b = l[randomInt(l.size)]["o"]; k = randomFloat(1); o = a + maps\mp\_utility::vectorScale(b - a, k); if(i > 8) o = a; t = bulletTrace(o + (0,0,40), o + (0,0,-60), false, self); o = t["position"];
+		a = l[randomInt(l.size)]["o"]; b = l[randomInt(l.size)]["o"]; k = randomFloat(1); o = a + maps\mp\_utility::vectorScale(b - a, k); if(i > 30) o = a; if(i <= 30 && !(walkable(a, o, 24) && walkable(a, o, 50) && beside(n, o))) continue; t = bulletTrace(o + (0,0,40), o + (0,0,-60), false, self); o = t["position"];
 		self setOrigin(o + (0,0,2)); self setPlayerAngles((0, randomInt(360), 0)); wait 0.4; if(!(self isTouching(z))) continue;
 		for(k = 0; k < 30 && !level.bombplanted; k++) { self hold(64); wait 0.05; } self hold(0); if(level.bombplanted) break;
 	}
@@ -89,7 +93,7 @@ surprise(who, n, kind)
 {
 	bot = undefined; done = 0;
 	while(!isDefined(bot)) { wait 0.05; if(level.roundended) return; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].sd_work)) bot = p[i]; }
-	if(kind == "z") { while(isDefined(bot.sd_work) && (!isDefined(level.sd_trigger.progresstime) || level.sd_trigger.progresstime < 1.5)) wait 0.05; level.sd_boom = getTime() + 10500; } else wait 1.3; // z: make them think that there is only just enough time if(!isDefined(bot.sd_work)) { logPrint("ST;surprise;too late\n"); return; }
+	if(kind == "z") { while(isDefined(bot.sd_work) && (!isDefined(level.sd_trigger.progresstime) || level.sd_trigger.progresstime < 1.5)) wait 0.05; level.sd_boom = getTime() + 10500; } else wait 1.3; if(!isDefined(bot.sd_work)) { logPrint("ST;surprise;too late\n"); return; } // z: make them think that there is only just enough time
 	f = anglesToForward((0, bot.angles[1], 0)); best = undefined;
 	for(d = 420; d > 100 && !isDefined(best); d = d - 60) for(y = 0; y < 60 && !isDefined(best); y = y + 20)
 	{

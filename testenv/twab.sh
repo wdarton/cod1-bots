@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# testenv/twab.sh first axis allies minutes : Team Deathmatch on all 16 maps, each side with its own codbots_teamwork; kills of each side, snags and standstills
+cd "$(dirname "$0")/.."; ALL="mp_bocage mp_brecourt mp_carentan mp_chateau mp_dawnville mp_depot mp_harbor mp_hurtgen mp_neuville mp_pavlov mp_powcamp mp_railyard mp_rocket mp_ship mp_stalingrad mp_tigertown"
+LOGFILE=1 JOBS=${JOBS:-16} FIRST=$1 MODES=tdm EXTRA="+set test_tw_axis $2 +set test_tw_allies $3 +set scr_tdm_scorelimit 0 +set codbots_updates 40" node tools/matchtest.js $4 5 $ALL > testenv/twab_$1.txt 2>&1
+F=testenv/twab_$1.txt; echo "axis $2, allies $3: kills by axis $(grep -o 'side axis [0-9]*' $F | awk '{s+=$3} END {print s}'), by allies $(grep -o 'allies [0-9]*)' $F | tr -d ')' | awk '{s+=$2} END {print s}'); team kills $(grep -o 'team kills [0-9]*' $F | awk '{s+=$3} END {print s}'), snags $(grep -o 'snags [0-9]*' $F | awk '{s+=$2} END {print s}'), frozen $(grep -c FROZEN $F), script errors $(grep -o 'script errors [0-9]*' $F | awk '{s+=$3} END {print s}'), ended $(grep -c 'ended by the game' $F)"

@@ -161,7 +161,7 @@ plan(now)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue; alive++; at = zoneAt(p[i].origin, 1000);
 		if(!isDefined(p[i].codbot)) { if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
-		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++;
+		if(!ours(p[i]) || isDefined(p[i].tm_order)) continue; bots++; // whoever does what a person has told them is not ours to send if(!isDefined(p[i].sd_where)) continue; n = p[i].sd_where; group[n]++; if(distance(p[i].origin, level.sd_zone[n]) < 1000) near[n]++;
 	}
 	if(bots == 0) return;
 	// People on our side have gone for the other zone: better all together. And after two men lost at one zone some try the other.
@@ -186,7 +186,7 @@ giveJobs(team, now)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue;
 		if(!isDefined(p[i].codbot)) { n = zoneAt(p[i].origin, 900); if(n >= 0) man[n]++; continue; }
-		if(!ours(p[i]) || isDefined(p[i].cb_perch)) continue; b[b.size] = p[i];
+		if(!ours(p[i]) || isDefined(p[i].cb_perch) || isDefined(p[i].tm_order)) continue; b[b.size] = p[i];
 	}
 	if(b.size == 0) return;
 	if(level.sd_phase == "bomb") { for(i = 0; i < b.size; i++) b[i].sd_where = level.sd_where; afterwards(b, attack, now); return; }

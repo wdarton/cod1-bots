@@ -178,7 +178,7 @@ plan(now)
 	{
 		if(p[i].sessionstate != "playing") continue; if(p[i].pers["team"] != team) { foes++; continue; } alive++; at = objectAt(p[i].origin, 1000);
 		if(!isDefined(p[i].codbot)) { if(at >= 0) { man[at]++; near[at]++; group[at]++; } continue; }
-		if(!ours(p[i])) continue; bots++; if(!isDefined(p[i].re_what)) continue; k = p[i].re_what; group[k]++; if(distance(p[i].origin, level.re_pos[k]) < 1750) near[k]++;
+		if(!ours(p[i]) || isDefined(p[i].tm_order)) continue; bots++; if(!isDefined(p[i].re_what)) continue; k = p[i].re_what; group[k]++; if(distance(p[i].origin, level.re_pos[k]) < 1750) near[k]++;
 	}
 	if(bots == 0) return;
 	// People on our side have gone for another object: better all together. And after two men lost at one of them some try the other.
@@ -210,7 +210,7 @@ giveJobs(team, now)
 	{
 		if(p[i].sessionstate != "playing" || p[i].pers["team"] != team) continue;
 		if(!isDefined(p[i].codbot)) { k = objectAt(p[i].origin, 900); if(k >= 0) man[k]++; continue; }
-		if(!ours(p[i]) || isDefined(p[i].cb_perch)) continue; b[b.size] = p[i];
+		if(!ours(p[i]) || isDefined(p[i].cb_perch) || isDefined(p[i].tm_order)) continue; b[b.size] = p[i];
 	}
 	if(b.size == 0) return;
 	if(attack) share(b); else guard(b, man, now);

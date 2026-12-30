@@ -1,0 +1,5 @@
+const fs=require('fs');function ed(p,list){let s=fs.readFileSync(p,'latin1');for(const[a,b]of list){if(s.split(a).length!==2)throw p+' '+(s.split(a).length-1)+': '+a.slice(0,90);s=s.replace(a,()=>b)}fs.writeFileSync(p,s,'latin1')}
+ed('mod/maps/MP/gametypes/_codbots_team.gsc',[
+["	far = 0; o = self.origin; pitch","	far = 0; f0 = anglesToForward((0, a[1], 0)); pitch"],
+["vectorScale(f, 2600), false, self); d = t[\"fraction\"] * 2600; if(d > far + 150) { far = d; o = e + maps\\mp\\_utility::vectorScale(f, d - 40); } if(far > 700) break;\n	}\n	t = bulletTrace(o, o - (0,0,600), false, self); return t[\"position\"];\n","vectorScale(f, 2200), false, self); d = t[\"fraction\"] * 2200; if(d > far + 150) { far = d; f0 = f; } if(far > 700) break;\n	}\n	for(i = 0; i < 6; i++) // out at sea or up in the air there is nobody to be sent to: the farthest point on that line that one can walk to\n	{\n		o = e + maps\\mp\\_utility::vectorScale(f0, (far - 40) * (1 - i * 0.16)); t = bulletTrace(o, o - (0,0,600), false, self); o = t[\"position\"]; w = cellNear(o); if(isDefined(w) && distance(level.nav_o[w], o) < 260) return o;\n	}\n	return self.origin;\n"],
+]);

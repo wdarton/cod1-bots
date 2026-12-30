@@ -3,6 +3,7 @@
 //   _codbots_sight.gsc   bushes and hedges block the view   _codbots_goal.gsc    the mode's objective, asked for here:
 //   _codbots_hq.gsc      what to do in Headquarters         _codbots_sd.gsc      what to do in Search and Destroy
 //   _codbots_re.gsc      what to do in Retrieval            _codbots_bel.gsc     what to do in Behind Enemy Lines
+//   _codbots_team.gsc    call-outs, pairs, and what people on the team say
 //   _codbots_match.gsc   how many bots, on which team, and the host's commands
 //   _codbots_skill.gsc   difficulty and adaptation           _codbots_roster.gsc  profiles, roles, weapons
 // Loaded from AWE's _user_Ravir_admin hook, so AWE's own files stay unmodified.
@@ -289,7 +290,7 @@ choosePlace()
 		return;
 	sniper = (self.cb_role == "sniper"); now = getTime();
 	if(self.nav_state == "failed" && self.nav_lost >= 3) { self maps\mp\gametypes\_codbots_nav::wander(); return; }
-	if(maps\mp\gametypes\_codbots_goal::active() && self maps\mp\gametypes\_codbots_goal::place()) return;
+	if(self maps\mp\gametypes\_codbots_goal::leads() && self maps\mp\gametypes\_codbots_goal::place()) return;
 	if(!isDefined(self.codbot_pause))
 		self.codbot_pause = now + 500;
 	else if(self.nav_state == "failed") // wait a moment, once, then pick somewhere else
@@ -313,6 +314,7 @@ choosePlace()
 		}
 		return;
 	}
+	if(self maps\mp\gametypes\_codbots_team::lags(now)) { if(!isDefined(self.codbot_yaw) || now % 3000 < 50) self.codbot_yaw = self bestView(); self maps\mp\gametypes\_codbots_nav::look(self.codbot_yaw, 0, 8); return; } // the others are not here yet
 	self.codbot_paused = undefined; self.codbot_yaw = undefined; best = undefined; bv = -1; tries = 1; if(sniper) tries = 4;
 	for(i = 0; i < 14 && tries > 0; i++)
 	{

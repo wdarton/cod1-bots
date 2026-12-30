@@ -1,6 +1,6 @@
 // CodBots skill: difficulty presets, separate behaviour controls, personalities and team-based adaptation.
 //
-// Six controls decide how a bot plays. Each comes from the first of these that sets it:
+// Seven controls decide how a bot plays. Each comes from the first of these that sets it:
 //   the bot's own profile  >  the host's codbots_<control> cvar  >  the difficulty preset
 // Personality and role then nudge the preset values. Adaptation, if on, shifts reaction, accuracy and awareness only.
 // Health and weapon damage are never touched.
@@ -8,24 +8,25 @@
 //   reaction    ms from noticing someone to acting        aggression  chases and advances (100) or holds back (0)
 //   accuracy    0-100: aim error, turning, settling       tactics     0-100: cover, moving after shots, flanking, anticipation
 //   awareness   0-100: field of view, sight, hearing      grenades    % chance to throw one when an enemy ducks away
+//   teamwork    0-100: call-outs, keeping with a partner, see _codbots_team.gsc. 0: everybody on their own
 init()
 {
-	n = "reaction accuracy awareness aggression tactics grenades"; level.cb_knob = split(n, " ");
-	preset("greenhorn", 900, 25, 35, 35, 15, 10);
-	preset("regular",   600, 50, 55, 50, 45, 25);
-	preset("hardened",  400, 70, 75, 60, 70, 35);
-	preset("veteran",   250, 88, 90, 60, 90, 40);
-	//                       reaction accuracy awareness aggression tactics grenades
-	nudge("steady",     0,   0,  0,   0,   0,  0);
-	nudge("rusher",     0,   0,  0,  35, -15,  0);
-	nudge("careful",    0,   0,  0, -25,  10,  0);
-	nudge("marksman",  60,  12,  0, -20,   0,-10);
-	nudge("grenadier",  0,   0,  0,   5,   0, 45);
+	n = "reaction accuracy awareness aggression tactics grenades teamwork"; level.cb_knob = split(n, " ");
+	preset("greenhorn", 900, 25, 35, 35, 15, 10, 25);
+	preset("regular",   600, 50, 55, 50, 45, 25, 50);
+	preset("hardened",  400, 70, 75, 60, 70, 35, 75);
+	preset("veteran",   250, 88, 90, 60, 90, 40, 90);
+	//                       reaction accuracy awareness aggression tactics grenades teamwork
+	nudge("steady",     0,   0,  0,   0,   0,  0,  0);
+	nudge("rusher",     0,   0,  0,  35, -15,  0,-15);
+	nudge("careful",    0,   0,  0, -25,  10,  0, 15);
+	nudge("marksman",  60,  12,  0, -20,   0,-10,-10);
+	nudge("grenadier",  0,   0,  0,   5,   0, 45,  0);
 	// roles lean on the same table
-	nudge("rifleman",   0,   0,  0,   0,   0,  0);
-	nudge("assault",    0,   0,  0,  15,   0,  0);
-	nudge("support",    0,   0,  0, -10,   0,  0);
-	nudge("sniper",     0,   0,  5, -25,   5,-15);
+	nudge("rifleman",   0,   0,  0,   0,   0,  0,  0);
+	nudge("assault",    0,   0,  0,  15,   0,  0,  0);
+	nudge("support",    0,   0,  0, -10,   0,  0, 10);
+	nudge("sniper",     0,   0,  5, -25,   5,-15,  0);
 
 	def("codbots_difficulty", "regular");
 	for(i = 0; i < level.cb_knob.size; i++) def("codbots_" + level.cb_knob[i], ""); // blank: use the preset
@@ -38,9 +39,9 @@ init()
 	level.callbackPlayerKilled = ::onKilled;
 	level thread watchHost();
 }
-preset(name, a, b, c, d, e, f) { level.cb_preset[name] = six(a, b, c, d, e, f); }
-nudge(name, a, b, c, d, e, f) { level.cb_nudge[name] = six(a, b, c, d, e, f); }
-six(a, b, c, d, e, f) { v["reaction"] = a; v["accuracy"] = b; v["awareness"] = c; v["aggression"] = d; v["tactics"] = e; v["grenades"] = f; return v; }
+preset(name, a, b, c, d, e, f, g) { level.cb_preset[name] = seven(a, b, c, d, e, f, g); }
+nudge(name, a, b, c, d, e, f, g) { level.cb_nudge[name] = seven(a, b, c, d, e, f, g); }
+seven(a, b, c, d, e, f, g) { v["teamwork"] = g; v["reaction"] = a; v["accuracy"] = b; v["awareness"] = c; v["aggression"] = d; v["tactics"] = e; v["grenades"] = f; return v; }
 def(name, value) { if(getCvar(name) == "") setCvar(name, value); }
 say(msg) { logPrint("CODBOTS;" + msg + "\n"); }
 // Say something once, not every time it is noticed.
@@ -79,7 +80,7 @@ value(knob, text, where)
 clamp(v, a, b) { if(v < a) return a; if(v > b) return b; return v; }
 
 // ---- working out one bot's settings ----
-// self.s holds the six controls after everything is applied; self.k holds what combat uses directly.
+// self.s holds the seven controls after everything is applied; self.k holds what combat uses directly.
 refresh()
 {
 	p = self.cb_profile; name = getCvar("codbots_difficulty"); host = "codbots_difficulty";

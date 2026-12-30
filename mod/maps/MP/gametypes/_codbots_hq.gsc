@@ -71,7 +71,7 @@ giveJobs(team)
 	for(i = 0; i < p.size; i++)
 	{
 		if(!isDefined(p[i].pers["team"]) || p[i].pers["team"] != team || p[i].sessionstate != "playing") continue; n++;
-		if(!isDefined(p[i].codbot)) { if(p[i] inCircle(0)) there++; continue; }
+		if(!isDefined(p[i].codbot) || isDefined(p[i].tm_order)) { if(p[i] inCircle(0)) there++; continue; } // people, and bots who do what a person has told them
 		if(isDefined(p[i].cb_perch)) continue; // cannot get down
 		b[bots] = p[i]; bots++;
 	}

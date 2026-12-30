@@ -15,6 +15,7 @@ main()
 		if(i < ax) { maps\mp\gametypes\_codbots::addBot(names[i * 2], "axis", ""); wait 0.3; }
 		if(i < al) { maps\mp\gametypes\_codbots::addBot(names[i * 2 + 1], "allies", ""); wait 0.3; }
 	}
+	if(getCvar("test_tw_axis") != "") { wait 1; p = getEntArray("player", "classname"); for(i = 0; i < p.size; i++) if(isDefined(p[i].codbot)) { p[i].cb_profile["teamwork"] = getCvarInt("test_tw_" + maps\mp\gametypes\_codbots_match::teamOf(p[i])); p[i].cb_ver = 0; } } // one side works together, the other does not
 	logPrint("SK;ready\n");
 	if(getCvar("g_gametype") == "hq") level thread points();
 	if(getCvarInt("test_seconds") < 1) return;

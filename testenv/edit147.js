@@ -1,0 +1,5 @@
+const fs=require('fs');let p='mod/maps/MP/gametypes/_codbots_team.gsc',s=fs.readFileSync(p,'latin1');const r=(a,b)=>{if(s.split(a).length!==2)throw (s.split(a).length-1)+': '+a.slice(0,90);s=s.replace(a,()=>b)};
+r("	gone = distance(w.origin, self.tm_from); room = 210;","	// caught on something: a new route every half second would never let it get free\n	if(self.nav_state == \"moving\" && isDefined(self.cb_speed) && self.cb_speed < 40) { if(!isDefined(self.tm_snag)) self.tm_snag = now; } else self.tm_snag = undefined;\n	if(isDefined(self.tm_snag) && now - self.tm_snag > 400) { if(now - self.tm_snag < 6000) return; self.tm_snag = now; }\n	gone = distance(w.origin, self.tm_from); room = 210;");
+r("self.tm_from = o; speed = 0; if(isDefined(w.cb_speed)) speed = w.cb_speed; self.tm_again = now + 450;","self.tm_from = o; speed = 0; if(isDefined(w.cb_speed)) speed = w.cb_speed; far = distance(self.origin, o); if(far > 2500) far = 2500; self.tm_again = now + 400 + (int)(far * 0.7);");
+r("self.tm_open = undefined; self.tm_step = -1;","self.tm_open = undefined; self.tm_step = -1; self.tm_snag = undefined;");
+fs.writeFileSync(p,s,'latin1');

@@ -137,7 +137,7 @@ act()
 	if(self dodgeGrenade(now)) return true;
 	if(self.f_visible && isDefined(self.f_target) && isPlayer(self.f_target))
 	{
-		if(now >= self.f_since) { self fightOn(now); return true; }
+		if(now >= self.f_since) { self maps\mp\gametypes\_codbots_team::sees(self.f_target, now); self fightOn(now); return true; }
 		if(self.f_since - now < 150 && self.nav_state != "moving") { self aim(self.f_last + (0,0,self.f_height), 12); }
 		return false; // seen, but it has not sunk in yet
 	}
@@ -146,6 +146,7 @@ act()
 	// Hit from somewhere they are not looking: that comes before searching for someone else.
 	if(now - self.f_hurttime < 1600)
 	{
+		self maps\mp\gametypes\_codbots_team::hit(now);
 		a = vectorToAngles(self.f_hurtpos - self.origin);
 		if(abs(wrap(a[1] - self.angles[1])) > 40) { self turnTo(self.f_hurtpos, now); return true; }
 	}
@@ -426,7 +427,7 @@ hunt(now)
 		self.f_erry = 0; self.f_errp = 0; self aim(watch + (0,0,45), 14); self press(16 + reload); return true;
 	}
 	if(isDefined(self.codbot_hold)) { self aim(self.f_last + (0,0,45), 14); self press(reload); return true; } // told to stay put
-	if(maps\mp\gametypes\_codbots_goal::active() && !(self maps\mp\gametypes\_codbots_goal::worth(self.f_last))) // the objective matters more than they do: watch the place for a moment, then get on with it
+	if(self maps\mp\gametypes\_codbots_goal::bound() && !(self maps\mp\gametypes\_codbots_goal::worth(self.f_last))) // the objective matters more than they do: watch the place for a moment, then get on with it
 	{
 		if((level.cb_rounds || level.cb_bel) && !self.f_tossed && !(self maps\mp\gametypes\_codbots_goal::holds())) { self.f_tossed = true; if(roll(self.s["grenades"]) && self toss()) return true; }
 		if(gone > self maps\mp\gametypes\_codbots_goal::patience()) { self forget(); self maps\mp\gametypes\_codbots_nav::stopMoving(); return true; }

@@ -8,23 +8,28 @@ init()
 	maps\mp\gametypes\_codbots_sd::init();
 	maps\mp\gametypes\_codbots_re::init();
 	maps\mp\gametypes\_codbots_bel::init();
+	maps\mp\gametypes\_codbots_team::init();
 }
 active() { return (level.hq_on || level.sd_on || level.re_on || level.bel_on); }
-newLife() { self maps\mp\gametypes\_codbots_hq::newLife(); self maps\mp\gametypes\_codbots_sd::newLife(); self maps\mp\gametypes\_codbots_re::newLife(); self maps\mp\gametypes\_codbots_bel::newLife(); }
+// Is there somewhere to be: for the objective, because somebody on the team said so, or to keep with a partner?
+leads() { return (active() || (level.tm_on && (isDefined(self.tm_order) || isDefined(self.tm_lead)))); }
+// Something that matters more than going after somebody who is out of sight?
+bound() { return (active() || self maps\mp\gametypes\_codbots_team::ordered()); }
+newLife() { self maps\mp\gametypes\_codbots_team::newLife(); self maps\mp\gametypes\_codbots_hq::newLife(); self maps\mp\gametypes\_codbots_sd::newLife(); self maps\mp\gametypes\_codbots_re::newLife(); self maps\mp\gametypes\_codbots_bel::newLife(); }
 // Called every frame while nothing else is going on: has something changed?
-check() { if(level.hq_on) self maps\mp\gametypes\_codbots_hq::check(); else if(level.sd_on) self maps\mp\gametypes\_codbots_sd::check(); else if(level.re_on) self maps\mp\gametypes\_codbots_re::check(); else if(level.bel_on) self maps\mp\gametypes\_codbots_bel::check(); }
+check() { if(self maps\mp\gametypes\_codbots_team::ordered()) { self maps\mp\gametypes\_codbots_team::check(); return; } if(level.hq_on) self maps\mp\gametypes\_codbots_hq::check(); else if(level.sd_on) self maps\mp\gametypes\_codbots_sd::check(); else if(level.re_on) self maps\mp\gametypes\_codbots_re::check(); else if(level.bel_on) self maps\mp\gametypes\_codbots_bel::check(); else if(isDefined(self.tm_lead)) self maps\mp\gametypes\_codbots_team::pairCheck(); }
 // Where to next, or what to do here. False if there is nothing to do about an objective.
-place() { if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::place(); if(level.sd_on) return self maps\mp\gametypes\_codbots_sd::place(); if(level.re_on) return self maps\mp\gametypes\_codbots_re::place(); if(level.bel_on) return self maps\mp\gametypes\_codbots_bel::place(); return false; }
+place() { if(self maps\mp\gametypes\_codbots_team::ordered()) return self maps\mp\gametypes\_codbots_team::place(); if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::place(); if(level.sd_on) return self maps\mp\gametypes\_codbots_sd::place(); if(level.re_on) return self maps\mp\gametypes\_codbots_re::place(); if(level.bel_on) return self maps\mp\gametypes\_codbots_bel::place(); if(isDefined(self.tm_lead)) return self maps\mp\gametypes\_codbots_team::pair(); return false; }
 // Keeping still for a reason?
-waits() { return (isDefined(self.hq_rest) || isDefined(self.sd_rest) || isDefined(self.sd_work) || isDefined(self.re_rest) || isDefined(self.re_work) || isDefined(self.bel_rest)); }
+waits() { return (isDefined(self.hq_rest) || isDefined(self.sd_rest) || isDefined(self.sd_work) || isDefined(self.re_rest) || isDefined(self.re_work) || isDefined(self.bel_rest) || isDefined(self.tm_rest)); }
 // Has to stay where it is: fight from here, do not run off for cover or after someone, do not make room for others.
-holds() { if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::holds(); return isDefined(self.sd_work); }
+holds() { if(self maps\mp\gametypes\_codbots_team::ordered()) return false; if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::holds(); return isDefined(self.sd_work); }
 // A step to the side must not lead away from it.
 allows(to) { if(level.hq_on) return maps\mp\gametypes\_codbots_hq::allows(to); return true; }
 // Is it worth going after someone who was last seen there?
-worth(pos) { if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::worth(pos); if(level.sd_on) return self maps\mp\gametypes\_codbots_sd::worth(pos); if(level.re_on) return self maps\mp\gametypes\_codbots_re::worth(pos); if(level.bel_on) return self maps\mp\gametypes\_codbots_bel::worth(pos); return true; }
+worth(pos) { if(self maps\mp\gametypes\_codbots_team::ordered()) return self maps\mp\gametypes\_codbots_team::worth(pos); if(level.hq_on) return self maps\mp\gametypes\_codbots_hq::worth(pos); if(level.sd_on) return self maps\mp\gametypes\_codbots_sd::worth(pos); if(level.re_on) return self maps\mp\gametypes\_codbots_re::worth(pos); if(level.bel_on) return self maps\mp\gametypes\_codbots_bel::worth(pos); return true; }
 // If not: how long to keep an eye on the place before getting on with things, in ms.
-patience() { p = 1300 + self.s["tactics"] * 15; if(level.sd_on && self maps\mp\gametypes\_codbots_sd::hurried()) p = 500; if(level.re_on && self maps\mp\gametypes\_codbots_re::hurried()) p = 500; return p; }
+patience() { p = 1300 + self.s["tactics"] * 15; if(self maps\mp\gametypes\_codbots_team::ordered()) return 500; if(level.sd_on && self maps\mp\gametypes\_codbots_sd::hurried()) p = 500; if(level.re_on && self maps\mp\gametypes\_codbots_re::hurried()) p = 500; return p; }
 // Keep running although someone this far away is in view? Shooting goes on meanwhile.
 runs(d) { return (level.re_on && self maps\mp\gametypes\_codbots_re::runs(d)); }
 // Something to be done at once, with someone this far away in view? True if it has been done, or tried.

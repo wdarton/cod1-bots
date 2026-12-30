@@ -37,11 +37,17 @@ run(p, name, q)
 	level.target.health = 100000000; p.ix = 0; p setOrigin(q["o"] + (0,0,2)); wait 0.5; b = q["o"] + (q["f"][0] * 160, q["f"][1] * 160, 0); g = bulletTrace(b + (0,0,60), b + (0,0,-60), false, undefined); level.target setOrigin(g["position"] + (0,0,1)); wait 0.5;
 	p choose("primary");
 	hs[0] = 64; hs[1] = 45; hs[2] = 14; nm[0] = "head"; nm[1] = "chest"; nm[2] = "legs";
+	// from the hip the rifle scatters, for people and bots alike, so one shot at the head or the legs says nothing: eight each
 	for(i = 0; i < 3; i++)
 	{
+		hits = 0; seen = ""; used = 0;
+		for(j = 0; j < 8; j++)
+		{
 		p setWeaponSlotClipAmmo("primary", 5); a = vectorToAngles((level.target.origin + (0,0,hs[i])) - (p.origin + (0,0,60))); p setPlayerAngles((a[0], a[1], 0)); wait 0.5;
-		level.lasthit = "none"; p fire(1); for(k = 0; k < 20 && p getWeaponSlotClipAmmo("primary") == 5; k++) wait 0.05; wait 0.1; p fire(0); wait 1.5;
-		logPrint("CP;" + name + ";shot_" + nm[i] + ";" + level.lasthit + ";rounds used " + (5 - p getWeaponSlotClipAmmo("primary")) + "\n");
+		level.lasthit = "none"; p fire(1); for(k = 0; k < 20 && p getWeaponSlotClipAmmo("primary") == 5; k++) wait 0.05; wait 0.1; p fire(0); wait 1.2;
+		used = used + 5 - p getWeaponSlotClipAmmo("primary"); if(level.lasthit != "none") { hits++; seen = seen + level.lasthit + ", "; }
+		}
+		logPrint("CP;" + name + ";shot_" + nm[i] + ";" + hits + " of 8 hit;" + seen + "rounds used " + used + "\n");
 	}
 	// fastest bolt cycle: press and release as quickly as possible until four rounds are gone
 	p setWeaponSlotClipAmmo("primary", 5); wait 0.3; last = 5; first = 0; end = 0; for(k = 0; k < 160 && last > 1; k++) { p fire(k % 4 < 2); wait 0.05; c = p getWeaponSlotClipAmmo("primary"); if(c < last) { if(first == 0) first = getTime(); end = getTime(); last = c; } } p fire(0);

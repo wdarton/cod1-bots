@@ -53,4 +53,4 @@ Checked with a real client at places where the bots' rule only just says "visibl
 - Two bots that meet on a ladder block each other for a few seconds, then one looks for another way.
 - Bots stay off the loads on Depot's railway wagons, because they kept falling from them.
 - AWE prints a script error of its own in Deathmatch when it marks a camper (`_awe.gsc`, line 2304). It does no harm.
-- Headquarters followed on 2026-12-28, see [its own page](headquarters.md), and so did [Search and Destroy](search-and-destroy.md), [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). Not packaged yet.
+- Headquarters followed on 2026-12-28, see [its own page](headquarters.md), and so did [Search and Destroy](search-and-destroy.md), [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). In the package since [version 2.0](release-2.0.md).

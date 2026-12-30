@@ -1,7 +1,13 @@
-Tested with up to 16 players, people and bots together, on all three maps: on a
-dedicated server in both modes, and hosted from the game in Team Deathmatch.
+Tested with 8 and 16 players in every mode on every map that offers it, 94
+combinations, on a dedicated server, and hosted from the game with 16 players in
+each of the six modes.
 
-On the test PC (AMD Ryzen 7 7800X3D) sixteen bots cost about a twentieth of one
-processor core and 5 MB of memory, and never slowed the server or the picture.
+On the test PC (AMD Ryzen 7 7800X3D) sixteen bots cost less than a tenth of one
+processor core and 7 MB of memory. The server kept its pace of 40 updates a
+second, and the host's picture stayed at 250 frames a second. At the start of
+every new round of Search and Destroy and Retrieval the server pauses for about
+a quarter of a second. Without the mod it is a tenth.
+
 Slower PCs have not been tested. The setting to start with is 8 players
-(codbots_fill). If your picture stutters while you host, use fewer.
+(codbots_fill). If your picture stutters while you host, use fewer, or set
+codbots_updates to 20.

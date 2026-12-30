@@ -78,4 +78,4 @@ All 16 maps unless noted. A stand-in walks, looks and gives the orders like a pe
 - At ladders and narrow doors several followers get in each other's way for some seconds, most of all on Ship.
 - Bots do not look after a wounded partner, cover each other when reloading, or plan an attack together.
 - On the third floor of Pavlov a bot that runs from the bomb sometimes slips on the broken stairs and is caught by the explosion. Side by side that happened in 9 of 64 rounds with this version and in 5 of 64 with the one before, so it is an old weakness and not a new one (`testenv/pavflee.sh`).
-- Not packaged yet.
+- In the package since [version 2.0](release-2.0.md).

@@ -88,4 +88,4 @@ In a match hosted from the game window every bot stood still for good from the f
 - Somebody caught in a corner may still not get away from the explosion in time.
 - In the open, on Hurtgen above all, most rounds are decided by shooting before anyone gets to plant.
 - Bots do not split up to hunt the last survivor, and do not fake a plant.
-- [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md) followed. Not packaged yet.
+- [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md) followed. In the package since [version 2.0](release-2.0.md).

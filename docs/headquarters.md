@@ -56,4 +56,4 @@ The one route that failed is on Hurtgen: a rock at (-2480, -3327) on the way int
 ## Known limits
 - Three starting points on Ship and one on Neuville that Headquarters uses still have no way down that bots know. A bot that starts there gives up after 12 seconds without seeing anyone and comes back with the next wave. That costs it a point.
 - Bots do not throw grenades into the circle just because the radio is theirs.
-- [Search and Destroy](search-and-destroy.md) followed the same day, then [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). Not packaged yet.
+- [Search and Destroy](search-and-destroy.md) followed the same day, then [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). In the package since [version 2.0](release-2.0.md).

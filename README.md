@@ -13,7 +13,7 @@
 
 - **See it for yourself:** double-click a file in `validate/`. Needs Node.js; the game opens in a window and nothing is copied into the game install
 - The DLL in `mod/` is known to load under Smart App Control; accepted builds and their sources are kept in `native/accepted/`. `bash tools/build.sh` compiles to `native/build/` and never replaces it
-- **Git:** `main` has the newest version. The 2.0 package was built on 2026-12-30, 1.1 from commit `4be5849`. The game, extracted game files, the compiler and test output are not in git, see `.gitignore`
+- **Git:** `main` has the newest version. The 2.0 package was built from commit `7e16c3d`, 1.1 from `4be5849`. The game, extracted game files, the compiler and test output are not in git, see `.gitignore`
 - Tests clean up after themselves: [closing the game after tests](docs/closing-tests.md), checked by `node tools/closetest.js`
 - Acceptance test: `bash tools/m1test.sh 3`
 - Route tests: `node tools/m2test.js [map...]` (Carentan, Brecourt and Pavlov if none is named), a soak test: `node tools/walktest.js 60 10 [map...]`, every ladder up and down: `node tools/laddertest.js`, and every single link of the route data: `node tools/linktest.js` (about nine minutes)

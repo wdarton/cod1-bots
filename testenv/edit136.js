@@ -1,0 +1,3 @@
+const fs=require('fs');let p='docs/behind-enemy-lines.md',s=fs.readFileSync(p,'utf8');const r=(a,b)=>{if(s.split(a).length!==2)throw a;s=s.replace(a,()=>b)};
+r("Two old faults in fights were fixed along the way, see below, so everything was run again.","Three old faults were fixed along the way, see below, so everything was run again. The matches, the chase and the milestone tests are from the finished code; the other rows are from before the last fix, which only concerns what bots do in a fight.");
+s=s.replace(/does no harm\.([^\n]*)\n\n- \*\*Holding/,"does no harm.$1\n- **Holding");fs.writeFileSync(p,s);

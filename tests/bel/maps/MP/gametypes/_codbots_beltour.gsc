@@ -125,7 +125,7 @@ turns()
 // ---- adaptation ----
 shifts(where)
 {
-	s = level.bt_s; other = "axis"; if(s.pers["team"] == "axis") other = "allies"; b = bots(); bad = ""; n = 0; for(i = 0; i < b.size; i++) { want = 0; if(b[i].pers["team"] == other) want = 1; if(b[i].cb_shift != want) bad = bad + " " + b[i].name + "(" + b[i].pers["team"] + ")=" + b[i].cb_shift; else n++; }
+	s = level.bt_s; other = "axis"; if(s.pers["team"] == "axis") other = "allies"; bad = "-"; for(k = 0; k < 24 && bad != ""; k++) { if(k > 0) wait 0.25; b = bots(); bad = ""; n = 0; for(i = 0; i < b.size; i++) { want = 0; if(b[i].pers["team"] == other) want = 1; if(b[i].cb_shift != want) bad = bad + " " + b[i].name + "(" + b[i].pers["team"] + ")=" + b[i].cb_shift; else n++; } } // whoever is loading notices only afterwards
 	t("bots adapt to the other side", bad == "" && n > 1, where + ": person is " + s.pers["team"] + ", " + n + " bots right" + bad);
 }
 adapting()

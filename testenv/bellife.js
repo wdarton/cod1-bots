@@ -1,0 +1,3 @@
+// node testenv/bellife.js inst [n] : everything about the first n hunted lives
+const fs=require('fs');const[i,n=4]=process.argv.slice(2);const L=fs.readFileSync(`testenv/${i}/codbots/games_mp.log`,'latin1').split('\n').map(l=>l.trim());let k=0;const on={};
+for(const l of L){let m;if(m=/BEL;side;(\d+);\w+;allies/.exec(l)){if(k<+n){on[m[1]]=++k}}for(const s in on){const mine=new RegExp(`(BEL;\\w+;${s};|NAV;[^;]*;${s};|FI;\\w+;${s};|[KD];\\d*;${s};|[KD];\\d*;\\d+;\\w+;[^;]*;\\d*;${s};)`);if(mine.test(l))console.log('#'+on[s],l.slice(0,190));if(new RegExp(`K;\\d*;${s};allies`).test(l))delete on[s]}}

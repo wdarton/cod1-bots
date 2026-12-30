@@ -1,0 +1,15 @@
+const fs=require('fs'),root=(process.argv[2]||'mod')+'/maps/MP/gametypes/';function ed(p,list){let s=fs.readFileSync(root+p,'latin1');for(const[a,b]of list){if(s.split(a).length!==2)throw p+' '+(s.split(a).length-1)+': '+a.slice(0,80);s=s.replace(a,()=>b)}fs.writeFileSync(root+p,s,'latin1')}
+ed('_codbots_fight.gsc',[
+["	if(d < 82 && self.origin[2] - t.origin[2] < 50 && t.origin[2] - self.origin[2] < 50)\n	{\n		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; }","	if(d < 82 && self.origin[2] - t.origin[2] < 50 && t.origin[2] - self.origin[2] < 50 && !(self vain(now)))\n	{\n		if(now >= self.f_next && off < 25) { self.f_strike = now + 150; self.f_next = now + 750; self.f_blows++; }"],
+["// Sidestep between shots, hold still","// Something can be between the two that rounds get through and blows do not. After five blows without effect: shoot.\nvain(now)\n{\n	if(now - self.f_closeat > 1500 || self.cb_hits != self.f_hitsat) { self.f_blows = 0; self.f_hitsat = self.cb_hits; } self.f_closeat = now;\n	return (self.f_blows >= 5 && (self getWeaponSlotClipAmmo(\"primary\") > 0 || self getWeaponSlotClipAmmo(\"pistol\") > 0));\n}\n// Sidestep between shots, hold still"],
+["	if(now - self.f_blocked > 600) { self.f_way = side(); self.f_moveuntil = 0; }","	if(now - self.f_blocked > 600) { self.f_way = side(); self.f_moveuntil = 0; self.f_blockedat = now; }"],
+["		if(self.health < self.k[\"coverhealth\"] || (clip == 0","		if(now - self.f_blocked < 300 && now - self.f_blockedat > 2500) { why = \"relocate\"; self.f_blockedat = now; } // one of us has been in the way all the time: from somewhere else, then\n		else if(self.health < self.k[\"coverhealth\"] || (clip == 0"],
+["			self.f_move = other(self.f_move); if(!(self roomTo(self.f_move))) self.f_move = 0; else self.f_way = self.f_move;\n		}\n","			self.f_move = other(self.f_move); if(!(self roomTo(self.f_move))) self.f_move = 0; else self.f_way = self.f_move;\n			if(self.f_move == 0 && now - self.f_blocked < 600) { if(self roomTo(65536)) self.f_move = 65536; else if(self roomTo(131072)) self.f_move = 131072; } // neither side is free\n		}\n"],
+["if(m == 524288) y = y + 90;\n	f = anglesToForward","if(m == 524288) y = y + 90; if(m == 131072) y = y + 180;\n	f = anglesToForward"],
+["self.f_count = 0; self.f_hang = undefined;","self.f_count = 0; self.f_hang = undefined; self.f_blows = 0; self.f_closeat = 0; self.f_hitsat = 0; self.f_blockedat = 0;"],
+]);
+ed('_codbots.gsc',[
+["|| self.cb_role == \"sniper\" || self maps","|| (self.cb_role == \"sniper\" && !self.f_visible) || self.cb_shots != self.wd_shots || self maps"],
+["self.wd_time = now; self.wd_snags = self.nav_stuckcount; return; }","self.wd_time = now; self.wd_snags = self.nav_stuckcount; self.wd_shots = self.cb_shots; return; }"],
+["	self maps\\mp\\gametypes\\_codbots_skill::refresh();\n	self maps\\mp\\gametypes\\_codbots_fight::reset();\n	for(;;)","	self.wd_shots = self.cb_shots; self maps\\mp\\gametypes\\_codbots_skill::refresh();\n	self maps\\mp\\gametypes\\_codbots_fight::reset();\n	for(;;)"],
+]);

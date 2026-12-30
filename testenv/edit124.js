@@ -1,0 +1,6 @@
+const fs=require('fs');function ed(p,list){let s=fs.readFileSync(p,'utf8');for(const[a,b]of list){if(s.split(a).length!==2)throw p+' '+(s.split(a).length-1)+': '+a.slice(0,80);s=s.replace(a,()=>b)}fs.writeFileSync(p,s)}
+ed('docs/milestone6-maps.md',[["and [Retrieval](retrieval.md). Behind Enemy Lines comes next. Not packaged yet.",", [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). Not packaged yet."]].map(([a,b])=>[a,b]));
+ed('docs/headquarters.md',[["and then [Retrieval](retrieval.md). Behind Enemy Lines comes next. Not packaged yet.","then [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md). Not packaged yet."]]);
+ed('docs/search-and-destroy.md',[["- [Retrieval](retrieval.md) followed. Behind Enemy Lines comes next. Not packaged yet.","- [Retrieval](retrieval.md) and [Behind Enemy Lines](behind-enemy-lines.md) followed. Not packaged yet."]]);
+ed('docs/retrieval.md',[["- Behind Enemy Lines comes next. Not packaged yet.","- [Behind Enemy Lines](behind-enemy-lines.md) followed. Not packaged yet."]]);
+ed('docs/milestone5-results.md',[["Those modes are milestone 6; this part is not tested yet.","Those modes are milestone 6, where it was tested: [Search and Destroy](search-and-destroy.md), [Behind Enemy Lines](behind-enemy-lines.md)."]]);

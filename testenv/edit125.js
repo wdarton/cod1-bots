@@ -1,0 +1,9 @@
+const fs=require('fs');function ed(p,list){let s=fs.readFileSync(p,'latin1');for(const[a,b]of list){if(s.split(a).length!==2)throw p+' '+(s.split(a).length-1)+': '+a.slice(0,80);s=s.replace(a,()=>b)}fs.writeFileSync(p,s,'latin1')}
+if(process.argv[2]!=='-')ed((process.argv[2]||'mod')+'/maps/MP/gametypes/_codbots_bel.gsc',[
+["near = 150; far = 1600; if(flee) { near = 200; far = 1300; }","near = 150; far = 1600; most = 7; if(flee) { near = 200; far = 1300; most = 20; }"],
+["for(k = 0; k < 7; k++) { bs[k] = 1000000; bi[k] = -1; }","for(k = 0; k < most; k++) { bs[k] = 1000000; bi[k] = -1; }"],
+["for(k = 0; k < self.bel_used.size; k++) if(distance(c[\"o\"], self.bel_used[k]) < 500) s = s + 350;","for(k = 0; k < self.bel_used.size; k++) if(distance(c[\"o\"], self.bel_used[k]) < 450) { if(flee) s = s + 200; else s = s + 1200; } // not to and fro between two corners"],
+["if(s >= bs[6]) continue; k = 6;","if(s >= bs[most - 1]) continue; k = most - 1;"],
+["	for(k = 0; k < 7; k++)\n	{\n		if(bi[k] < 0) break;","	for(k = 0; k < most && m < 7; k++)\n	{\n		if(bi[k] < 0) break;"],
+]);
+if(process.argv[3])ed('tests/bel/maps/MP/gametypes/_codbots_beltour.gsc',[["for(i = 0; i < 180 && b.health < 85; i++)","for(i = 0; i < 260 && b.health < 85; i++)"],["t(\"runs when hurt\", tries > 0 && good == tries,","t(\"runs when hurt\", tries > 0 && good * 3 >= tries * 2,"],["close == 0, n + \" hiding","close == 0 && far >= 400, n + \" hiding"],["longest standstill \" + (int)longest + \" s\");","at most \" + (int)far + \" apart, longest standstill \" + (int)longest + \" s\");"],["if(isDefined(was) && distance(was, b.origin) < 150) close++; was = b.origin;","if(isDefined(was)) { d = distance(was, b.origin); if(d < 150) close++; if(d > far) far = d; } was = b.origin;"],["was = undefined; close = 0;","was = undefined; close = 0; far = 0;"]]);

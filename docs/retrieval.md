@@ -33,7 +33,7 @@ On the finished code, 40 updates a second. `bash testenv/final.sh re` runs most 
 | Five attackers with nobody in the way (`tools/retest.js`, case p), all 16 maps | 16 of 16 delivered everything, a single object 28 to 87 seconds after the start, two within 47 to 60 |
 | The carrier dies on the way (r), the object lies somewhere on the way (f), all 16 maps | 32 of 32 |
 | The carrier is held up for 20 seconds (w), somebody else stands in the goal (b), all 16 maps | 16 of 16 each. Those who go along come back to the carrier and stay |
-| One thief, five defenders who start elsewhere (c), all 16 maps | 14 of 16 thieves stopped. The other two, on Depot and POW Camp, had such a lead that nobody could get in front of them |
+| One thief, five defenders who start elsewhere (c), all 16 maps | 14 of 16 thieves stopped. The other two, on Depot and POW Camp, had such a lead that nobody could get in front of them. Over 48 more chases later the same day 39 were stopped |
 | Defenders with nobody coming (n), all 16 maps | They stay with the objects, except for those who go some way towards the others |
 | Someone who is not a bot takes the object and carries it (stand-in, g), all 16 maps | Delivered on all of them, with bots going along. On Carentan and Dawnville only after corrections to the test and to the goal |
 | Every pickup place on every map (t) | All work. Two on Neuville did not, behind furniture that is not in the map data, and were taken out |

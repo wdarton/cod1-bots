@@ -12,10 +12,10 @@
 init()
 {
 	n = "reaction accuracy awareness aggression tactics grenades teamwork"; level.cb_knob = split(n, " ");
-	preset("greenhorn", 900, 25, 35, 35, 15, 10, 25);
-	preset("regular",   600, 50, 55, 50, 45, 25, 50);
-	preset("hardened",  400, 70, 75, 60, 70, 35, 75);
-	preset("veteran",   250, 88, 90, 60, 90, 40, 90);
+	preset("greenhorn", 900, 25, 35, 35, 15, 10, 30);
+	preset("regular",   600, 50, 55, 50, 45, 25, 65);
+	preset("hardened",  400, 70, 75, 60, 70, 35, 80);
+	preset("veteran",   250, 88, 90, 60, 90, 40, 95);
 	//                       reaction accuracy awareness aggression tactics grenades teamwork
 	nudge("steady",     0,   0,  0,   0,   0,  0,  0);
 	nudge("rusher",     0,   0,  0,  35, -15,  0,-15);

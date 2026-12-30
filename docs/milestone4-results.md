@@ -6,7 +6,7 @@ Settings with explanations: [`mod/codbots_example.cfg`](../mod/codbots_example.c
 Scripts: `_codbots_skill.gsc` (presets, controls, adaptation) and `_codbots_roster.gsc` (profiles, roles, weapons).
 
 ## Difficulty
-Six separate controls. Each comes from the first of these that sets it: the bot's profile, the host's setting, the preset. Health and weapon damage are never changed.
+Six separate controls (a seventh, [teamwork](teamwork.md), was added on 2026-12-30). Each comes from the first of these that sets it: the bot's profile, the host's setting, the preset. Health and weapon damage are never changed.
 
 | Preset | Reaction | Accuracy | Awareness | Aggression | Tactics | Grenades |
 |---|---|---|---|---|---|---|

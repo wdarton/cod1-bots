@@ -51,9 +51,31 @@ HOW GOOD THEY ARE
   codbots_aggression 50      0-100   0 waits for you, 100 comes after you
   codbots_tactics 45         0-100   cover, moving on after shots, flanking
   codbots_grenades 25        0-100
+  codbots_teamwork 65        0-100   how readily they call out enemies, come to
+                             help and go in pairs. 0: everybody on their own,
+                             and nobody listens to your voice messages
   codbots_adapt 1            team modes: tougher or easier as you do better or
                              worse. codbots_adapt_range 30 is the most, in %,
                              codbots_adapt_fights 5 how many fights it looks at
+
+GIVING ORDERS
+  Bots on your team listen to the game's own voice messages. Press V, then 1
+  for commands or 2 for statements, then the number:
+  V 1 1  Follow me!                   those close by come along
+  V 1 2  Move in!                     go where you are looking. In Search and
+                                      Destroy and Retrieval: start the attack
+  V 1 3  Fall back!                   to somewhere behind you
+  V 1 4  Suppressing fire!            fire at the place you are looking at
+  V 1 5  Squad, attack left flank!    round the left to where you are looking
+  V 1 6  Squad, attack right flank!   round the right
+  V 1 7  Squad, hold this position!   stay around the place where you stand
+  V 1 8  Squad, regroup!              the whole team comes to you for a while
+  V 2 1  Enemy spotted!               somebody close by goes to look
+  V 2 7  Need reinforcements!         the closest three come to you
+  An order holds until the next one, until you die, or in the case of "Follow
+  me!" until you have not moved for a minute and a half. "Move in!" ends it.
+  codbots_voice 0            bots carry on in silence. 1: they answer you, and
+                             say "Enemy spotted!" when they see one
 
 WHO THEY ARE
   codbots_roles "rifleman 50 assault 35 sniper 15"      shares per team, or

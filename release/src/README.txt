@@ -57,6 +57,10 @@ During the match, open the console with the key left of 1 (~ or ^) and type
     codbots_report 1      who is playing, and anything that needs attention
 COMMANDS.txt explains them all.
 
+Bots on your team listen to the game's own voice messages: press V, 1, 1 for
+"Follow me!", V, 1, 7 for "Squad, hold this position!", and so on. The list is
+in COMMANDS.txt under GIVING ORDERS.
+
 Your own settings
     codbots_settings.cfg, in the codbots folder, holds the number of bots,
     their difficulty, names and teams. Open it with Notepad.

@@ -83,7 +83,7 @@ tell(t, pos, how, now)
 {
 	self.tm_tongue = now + 3000; if(!isDefined(self.s) || self.s["teamwork"] < 1) return; key = side(self) + "x"; if(isDefined(t)) key = side(self) + t getEntityNumber();
 	if(isDefined(level.tm_told[key]) && now - level.tm_told[key] < 7000) return; if(!roll(35 + self.s["teamwork"] * 0.6)) return;
-	level.tm_told[key] = now; call(self, t, maps\mp\gametypes\_codbots_fight::roughly(pos, self.origin, 0.08), how, now); self say("quickstatements", "1", 9000);
+	level.tm_told[key] = now; call(self, t, maps\mp\gametypes\_codbots_fight::roughly(pos, self.origin, 0.08), how, now); self say("quickstatements", "1", 12000);
 }
 call(by, t, pos, how, now) { c["by"] = by; c["t"] = t; c["pos"] = pos; c["how"] = how; c["team"] = side(by); c["at"] = now + 500 + randomInt(700); level.tm_calls[level.tm_calls.size] = c; }
 deliver(now)

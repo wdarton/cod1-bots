@@ -593,5 +593,5 @@ help()
 {
 	tell("codbots_fill 8        keep 8 players in the match, counting people"); tell("codbots_count 7       always 7 bots"); tell("codbots_axis 4 and codbots_allies 4   bots per team");
 	tell("codbots_add 2 | 2axis | Otto        codbots_remove 2 | 2axis | Otto | slot3 | all"); tell("codbots_reserve 1     slots kept open for people"); tell("codbots_balance 1     codbots_balance_max 1     codbots_move_humans 0     codbots_lock all | axis | allies | Otto, Karl");
-	tell("codbots_difficulty greenhorn | regular | hardened | veteran"); tell("codbots_updates 40    how often a second players see everyone move: 40 is smoother, 20 is the game's own"); tell("codbots_report 1      everything as it is now. Or type codbots_status, codbots_bots, codbots_problems or codbots_answer");
+	tell("codbots_difficulty greenhorn | regular | hardened | veteran"); tell("codbots_teamwork 65   call-outs, pairs and your voice messages (V, 1, 1: Follow me). 0 switches it off     codbots_voice 1"); tell("codbots_updates 40    how often a second players see everyone move: 40 is smoother, 20 is the game's own"); tell("codbots_report 1      everything as it is now. Or type codbots_status, codbots_bots, codbots_problems or codbots_answer");
 }
